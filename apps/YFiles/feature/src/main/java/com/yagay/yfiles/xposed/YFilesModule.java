@@ -88,28 +88,34 @@ public final class YFilesModule extends XposedModule {
         try {
             Class<?> sortModel = Class.forName("com.android.documentsui.sorting.SortModel", false, classLoader);
             Method setDefaultDimension = sortModel.getDeclaredMethod("setDefaultDimension", int.class);
-            int sortName = sortModel.getField("SORT_DIMENSION_ID_TITLE").getInt(null);
+            // Optimized DocumentsUI builds inline the framework title resource ID.
+            int sortName = readSortConstant(sortModel, "SORT_DIMENSION_ID_TITLE", android.R.id.title);
             int sortDate = sortModel.getField("SORT_DIMENSION_ID_DATE").getInt(null);
             int sortSize = sortModel.getField("SORT_DIMENSION_ID_SIZE").getInt(null);
             int sortType = sortModel.getField("SORT_DIMENSION_ID_FILE_TYPE").getInt(null);
+            Method resolveSortId = findDocumentsUiSortIdResolver(classLoader);
 
             hook(setDefaultDimension).intercept(chain -> {
+                int target = 0;
                 try {
                     SharedPreferences prefs = remotePreferencesOrNull();
                     if (prefs == null || !hookBoolean(prefs, "enabled", "enabled", true)) return chain.proceed();
                     String selected = hookString(prefs, "default_sort", "defaultSort", "system");
-                    int target = switch (selected == null ? "system" : selected) {
+                    target = switch (selected == null ? "system" : selected) {
                         case "name" -> sortName;
                         case "date" -> sortDate;
                         case "size" -> sortSize;
                         case "type" -> sortType;
                         default -> 0;
                     };
-                    if (target != 0) return chain.proceed(new Object[]{target});
+                    if (target != 0) {
+                        target = resolveDocumentsUiSortId(resolveSortId, target);
+                    }
                 } catch (Throwable t) {
+                    target = 0;
                     log(Log.WARN, TAG, "DocumentsUI sort callback failed; using system behavior", t);
                 }
-                return chain.proceed();
+                return target == 0 ? chain.proceed() : chain.proceed(new Object[]{target});
             });
             // SortDimension#getDefaultSortDirection is used by SortModel.sortOnDefault().
             // Preserve the user's manual picker sorting: do not invoke sortByUser here.
@@ -119,8 +125,9 @@ public final class YFilesModule extends XposedModule {
                         "com.android.documentsui.sorting.SortDimension", false, classLoader);
                 Method getDirection = sortDimension.getDeclaredMethod("getDefaultSortDirection");
                 Method getId = sortDimension.getDeclaredMethod("getId");
-                int ascending = sortDimension.getField("SORT_DIRECTION_ASCENDING").getInt(null);
-                int descending = sortDimension.getField("SORT_DIRECTION_DESCENDING").getInt(null);
+                // The direction flags can also be inlined in retail builds.
+                int ascending = readSortConstant(sortDimension, "SORT_DIRECTION_ASCENDING", 1);
+                int descending = readSortConstant(sortDimension, "SORT_DIRECTION_DESCENDING", 2);
                 hook(getDirection).intercept(chain -> {
                     try {
                         SharedPreferences prefs = remotePreferencesOrNull();
@@ -142,7 +149,8 @@ public final class YFilesModule extends XposedModule {
                         };
                         Object instance = chain.getThisObject();
                         if (selectedId == 0 || instance == null ||
-                                !Integer.valueOf(selectedId).equals(getId.invoke(instance))) {
+                                !Integer.valueOf(resolveDocumentsUiSortId(resolveSortId, selectedId))
+                                        .equals(getId.invoke(instance))) {
                             return chain.proceed();
                         }
                         return "ascending".equals(direction) ? ascending : descending;
@@ -157,6 +165,31 @@ public final class YFilesModule extends XposedModule {
             log(Log.INFO, TAG, "DocumentsUI default-sort patch ready for " + packageName);
         } catch (Throwable t) {
             log(Log.WARN, TAG, "DocumentsUI sort patch unavailable for " + packageName, t);
+        }
+    }
+
+    private static Method findDocumentsUiSortIdResolver(ClassLoader classLoader) {
+        try {
+            // Material 3 builds remap resource-backed sort dimensions when creating the model.
+            Class<?> config = Class.forName(
+                    "com.android.documentsui.util.Material3Config", false, classLoader);
+            return config.getMethod("getRes", int.class);
+        } catch (ClassNotFoundException | NoSuchMethodException ignored) {
+            return null;
+        }
+    }
+
+    private static int resolveDocumentsUiSortId(Method resolver, int id)
+            throws ReflectiveOperationException {
+        return resolver == null ? id : (int) resolver.invoke(null, id);
+    }
+
+    private static int readSortConstant(Class<?> owner, String name, int inlinedValue)
+            throws IllegalAccessException {
+        try {
+            return owner.getField(name).getInt(null);
+        } catch (NoSuchFieldException ignored) {
+            return inlinedValue;
         }
     }
 
