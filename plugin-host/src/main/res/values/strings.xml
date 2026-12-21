@@ -48,4 +48,5 @@
   <string name="export_success">Diagnostics exported</string>
   <string name="export_failed">Diagnostic export failed</string>
   <string name="scan_failed">Plugin list read failed: %1$s</string>
+  <string name="locale_sync_note">Plugin preferences apply when a same-signed app supports the locale bridge and refreshes its settings. Local app language overrides take priority. Other apps keep their own language.</string>
 </resources>

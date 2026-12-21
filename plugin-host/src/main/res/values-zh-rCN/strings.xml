@@ -48,4 +48,5 @@
   <string name="export_success">诊断已导出</string>
   <string name="export_failed">诊断导出失败</string>
   <string name="scan_failed">插件清单读取失败：%1$s</string>
+  <string name="locale_sync_note">同签名且已接入语言协议的插件会在刷新配置时同步语言。插件自身的语言设置优先；其他应用保留独立语言。</string>
 </resources>

@@ -10,9 +10,12 @@ The independent Gradle project is the replacement manager. It uses YCommon Core 
 - Existing embedded Suite modules continue functioning in the old APK. Running the same feature both embedded and separately may double-hook the same system target: disable the embedded feature/scope during migration, after exporting its data. The new manager itself has no Hook entry. No privileged control, automatic installation, forced scope changes, silent data migration, or arbitrary plugin commands are provided.
 - Signed-only status bridge is opt-in per application. Standalone metadata exposes navigation, not proof of status implementation. For real Hook status, wire actual registration/observation events in the plugin owner to the YCommon status publisher. Separate signing identities cannot exchange private status. The manager intentionally does not start other apps just to check their status.
 
-Build with Gradle 9.4.1/JDK17, using the locked YCommon 0.5.0 Maven repository. See .github/workflows/plugin-host.yml for pinned-source publication and APK build.
+Build with Gradle 9.4.1/JDK17, using the locked YCommon 0.6.0 Maven repository. See .github/workflows/plugin-host.yml for pinned-source publication and APK build.
 
 ```sh
 python3 tools/verify_plugin_host.py
 gradle -p plugin-host -PycommonRepository=/absolute/path/to/sdk-repository assembleDebug
 ```
+
+## Language management
+The manager offers global language selection, optional synchronization and per-package preferences using the read-only, same-signature YCommon locale provider. Compatible plugins pull settings on startup/resume; local choices take priority. Old APKs must integrate the locale adapter before synchronization works. Separate signing identities cannot share preferences.

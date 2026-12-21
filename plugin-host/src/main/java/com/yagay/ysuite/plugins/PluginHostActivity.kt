@@ -3,6 +3,7 @@ package com.yagay.ysuite.plugins
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -16,6 +17,13 @@ import android.text.Editable
 import android.text.TextWatcher
 import com.yagay.common.CommonDiagnosticPanel
 import com.yagay.common.sdk.YCommonAndroid
+import com.yagay.common.sdk.locale.YLocaleManager
+import com.yagay.common.sdk.locale.YLocalePolicy
+import com.yagay.common.sdk.locale.YLocaleBridge
+import com.yagay.common.sdk.locale.YLocaleFormatter
+import com.yagay.common.core.R as CommonR
+import java.util.Locale
+import java.util.TimeZone
 import com.yagay.common.sdk.plugin.YPluginRegistry
 import com.yagay.common.sdk.plugin.YPluginProtocol
 import com.yagay.xhongguo.ui.CommonUiComponents
@@ -42,6 +50,10 @@ class PluginHostActivity : Activity() {
     private val observations = mutableMapOf<String,YPluginProtocol.Status>()
     private val prefs get() = getSharedPreferences("plugin_host_ui",MODE_PRIVATE)
     private val live get() = !isDestroyed && !isFinishing
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(YLocaleManager(base).wrap(base))
+    }
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -155,7 +167,7 @@ class PluginHostActivity : Activity() {
                     val card = ui.card(content)
                     val status = observations[plugin.candidate().packageName()]
                     val text = if(status == null || status.runtime()==YPluginProtocol.Runtime.UNKNOWN)
-                        getString(R.string.hook_unknown) else getString(R.string.hook_observation,status.runtime().name,status.registeredHooks(),status.observedHooks(),status.errors(),java.util.Date(status.observedAtMillis()).toString())
+                        getString(R.string.hook_unknown) else getString(R.string.hook_observation,status.runtime().name,status.registeredHooks(),status.observedHooks(),status.errors(),YLocaleFormatter.dateTime(status.observedAtMillis(),YLocaleManager(this).effectiveLocale(),TimeZone.getDefault()))
                     card.addView(ui.actionRow(plugin.candidate().label(),text,"status"))
                     if(plugin.sameSigner() && plugin.support()==YPluginProtocol.Support.COMPATIBLE)
                         card.addView(ui.actionRow(getString(R.string.read_status),getString(R.string.read_note),"refresh",click={probe(plugin)}))
@@ -170,11 +182,41 @@ class PluginHostActivity : Activity() {
                         arrayOf(getString(R.string.system),getString(R.string.light),getString(R.string.dark),getString(R.string.black)),prefs.getInt("ui_theme",0).coerceIn(0,3)
                     ) { dialog, which -> prefs.edit().putInt("ui_theme",which).apply(); dialog.dismiss(); recreate() }.show()
                 }))
+                card.addView(ui.actionRow(getString(CommonR.string.yc_global_language),languageLabel(YLocaleManager(this).effectiveChoice()),"tune",click={
+                    chooseLanguage(getString(CommonR.string.yc_global_language), YLocaleManager(this).localChoice(),false) { value ->
+                        YLocaleManager(this).setLocalChoice(value); recreate()
+                    }
+                }))
+                card.addView(ui.actionRow(getString(CommonR.string.yc_sync_language),getString(if(YLocaleBridge.enabled(this)) CommonR.string.yc_enabled else CommonR.string.yc_disabled),"tune",click={
+                    YLocaleBridge.setEnabled(this,!YLocaleBridge.enabled(this)); render()
+                }))
+                content.addView(theme.pageSummary(getString(R.string.locale_sync_note)))
+                plugins.filter { it.installed() && it.sameSigner() && it.support()==YPluginProtocol.Support.COMPATIBLE }.forEach { plugin ->
+                    val pkg=plugin.candidate().packageName()
+                    card.addView(ui.actionRow(plugin.candidate().label(),getString(CommonR.string.yc_plugin_language)+": "+languageLabel(YLocaleBridge.override(this,pkg)),"tune",click={
+                        chooseLanguage(plugin.candidate().label(),YLocaleBridge.override(this,pkg),true) { value ->
+                            YLocaleBridge.setOverride(this,pkg,value); render()
+                        }
+                    }))
+                }
                 card.addView(ui.actionRow(getString(R.string.install_update),getString(R.string.install_note),"download",click={release("YSuite")}))
                 card.addView(ui.actionRow(getString(R.string.host_app),getString(R.string.android_settings),"settings",click={details(packageName)}))
                 content.addView(theme.pageSummary(getString(R.string.migration_note)))
             }
         }
+    }
+
+    private fun languageLabel(choice:String):String = when(choice) {
+        YLocalePolicy.INHERIT -> getString(CommonR.string.yc_inherit)
+        YLocalePolicy.SYSTEM -> getString(CommonR.string.yc_system)
+        else -> YLocalePolicy.displayName(choice, Locale.forLanguageTag(choice))
+    }
+
+    private fun chooseLanguage(title:String,current:String,inherit:Boolean,onChosen:(String)->Unit) {
+        val choices=(if(inherit) listOf(YLocalePolicy.INHERIT) else emptyList()) + listOf(YLocalePolicy.SYSTEM) + YLocalePolicy.LANGUAGES
+        AlertDialog.Builder(this).setTitle(title).setSingleChoiceItems(
+            choices.map(::languageLabel).toTypedArray(),choices.indexOf(current).coerceAtLeast(0)
+        ) { dialog,index -> dialog.dismiss(); onChosen(choices[index]) }.show()
     }
 
     private fun row(parent:LinearLayout,plugin:YPluginRegistry.Plugin,manage:Boolean) {
