@@ -74,7 +74,7 @@ class PluginHostActivity : Activity() {
         val ids = intArrayOf(100,101,102,103)
         val nav = SharedNavigation.create(this,theme,ids,
             intArrayOf(android.R.drawable.ic_menu_view,android.R.drawable.ic_menu_manage,android.R.drawable.ic_menu_info_details,android.R.drawable.ic_menu_preferences),
-            arrayOf("首页","插件","诊断","设置")) { next -> page = next; render() }
+            arrayOf(getString(R.string.home),getString(R.string.plugins),getString(R.string.diagnostics),getString(R.string.settings))) { next -> page = next; render() }
         root.addView(nav,LinearLayout.LayoutParams(-1,-2))
         setContentView(root)
         SharedNavigation.render(nav,theme,ids[page])
@@ -109,7 +109,7 @@ class PluginHostActivity : Activity() {
                     }
                     activity.plugins = next
                     activity.render()
-                }.onFailure { activity.toast("插件清单读取失败：${it.javaClass.simpleName}") }
+                }.onFailure { activity.toast(activity.getString(R.string.scan_failed,it.javaClass.simpleName)) }
             }
         }
     }
@@ -118,15 +118,15 @@ class PluginHostActivity : Activity() {
         content.removeAllViews()
         when(page) {
             0 -> {
-                content.addView(theme.sectionTitle("我的插件"))
-                content.addView(theme.pageSummary("已安装 ${plugins.count { it.installed() }} 个 · Hook 独立运行"))
-                if (plugins.none { it.installed() }) content.addView(theme.pageSummary(if(scanRunning) "正在检查…" else "尚未发现已安装的插件。请在插件页安装或打开原有 APK。"))
+                content.addView(theme.sectionTitle(getString(R.string.my_plugins)))
+                content.addView(theme.pageSummary(getString(R.string.installed_count,plugins.count { it.installed() })))
+                if (plugins.none { it.installed() }) content.addView(theme.pageSummary(if(scanRunning) getString(R.string.checking) else getString(R.string.no_plugins)))
                 plugins.filter { it.installed() }.forEach { row(content,it,false) }
             }
             1 -> {
-                content.addView(theme.sectionTitle("插件管理"))
+                content.addView(theme.sectionTitle(getString(R.string.manage_plugins)))
                 val search = EditText(this).apply {
-                    hint = "搜索插件"; isSingleLine = true
+                    hint = getString(R.string.search_plugins); isSingleLine = true
                     setTextColor(theme.text); setHintTextColor(theme.secondary); setText(query)
                 }
                 content.addView(search)
@@ -145,34 +145,34 @@ class PluginHostActivity : Activity() {
                 filter()
             }
             2 -> {
-                content.addView(theme.sectionTitle("诊断中心"))
+                content.addView(theme.sectionTitle(getString(R.string.diagnostic_center)))
                 val summary = ui.card(content)
                 val diagnostics = runCatching { YCommonAndroid.get().diagnostics() }.getOrNull()
-                summary.addView(theme.pageSummary("宿主 SDK: ${diagnostics?.state() ?: "未知"} · 插件状态是上次实际观察，不代表当前 Hook 存活"))
-                summary.addView(ui.actionRow("刷新插件清单","不会启动任何插件","refresh",click={refresh()}))
-                summary.addView(ui.actionRow("导出宿主诊断","仅宿主日志和插件清单；原始插件日志由各 APK 自己导出","download",click={startActivityForResult(CommonDiagnosticPanel.createExportIntent(),42)}))
+                summary.addView(theme.pageSummary(getString(R.string.host_sdk,diagnostics?.state()?.name ?: getString(R.string.unknown))))
+                summary.addView(ui.actionRow(getString(R.string.refresh_list),getString(R.string.refresh_note),"refresh",click={refresh()}))
+                summary.addView(ui.actionRow(getString(R.string.export_diagnostics),getString(R.string.export_note),"download",click={startActivityForResult(CommonDiagnosticPanel.createExportIntent(),42)}))
                 plugins.filter { it.installed() }.forEach { plugin ->
                     val card = ui.card(content)
                     val status = observations[plugin.candidate().packageName()]
                     val text = if(status == null || status.runtime()==YPluginProtocol.Runtime.UNKNOWN)
-                        "Hook 状态未知" else "${status.runtime()} · 注册 ${status.registeredHooks()} · 已观察 ${status.observedHooks()} · 异常 ${status.errors()} · 观察时间 ${java.util.Date(status.observedAtMillis())}"
+                        getString(R.string.hook_unknown) else getString(R.string.hook_observation,status.runtime().name,status.registeredHooks(),status.observedHooks(),status.errors(),java.util.Date(status.observedAtMillis()).toString())
                     card.addView(ui.actionRow(plugin.candidate().label(),text,"status"))
                     if(plugin.sameSigner() && plugin.support()==YPluginProtocol.Support.COMPATIBLE)
-                        card.addView(ui.actionRow("读取插件状态","显式查询，可能启动目标 Application","refresh",click={probe(plugin)}))
-                    else card.addView(theme.pageSummary("尚未提供同签名状态协议；请在插件自身界面检查。"))
+                        card.addView(ui.actionRow(getString(R.string.read_status),getString(R.string.read_note),"refresh",click={probe(plugin)}))
+                    else card.addView(theme.pageSummary(getString(R.string.status_unavailable)))
                 }
             }
             3 -> {
-                content.addView(theme.sectionTitle("全局设置"))
+                content.addView(theme.sectionTitle(getString(R.string.global_settings)))
                 val card = ui.card(content)
-                card.addView(ui.actionRow("外观","跟随系统、浅色、深色、纯黑","tune",click={
-                    AlertDialog.Builder(this).setTitle("外观").setSingleChoiceItems(
-                        arrayOf("跟随系统","浅色","深色","纯黑"),prefs.getInt("ui_theme",0).coerceIn(0,3)
+                card.addView(ui.actionRow(getString(R.string.appearance),getString(R.string.appearance_note),"tune",click={
+                    AlertDialog.Builder(this).setTitle(getString(R.string.appearance)).setSingleChoiceItems(
+                        arrayOf(getString(R.string.system),getString(R.string.light),getString(R.string.dark),getString(R.string.black)),prefs.getInt("ui_theme",0).coerceIn(0,3)
                     ) { dialog, which -> prefs.edit().putInt("ui_theme",which).apply(); dialog.dismiss(); recreate() }.show()
                 }))
-                card.addView(ui.actionRow("安装及更新","打开 YSuite 项目发布页，安装由 Android 系统确认","download",click={release("YSuite")}))
-                card.addView(ui.actionRow("宿主应用信息","Android 官方应用设置","settings",click={details(packageName)}))
-                content.addView(theme.pageSummary("插件保留原包名及独立权限。当前预览版与旧集成版共存，不会自动迁移旧应用内部数据、启停 Hook 或授予系统权限。"))
+                card.addView(ui.actionRow(getString(R.string.install_update),getString(R.string.install_note),"download",click={release("YSuite")}))
+                card.addView(ui.actionRow(getString(R.string.host_app),getString(R.string.android_settings),"settings",click={details(packageName)}))
+                content.addView(theme.pageSummary(getString(R.string.migration_note)))
             }
         }
     }
@@ -180,34 +180,34 @@ class PluginHostActivity : Activity() {
     private fun row(parent:LinearLayout,plugin:YPluginRegistry.Plugin,manage:Boolean) {
         val c = plugin.candidate()
         val card = ui.card(parent)
-        val status = if(!plugin.installed()) "未安装／不可见" else
-            "${plugin.version()} · ${if(plugin.support()==YPluginProtocol.Support.COMPATIBLE) "插件协议 v1" else "传统 APK"}"
+        val status = if(!plugin.installed()) getString(R.string.not_installed) else
+            getString(R.string.plugin_version,plugin.version(),getString(if(plugin.support()==YPluginProtocol.Support.COMPATIBLE) R.string.protocol_v1 else R.string.legacy_apk))
         card.addView(ui.actionRow(c.label(),status,"apps",click={
             if(plugin.installed()) open(plugin)
             else if(c.repository().isNotBlank()) release(c.repository())
         }))
         if(manage && plugin.installed()) {
-            card.addView(ui.actionRow("应用管理",c.packageName(),"settings",click={details(c.packageName())}))
-            if(c.repository().isNotBlank()) card.addView(ui.actionRow("检查更新","打开项目发布页","download",click={release(c.repository())}))
+            card.addView(ui.actionRow(getString(R.string.app_management),c.packageName(),"settings",click={details(c.packageName())}))
+            if(c.repository().isNotBlank()) card.addView(ui.actionRow(getString(R.string.check_updates),getString(R.string.release_page),"download",click={release(c.repository())}))
         }
     }
 
     private fun open(plugin:YPluginRegistry.Plugin) {
-        runCatching { startActivity(registry.openIntent(plugin)) }.onFailure { toast("插件没有可打开的入口，请在应用管理中检查。") }
+        runCatching { startActivity(registry.openIntent(plugin)) }.onFailure { toast(getString(R.string.no_entry)) }
     }
     private fun details(pkg:String) {
         runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:$pkg"))) }
-            .onFailure { toast("无法打开系统应用设置") }
+            .onFailure { toast(getString(R.string.settings_failed)) }
     }
     private fun release(repo:String) {
         if(!repo.matches(Regex("[A-Za-z0-9_.-]{1,100}"))) return
         runCatching { startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/yagay/$repo/releases"))) }
-            .onFailure { toast("无法打开发布页") }
+            .onFailure { toast(getString(R.string.release_failed)) }
     }
     private fun toast(message:String)=Toast.makeText(this,message,Toast.LENGTH_SHORT).show()
 
     private fun probe(plugin:YPluginRegistry.Plugin) {
-        if(statusRunning) { toast("已有状态读取在进行中"); return }
+        if(statusRunning) { toast(getString(R.string.status_running)); return }
         statusRunning = true
         val reader = registry
         val ref = WeakReference(this)
@@ -254,7 +254,7 @@ class PluginHostActivity : Activity() {
             activity.runOnUiThread {
                 if(!activity.live) return@runOnUiThread
                 activity.exporting = false
-                activity.toast(if(result.isSuccess) "诊断已导出" else "诊断导出失败")
+                activity.toast(activity.getString(if(result.isSuccess) R.string.export_success else R.string.export_failed))
             }
         }
     }
