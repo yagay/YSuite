@@ -96,3 +96,7 @@ Before changing shared or integrated behavior, check:
 - `docs/MODULE_REQUIREMENTS.md`
 - `docs/ARCHITECTURE.md`
 - `docs/MONOREPO_MIGRATION.md`
+
+## YSuite 1.0 plugin-only manager
+
+See [plugin-host](plugin-host/README.md). The legacy embedded host is retained for non-destructive migration; the new debug host has no embedded Hook code.

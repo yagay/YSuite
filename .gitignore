@@ -5,3 +5,6 @@
 local.properties
 .DS_Store
 *.iml
+
+__pycache__/
+*.pyc
