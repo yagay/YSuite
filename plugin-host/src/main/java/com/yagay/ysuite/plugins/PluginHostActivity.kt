@@ -17,6 +17,8 @@ import android.text.Editable
 import android.text.TextWatcher
 import com.yagay.common.CommonDiagnosticPanel
 import com.yagay.common.sdk.YCommonAndroid
+import com.yagay.common.sdk.device.YDeviceCompat
+import com.yagay.common.sdk.diagnostic.YDiagnosticSnapshot
 import com.yagay.common.sdk.locale.YLocaleManager
 import com.yagay.common.sdk.locale.YLocalePolicy
 import com.yagay.common.sdk.locale.YLocaleBridge
@@ -42,6 +44,7 @@ class PluginHostActivity : Activity() {
     private lateinit var content: LinearLayout
     private lateinit var catalog: List<YPluginRegistry.Candidate>
     private var plugins = emptyList<YPluginRegistry.Plugin>()
+    private var descriptors = emptyMap<String,YPluginProtocol.Descriptor>()
     private var scanRunning = false
     private var statusRunning = false
     private var exporting = false
@@ -107,12 +110,16 @@ class PluginHostActivity : Activity() {
         val reader = registry
         val known = catalog
         worker.execute {
-            val result = runCatching { reader.discover(known) }
+            val result = runCatching {
+                val discovered=reader.discover(known)
+                discovered to discovered.associate { it.candidate().packageName() to reader.describe(it) }
+            }
             val activity = ref.get() ?: return@execute
             activity.runOnUiThread {
                 if (!activity.live) return@runOnUiThread
                 activity.scanRunning = false
-                result.onSuccess { next ->
+                result.onSuccess { (next,declared) ->
+                    activity.descriptors=declared
                     val old = activity.plugins.associateBy { it.candidate().packageName() }
                     next.forEach { plugin ->
                         val previous = old[plugin.candidate().packageName()]
@@ -169,6 +176,9 @@ class PluginHostActivity : Activity() {
                     val text = if(status == null || status.runtime()==YPluginProtocol.Runtime.UNKNOWN)
                         getString(R.string.hook_unknown) else getString(R.string.hook_observation,status.runtime().name,status.registeredHooks(),status.observedHooks(),status.errors(),YLocaleFormatter.dateTime(status.observedAtMillis(),YLocaleManager(this).effectiveLocale(),TimeZone.getDefault()))
                     card.addView(ui.actionRow(plugin.candidate().label(),text,"status"))
+                    val descriptor=descriptors[plugin.candidate().packageName()]
+                    if(descriptor!=null && descriptor.sdkVersion().isNotBlank())
+                        card.addView(theme.pageSummary("SDK "+descriptor.sdkVersion()+" · "+descriptor.capabilities().joinToString(", ")))
                     if(plugin.sameSigner() && plugin.support()==YPluginProtocol.Support.COMPATIBLE)
                         card.addView(ui.actionRow(getString(R.string.read_status),getString(R.string.read_note),"refresh",click={probe(plugin)}))
                     else card.addView(theme.pageSummary(getString(R.string.status_unavailable)))
@@ -273,6 +283,7 @@ class PluginHostActivity : Activity() {
         exporting = true
         val snapshot = plugins.toList()
         val status = observations.toMap()
+        val declared = descriptors.toMap()
         val app = applicationContext
         val ref = WeakReference(this)
         worker.execute {
@@ -280,14 +291,21 @@ class PluginHostActivity : Activity() {
                 val json = JSONArray()
                 snapshot.forEach { p ->
                     val s = status[p.candidate().packageName()]
+                    val d = declared[p.candidate().packageName()]
                     json.put(JSONObject().put("package",p.candidate().packageName()).put("installed",p.installed())
                         .put("version",p.version()).put("protocol",p.support().name).put("sameSigner",p.sameSigner())
-                        .put("runtime",s?.runtime()?.name ?: "UNKNOWN").put("observedAt",s?.observedAtMillis() ?: 0))
+                        .put("runtime",s?.runtime()?.name ?: "UNKNOWN").put("observedAt",s?.observedAtMillis() ?: 0)
+                        .put("declaredSdk",d?.sdkVersion().orEmpty()).put("declaredCapabilities",JSONArray(d?.capabilities() ?: emptySet<String>())))
                 }
                 CommonDiagnosticPanel.writeExport(app,destination) {
                     val sdk = YCommonAndroid.get()
                     sdk.flushLogs(1000)
-                    val files = linkedMapOf("plugins.json" to json.toString(2),"host.txt" to sdk.diagnostics().toString())
+                    val device=YDeviceCompat.inspect(app)
+                    val fields=YDiagnosticSnapshot.collect(sdk,null)
+                    val files = linkedMapOf("plugins.json" to json.toString(2),"host.txt" to sdk.diagnostics().toString(),
+                        "foundation.json" to JSONObject(fields).toString(2),
+                        "device.json" to JSONObject().put("family",device.family().name).put("api",device.api()).put("manufacturer",device.manufacturer())
+                            .put("model",device.model()).put("nfc",device.nfc()).put("arm64",device.arm64()).toString(2))
                     files.putAll(sdk.collectLogTails())
                     files
                 }
