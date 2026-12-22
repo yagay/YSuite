@@ -50,6 +50,7 @@ class PluginHostActivity : Activity() {
     private var exporting = false
     private var page = 0
     private var query = ""
+    private val sdkObservations = mutableMapOf<String,YPluginRegistry.SdkStatus>()
     private val observations = mutableMapOf<String,YPluginProtocol.Status>()
     private val prefs get() = getSharedPreferences("plugin_host_ui",MODE_PRIVATE)
     private val live get() = !isDestroyed && !isFinishing
@@ -179,6 +180,9 @@ class PluginHostActivity : Activity() {
                     val descriptor=descriptors[plugin.candidate().packageName()]
                     if(descriptor!=null && descriptor.sdkVersion().isNotBlank())
                         card.addView(theme.pageSummary("SDK "+descriptor.sdkVersion()+" · "+descriptor.capabilities().joinToString(", ")))
+                    sdkObservations[plugin.candidate().packageName()]?.let { sdk ->
+                        card.addView(theme.pageSummary("SDK: "+sdk.state()+" · "+sdk.modules()+" · "+sdk.logState()))
+                    }
                     if(plugin.sameSigner() && plugin.support()==YPluginProtocol.Support.COMPATIBLE)
                         card.addView(ui.actionRow(getString(R.string.read_status),getString(R.string.read_note),"refresh",click={probe(plugin)}))
                     else card.addView(theme.pageSummary(getString(R.string.status_unavailable)))
@@ -240,6 +244,12 @@ class PluginHostActivity : Activity() {
         }))
         if(manage && plugin.installed()) {
             card.addView(ui.actionRow(getString(R.string.app_management),c.packageName(),"settings",click={details(c.packageName())}))
+            if(plugin.sameSigner() && plugin.support()==YPluginProtocol.Support.COMPATIBLE &&
+                descriptors[c.packageName()]?.capabilities()?.contains("locale")==true) {
+                card.addView(ui.actionRow("YCommon · "+getString(CommonR.string.yc_settings),getString(CommonR.string.yc_global_language),"settings",click={
+                    runCatching { startActivity(registry.integrationSettings(plugin)) }.onFailure { toast(getString(R.string.settings_failed)) }
+                }))
+            }
             if(c.repository().isNotBlank()) card.addView(ui.actionRow(getString(R.string.check_updates),getString(R.string.release_page),"download",click={release(c.repository())}))
         }
     }
@@ -265,10 +275,12 @@ class PluginHostActivity : Activity() {
         val ref = WeakReference(this)
         worker.execute {
             val result = runCatching { reader.readStatus(plugin) }.getOrDefault(YPluginProtocol.Status.unknown())
+            val sdk = runCatching { reader.readSdkStatus(plugin) }.getOrDefault(YPluginRegistry.SdkStatus("UNKNOWN",0,0,"UNKNOWN"))
             val activity = ref.get() ?: return@execute
             activity.runOnUiThread {
                 if (!activity.live) return@runOnUiThread
                 activity.statusRunning = false
+                activity.sdkObservations[plugin.candidate().packageName()] = sdk
                 activity.observations[plugin.candidate().packageName()] = result
                 activity.render()
             }
@@ -284,6 +296,7 @@ class PluginHostActivity : Activity() {
         val snapshot = plugins.toList()
         val status = observations.toMap()
         val declared = descriptors.toMap()
+        val sdkStatus = sdkObservations.toMap()
         val app = applicationContext
         val ref = WeakReference(this)
         worker.execute {
@@ -292,7 +305,8 @@ class PluginHostActivity : Activity() {
                 snapshot.forEach { p ->
                     val s = status[p.candidate().packageName()]
                     val d = declared[p.candidate().packageName()]
-                    json.put(JSONObject().put("package",p.candidate().packageName()).put("installed",p.installed())
+                    val sdk = sdkStatus[p.candidate().packageName()]
+                    json.put(JSONObject().put("sdkRuntime",sdk?.state()?:"UNKNOWN").put("sdkLogState",sdk?.logState()?:"UNKNOWN").put("package",p.candidate().packageName()).put("installed",p.installed())
                         .put("version",p.version()).put("protocol",p.support().name).put("sameSigner",p.sameSigner())
                         .put("runtime",s?.runtime()?.name ?: "UNKNOWN").put("observedAt",s?.observedAtMillis() ?: 0)
                         .put("declaredSdk",d?.sdkVersion().orEmpty()).put("declaredCapabilities",JSONArray(d?.capabilities() ?: emptySet<String>())))

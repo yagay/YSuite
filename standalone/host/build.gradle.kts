@@ -202,3 +202,5 @@ tasks.register<Copy>("packageFeatureRelease") {
     into(rootProject.layout.buildDirectory.dir("standalone"))
     rename { "${selected.name}.apk" }
 }
+
+apply(from = rootProject.file("gradle/ycommon-runtime.gradle"))
