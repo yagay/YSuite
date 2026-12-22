@@ -1,6 +1,6 @@
 package @PACKAGE@;
 
-import android.app.Activity;
+import com.yagay.common.sdk.window.YSafeActivity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
@@ -17,7 +17,7 @@ import com.yagay.common.sdk.locale.*;
 import java.util.*;
 import java.util.concurrent.*;
 
-public final class MainActivity extends Activity {
+public final class MainActivity extends YSafeActivity {
     private final YTaskScope worker=new YTaskScope("@ID@",1,4);
     private YLocaleManager languages;
     private AutoCloseable subscription;

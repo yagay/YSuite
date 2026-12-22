@@ -6,8 +6,8 @@ android {
         applicationId = "com.yagay.YSuite"
         minSdk = 31
         targetSdk = 37
-        versionCode = 61
-        versionName = "1.4.0-manager"
+        versionCode = 62
+        versionName = "1.4.1-manager"
         ndk { abiFilters.add("arm64-v8a") }
     }
     buildTypes {
@@ -21,7 +21,7 @@ android {
     }
 }
 dependencies {
-    implementation(platform("com.yagay.ycommon:common-bom:0.13.0"))
+    implementation(platform("com.yagay.ycommon:common-bom:0.13.1"))
     implementation("com.yagay.ycommon:common-core")
     implementation("com.yagay.ycommon:common-ui")
     implementation("com.yagay.ycommon:common-services")

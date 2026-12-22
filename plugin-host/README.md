@@ -1,6 +1,6 @@
 # YSuite manager
 
-The independent manager is the primary main-branch build. YCommon 0.13.0 is pinned by commit.
+The independent manager is the primary main-branch build. YCommon 0.13.1 is pinned by commit.
 It depends only on Common Core, UI and Services; it has no Hook or embedded business modules.
 
 - Auto-discover installed APK declarations, including different signatures, without a project list.

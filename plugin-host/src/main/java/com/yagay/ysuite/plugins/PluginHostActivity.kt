@@ -8,7 +8,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
-import android.view.WindowInsets
+import com.yagay.common.sdk.window.YWindowInsets
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -45,6 +45,7 @@ class PluginHostActivity : Activity() {
     private lateinit var theme: UiTheme
     private lateinit var ui: CommonUiComponents
     private lateinit var content: LinearLayout
+    private var safeRoot: View? = null
     private var repositories = emptyMap<String,YPluginRegistry.Repository>()
     private var plan: YPluginPlan.Result? = null
     private val processObservations = mutableMapOf<String,YProcessStatusJournal.Summary>()
@@ -74,13 +75,9 @@ class PluginHostActivity : Activity() {
         registry = YPluginRegistry(applicationContext)
         theme = UiTheme(this,prefs)
         ui = CommonUiComponents(theme)
-        theme.window(window)
         val root = theme.column().apply { setBackgroundColor(theme.page) }
-        root.setOnApplyWindowInsetsListener { v, insets ->
-            val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-            v.setPadding(bars.left,bars.top,bars.right,bars.bottom)
-            insets
-        }
+        YWindowInsets.install(window,root)
+        safeRoot=root
         root.addView(ui.toolbar("YSuite",null,null))
         val scroll = ScrollView(this).apply { isFillViewport = true }
         content = theme.column().apply {
@@ -103,7 +100,16 @@ class PluginHostActivity : Activity() {
         outState.putInt("page",page); outState.putString("query",query)
         super.onSaveInstanceState(outState)
     }
-    override fun onDestroy() { worker.shutdownNow(); super.onDestroy() }
+    override fun onWindowFocusChanged(hasFocus:Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if(hasFocus && ::theme.isInitialized) YWindowInsets.appearance(window,theme.dark)
+    }
+    override fun onDestroy() {
+        safeRoot?.let { YWindowInsets.unbind(it) }
+        safeRoot=null
+        worker.shutdownNow()
+        super.onDestroy()
+    }
 
     private fun refresh() {
         if (scanRunning || !live) return

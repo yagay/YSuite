@@ -17,6 +17,7 @@ class PluginTests(unittest.TestCase):
         for profile in p.PROFILES:
             path=self.create("example-"+profile,profile,["com.example.target"] if profile=="hook" else [])
             self.assertEqual(p.check(path)["profile"],profile)
+            self.assertIn("extends YSafeActivity",next((path/"app/src/main/java").rglob("MainActivity.java")).read_text())
             self.assertEqual((path/"app/src/main/resources/META-INF/xposed/java_init.list").exists(),profile=="hook")
         self.assertEqual(len(p.inventory(self.root)),len(p.PROFILES))
     def test_matrix(self):
@@ -34,6 +35,6 @@ class PluginTests(unittest.TestCase):
         with self.assertRaises(ValueError):p.create(self.root,"../bad","Bad","com.example.bad","standard",[])
     def test_pin_drift(self):
         path=self.create("one")
-        file=path/"ycommon.toml";file.write_text(file.read_text().replace("0.13.0","0.1.0"))
+        file=path/"ycommon.toml";file.write_text(file.read_text().replace(p.check(path)["common"]["version"],"0.1.0"))
         with self.assertRaises(ValueError):p.check(path)
 if __name__=="__main__":unittest.main()

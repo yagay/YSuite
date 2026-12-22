@@ -28,7 +28,7 @@ Hook 模板为无行为入口，scope 必须明确指定，不注入 YSuite 或�
 
 ```sh
 python3 tools/plugin_manager.py version yexample 1.1.0 2
-python3 tools/plugin_manager.py update-common yexample --version 0.13.0 --commit fc92d6e2cab37d1d8a701032b073dc49575ac777
+python3 tools/plugin_manager.py update-common yexample --version 0.13.1 --commit 8c6f570c6f3fa12c380453d54976eeab4e2b00c1
 # 提交并推送 main 后再创建 tag
 python3 tools/plugin_manager.py tag yexample
 git push origin plugin/yexample/v1.1.0
@@ -60,3 +60,5 @@ python3 tools/plugin_manager.py import yexample yagay/Example main --execute
 
 使用 [上游跟踪与同步工具](../upstreams/README.md) 为每个导入插件配置独立 upstream，
 支持自动识别 GitHub Fork 来源、定时同步、差异检查、冲突保护、独立编译及 PR。
+
+新建原生插件默认继承 YCommon `YSafeActivity`，状态栏、按键/手势导航、刘海、横屏和键盘安全区由 Common 管理。不要重复添加系统栏 padding；沉浸式界面可以自行选择 inset owner。

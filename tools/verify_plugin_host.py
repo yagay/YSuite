@@ -31,6 +31,8 @@ lock = json.loads((host / "ycommon.lock.json").read_text())
 assert re.fullmatch("[0-9a-f]{40}",lock["commit"])
 assert f'common-bom:{lock["version"]}' in gradle
 source=(host/"src/main/java/com/yagay/ysuite/plugins/PluginHostActivity.kt").read_text()
+assert "YWindowInsets.install(window,root)" in source
+assert "setOnApplyWindowInsetsListener" not in source
 assert "discoverDeclared()" in source and "discover(known)" not in source and 'assets.open("plugins.json")' not in source
 assert "planDiscovered(discovered)" in source and "readProcessStatus(plugin)" in source
 assert "common-services" in gradle and "common-hook" not in gradle and "common-dexkit" not in gradle
