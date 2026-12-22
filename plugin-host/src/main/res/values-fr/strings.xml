@@ -57,4 +57,6 @@
   <string name="update_unavailable">Impossible de vérifier les mises à jour. Ouvrez la page des versions.</string>
   <string name="update_no_release">Aucune version stable numérique trouvée.</string>
   <string name="update_result">%1$s · version %2$s</string>
+    <string name="project_builds">Projets et builds</string>
+    <string name="project_builds_note">Dépôts GitHub, Actions et téléchargements APK</string>
 </resources>

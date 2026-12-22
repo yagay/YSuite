@@ -156,6 +156,8 @@ class PluginHostActivity : Activity() {
         content.removeAllViews()
         when(page) {
             0 -> {
+                content.addView(ui.actionRow(getString(R.string.project_builds),getString(R.string.project_builds_note),"download",
+                    click={startActivity(Intent(this,com.yagay.YagaYHub.HubActivity::class.java))}))
                 content.addView(theme.sectionTitle(getString(R.string.my_plugins)))
                 content.addView(theme.pageSummary(getString(R.string.installed_count,plugins.count { it.installed() })))
                 if (plugins.none { it.installed() }) content.addView(theme.pageSummary(if(scanRunning) getString(R.string.checking) else getString(R.string.no_plugins)))

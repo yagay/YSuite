@@ -9,12 +9,15 @@ host = root / "plugin-host"
 assert not (host / "src/main/assets/plugins.json").exists(), "fixed plugin catalog is forbidden"
 ns = "{http://schemas.android.com/apk/res/android}"
 manifest = ET.parse(host / "src/main/AndroidManifest.xml").getroot()
-assert not manifest.findall("queries/package"), "fixed package discovery is forbidden"
+assert {q.get(ns+"name") for q in manifest.findall("queries/package")} == {"com.yagay.YBrowser"}, "only browser integration may declare a specific package"
 assert any(a.get(ns+"name") == "com.yagay.ycommon.PLUGIN_ENTRY" for a in manifest.findall("queries/intent/action"))
 assert any(a.get(ns+"name") == "com.yagay.ycommon.MANAGER_ENTRY" for a in manifest.findall("application/activity/intent-filter/action"))
-assert {p.get(ns+"name") for p in manifest.findall("uses-permission")}=={"android.permission.INTERNET"}, "only normal update networking permission"
+assert {p.get(ns+"name") for p in manifest.findall("uses-permission")}=={"android.permission.INTERNET","android.permission.REQUEST_INSTALL_PACKAGES","android.permission.POST_NOTIFICATIONS","android.permission.FOREGROUND_SERVICE","android.permission.FOREGROUND_SERVICE_DATA_SYNC"}
 assert any(m.get(ns+"name")=="com.yagay.ycommon.LOCALE_HOST" and m.get(ns+"value")=="true" for m in manifest.findall("application/meta-data"))
-assert not manifest.findall("application/service")
+services = manifest.findall("application/service")
+assert len(services)==1 and services[0].get(ns+"name")=="com.yagay.YagaYHub.ArtifactDownloadService"
+assert services[0].get(ns+"exported")=="false" and services[0].get(ns+"foregroundServiceType")=="dataSync"
+assert not manifest.findall("application/receiver")
 providers = manifest.findall("application/provider")
 assert len(providers)==1
 provider=providers[0]

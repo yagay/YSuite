@@ -2,10 +2,10 @@ name: Build YSuite manager (ARM64 Debug)
 on:
   push:
     branches: [main, "hardening/**"]
-    paths: ['plugin-host/**', 'tools/verify_plugin_host.py', '.github/workflows/plugin-host.yml']
+    paths: ['plugin-host/**', 'hub-migration/**', 'plugins/**', 'tools/verify_plugin_host.py', 'tools/generate_hub_build_catalog.py', 'tools/tests/test_hub_integration.py', '.github/workflows/plugin-host.yml']
   pull_request:
     branches: [main]
-    paths: ['plugin-host/**', 'tools/verify_plugin_host.py', '.github/workflows/plugin-host.yml']
+    paths: ['plugin-host/**', 'hub-migration/**', 'plugins/**', 'tools/verify_plugin_host.py', 'tools/generate_hub_build_catalog.py', 'tools/tests/test_hub_integration.py', '.github/workflows/plugin-host.yml']
   workflow_dispatch:
 
 permissions:
@@ -23,6 +23,7 @@ jobs:
         id: sdk
         run: |
           python3 ysuite/tools/verify_plugin_host.py
+          python3 ysuite/tools/tests/test_hub_integration.py
           python3 -c 'import json; print("commit="+json.load(open("ysuite/plugin-host/ycommon.lock.json"))["commit"])' >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
@@ -51,8 +52,9 @@ jobs:
           assert json.load(open("ycommon/common-version.json"))["version"]==lock["version"]
           PY
           gradle -p ycommon/common-build :core:publishAllPublicationsToSdkLocalRepository :ui:publishAllPublicationsToSdkLocalRepository :services:publishAllPublicationsToSdkLocalRepository :bom:publishAllPublicationsToSdkLocalRepository --stacktrace
-      - name: Assemble plugin-only arm64 debug host
+      - name: Assemble YSuite arm64 debug manager
         run: |
+          gradle -p ysuite/hub-migration assembleRelease --stacktrace
           gradle -p ysuite/plugin-host -PycommonRepository="$PWD/ycommon/common-build/build/sdk-repository" assembleDebug --stacktrace
           APK=$(find ysuite/plugin-host/build/outputs/apk/debug -name '*.apk' -type f | head -n1)
           test -s "$APK"

@@ -56,4 +56,6 @@
   <string name="update_unavailable">无法检查更新，可打开项目发布页面。</string>
   <string name="update_no_release">未找到数字版本的正式发布。</string>
   <string name="update_result">%1$s · 发布版本 %2$s</string>
+    <string name="project_builds">项目与构建</string>
+    <string name="project_builds_note">GitHub 项目、Actions 和 APK 下载</string>
 </resources>
