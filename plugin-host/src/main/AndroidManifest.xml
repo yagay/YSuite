@@ -22,6 +22,15 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/hub_apk_paths" />
         </provider>
         <service android:name=".hub.HubDownloadService" android:exported="false" android:foregroundServiceType="dataSync" />
+        <activity android:name=".hub.HubWebReturnActivity" android:exported="true"
+            android:enabled="${ysuitePrivateWebLogin}" android:noHistory="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="ysuite-private-github" android:host="oauth" android:path="/complete" />
+            </intent-filter>
+        </activity>
         <activity android:name=".PluginHostActivity" android:exported="true">
             <meta-data android:name="com.yagay.ycommon.MANAGER_PROTOCOL" android:value="1" />
             <intent-filter>

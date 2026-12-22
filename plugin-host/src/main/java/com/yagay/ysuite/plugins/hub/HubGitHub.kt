@@ -136,6 +136,19 @@ internal class HubGitHub(private val token: String?) {
         }
         throw HubError("artifact_limit")
     }
+    fun webAuthorizeUrl(clientId: String, session: HubWebLogin): String {
+        require(HubRules.clientId(clientId) == clientId)
+        val query = mapOf("client_id" to clientId,"redirect_uri" to session.redirect(),"state" to session.state(),
+            "code_challenge" to session.challenge(),"code_challenge_method" to "S256")
+        return "https://github.com/login/oauth/authorize?" + query.entries.joinToString("&") { "${enc(it.key)}=${enc(it.value)}" }
+    }
+    fun exchangeWebCode(clientId: String, secret: String, session: HubWebLogin, code: String): String {
+        require(HubRules.clientId(clientId) == clientId && secret.isNotBlank())
+        val reply=post("/login/oauth/access_token",mapOf("client_id" to clientId,"client_secret" to secret,
+            "redirect_uri" to session.redirect(),"code" to code,"code_verifier" to session.verifier()))
+        return reply.optString("access_token").takeIf { !reply.has("error") && it.isNotBlank() && it != "null" }
+            ?: throw HubError("web_exchange")
+    }
     fun startDevice(client: String): HubDeviceCode {
         require(HubRules.clientId(client) == client)
         val json = post("/login/device/code",mapOf("client_id" to client))

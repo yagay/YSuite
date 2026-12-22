@@ -70,4 +70,10 @@
     <string name="hub_other_client">使用其他 GitHub App</string>
     <string name="hub_client_invalid">请输入公开的 GitHub App Client ID，不要输入 Token 或密钥。</string>
     <string name="hub_device_clipboard">设备码已复制，请在 GitHub 网页粘贴并确认授权。</string>
+    <string name="hub_web_switch">切换 GitHub 账号</string>
+    <string name="hub_web_note">在 GitHub 网页授权，无需设备码。</string>
+    <string name="hub_web_waiting">请在 GitHub 网页完成授权，然后返回 YSuite。</string>
+    <string name="hub_web_open">打开 GitHub</string>
+    <string name="hub_web_unavailable">无法启动本机 GitHub 登录回调。</string>
+    <string name="hub_web_expired">GitHub 授权已超时，请重新登录。</string>
 </resources>

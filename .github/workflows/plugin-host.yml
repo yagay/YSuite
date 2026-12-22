@@ -39,6 +39,8 @@ jobs:
           mkdir -p /tmp/ysuite-hub-tests
           javac -d /tmp/ysuite-hub-tests ysuite/plugin-host/src/main/java/com/yagay/ysuite/plugins/hub/HubRules.java ysuite/plugin-host/src/test/java/com/yagay/ysuite/plugins/hub/HubRulesTest.java
           java -cp /tmp/ysuite-hub-tests com.yagay.ysuite.plugins.hub.HubRulesTest
+          javac -d /tmp/ysuite-hub-tests ysuite/plugin-host/src/main/java/com/yagay/ysuite/plugins/hub/HubWebLogin.java ysuite/plugin-host/src/test/java/com/yagay/ysuite/plugins/hub/HubWebLoginTest.java
+          java -cp /tmp/ysuite-hub-tests com.yagay.ysuite.plugins.hub.HubWebLoginTest
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.4.1'
@@ -56,6 +58,12 @@ jobs:
           assert json.load(open("ycommon/common-version.json"))["version"]==lock["version"]
           PY
           gradle -p ycommon/common-build :core:publishAllPublicationsToSdkLocalRepository :ui:publishAllPublicationsToSdkLocalRepository :services:publishAllPublicationsToSdkLocalRepository :bom:publishAllPublicationsToSdkLocalRepository --stacktrace
+      - name: Prove private web configuration is disabled in CI
+        run: |
+          if YSUITE_PRIVATE_GITHUB_WEB_LOGIN=1 gradle -p ysuite/plugin-host help >/tmp/private-gate.log 2>&1; then
+            echo "Private login guard unexpectedly permitted CI"; exit 1
+          fi
+          grep -F "Private GitHub web login is not allowed in CI" /tmp/private-gate.log
       - name: Assemble plugin-only arm64 debug host
         env:
           YAGAY_GITHUB_CLIENT_ID: ${{ vars.YAGAY_GITHUB_CLIENT_ID }}
@@ -71,6 +79,20 @@ jobs:
               assert all(n.startswith("lib/arm64-v8a/") for n in names if n.startswith("lib/") and n.endswith(".so"))
           PY
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$APK" | grep -F "package: name='com.yagay.YSuite.plugins'"
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          ns = "{http://schemas.android.com/apk/res/android}"
+          expected = "com.yagay.ysuite.plugins.hub.HubWebReturnActivity"
+          matches = [
+              item for path in Path("ysuite/plugin-host/build/intermediates").rglob("AndroidManifest.xml")
+              if "debug" in path.parts for item in ET.parse(path).getroot().findall("application/activity")
+              if item.get(ns+"name") == expected
+          ]
+          assert matches and all(x.get(ns+"enabled") == "false" for x in matches), "Web login return enabled in public APK"
+          configs = list(Path("ysuite/plugin-host/build/generated").rglob("BuildConfig.java"))
+          assert any('PRIVATE_GITHUB_CLIENT_SECRET = "";' in p.read_text() for p in configs)
+          PY
           mkdir -p artifacts
           cp "$APK" artifacts/YSuite-plugin-host-arm64-debug.apk
       - uses: actions/upload-artifact@v4

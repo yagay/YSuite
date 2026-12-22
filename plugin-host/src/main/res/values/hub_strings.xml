@@ -70,4 +70,10 @@
     <string name="hub_other_client">Use another GitHub App</string>
     <string name="hub_client_invalid">Enter a public GitHub App Client ID, not a token or secret.</string>
     <string name="hub_device_clipboard">Code copied. Paste it on GitHub to finish authorisation.</string>
+    <string name="hub_web_switch">Switch GitHub account</string>
+    <string name="hub_web_note">Sign in on github.com. No device code is needed.</string>
+    <string name="hub_web_waiting">Complete authorisation on GitHub, then return here.</string>
+    <string name="hub_web_open">Open GitHub</string>
+    <string name="hub_web_unavailable">Could not start the local GitHub login callback.</string>
+    <string name="hub_web_expired">GitHub authorisation timed out. Start again.</string>
 </resources>

@@ -59,3 +59,38 @@ Without a configured Client ID, the first login asks for the public ID; it is re
 successful sign-in. With an ID, **Settings → Sign in with GitHub** copies the device code and
 opens the official GitHub device page. Paste the code there and approve. YSuite completes sign-in
 while waiting; it does not receive your GitHub password. A fully code-free OAuth callback is not enabled.
+
+### Personal-only legacy browser login (no device code)
+
+For a private local build, YSuite can use the same flow as YagaYHub: browser login on
+GitHub, PKCE callback bound to `127.0.0.1`, token exchange on the phone and return to YSuite.
+It sends neither the authorisation code nor a token to the browser return Activity. This path
+needs no backend and no ID or device code is typed in the installed app.
+
+Use a GitHub App with read-only Actions access for the repositories you need.
+In the GitHub App settings, retain the legacy callback `http://127.0.0.1/oauth/callback`
+if the registration accepts the dynamically selected port. If it requires an exact port, add
+`http://127.0.0.1:49163/oauth/callback` and set `YSUITE_PRIVATE_GITHUB_CALLBACK_PORT=49163`.
+
+From a **local** PowerShell session with Gradle and the pinned YCommon Maven repository ready:
+
+```powershell
+$env:YSUITE_PRIVATE_GITHUB_WEB_LOGIN = '1'
+$env:YSUITE_PRIVATE_GITHUB_CLIENT_ID = Read-Host 'GitHub App public Client ID'
+$secure = Read-Host 'GitHub App Client Secret (local only)' -AsSecureString
+$ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+try {
+    $env:YSUITE_PRIVATE_GITHUB_CLIENT_SECRET = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
+    gradle --no-daemon --no-configuration-cache --no-build-cache -p plugin-host '-PycommonRepository=C:/path/to/pinned/sdk-repository' assembleDebug
+    if ($LASTEXITCODE -ne 0) { throw 'Private APK build failed' }
+} finally {
+    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
+    Remove-Item Env:YSUITE_PRIVATE_GITHUB_CLIENT_SECRET,Env:YSUITE_PRIVATE_GITHUB_CLIENT_ID,Env:YSUITE_PRIVATE_GITHUB_WEB_LOGIN -ErrorAction SilentlyContinue
+}
+```
+
+Keep the APK and this build's intermediates private: the local build, like legacy YagaYHub,
+contains the secret. Never publish or upload them to Actions, Releases, or a public share.
+CI refuses these settings and builds the normal APK with the private callback disabled.
+Use **Settings → Sign in with GitHub**. If your browser blocks the automatic return,
+close the GitHub tab to return to YSuite. The OS still enforces signing compatibility on updates.

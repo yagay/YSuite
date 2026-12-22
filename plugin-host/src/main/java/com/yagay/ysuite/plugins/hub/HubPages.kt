@@ -18,6 +18,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Toast
+import androidx.browser.customtabs.CustomTabsIntent
 import com.yagay.xhongguo.ui.CommonUiComponents
 import com.yagay.xhongguo.ui.UiTheme
 import com.yagay.ysuite.plugins.R
@@ -35,6 +36,8 @@ internal class HubPages(private val host: Activity,private val theme: UiTheme,pr
     private val auth = Executors.newSingleThreadExecutor()
     private var authTask: java.util.concurrent.Future<*>? = null
     private var deviceStarting = false
+    private var webStarting = false
+    private var webSession: HubWebLogin? = null
     private fun configuredClientId(): String? =
         HubRules.clientId(store.prefs.getString("github_client_id",null)) ?: HubRules.clientId(BuildConfig.GITHUB_APP_CLIENT_ID)
     private var generation = 0
@@ -43,7 +46,14 @@ internal class HubPages(private val host: Activity,private val theme: UiTheme,pr
     private var projects = emptyList<HubRepo>()
     private var error: String? = null
 
-    fun close() { auth.shutdownNow(); worker.shutdownNow() }
+    fun close() { cancelWeb(); auth.shutdownNow(); worker.shutdownNow() }
+    private fun cancelWeb() {
+        webSession?.let { session ->
+            HubWebReturn.clear(session.returnNonce())
+            runCatching { session.close() }
+        }
+        webSession=null
+    }
     private val alive get() = !host.isDestroyed && !host.isFinishing
     private fun s(id: Int,vararg params: Any): String = host.getString(id,*params)
     private fun toast(message: String) { Toast.makeText(host,message,Toast.LENGTH_SHORT).show() }
@@ -88,6 +98,7 @@ internal class HubPages(private val host: Activity,private val theme: UiTheme,pr
         }
     }
     private fun reset() {
+        cancelWeb()
         generation++; loading=false; loaded=false; projects=emptyList(); error=null
     }
     fun list(parent: LinearLayout, query: String, installed: Map<String,List<Triple<String,String,String>>>) {
@@ -249,7 +260,9 @@ internal class HubPages(private val host: Activity,private val theme: UiTheme,pr
     fun settings(parent: LinearLayout) {
         val card=ui.card(parent)
         val login=store.prefs.getString("login",null)
-        if(login==null) row(card,R.string.hub_device,s(R.string.hub_quick_login_note),"apps") {
+        if(BuildConfig.PRIVATE_GITHUB_WEB_LOGIN) {
+            row(card,if(login==null) R.string.hub_device else R.string.hub_web_switch,s(R.string.hub_web_note),"apps") { startWebLogin() }
+        } else if(login==null) row(card,R.string.hub_device,s(R.string.hub_quick_login_note),"apps") {
             val client=configuredClientId()
             if(client!=null) requestDevice(client,true) else askClientId()
         }
@@ -319,6 +332,65 @@ internal class HubPages(private val host: Activity,private val theme: UiTheme,pr
             }
         }.show()
     }
+    private fun startWebLogin() {
+        if(!BuildConfig.PRIVATE_GITHUB_WEB_LOGIN) return
+        if(webStarting || webSession!=null || deviceStarting || authTask?.isDone==false) {
+            toast(s(R.string.hub_working)); return
+        }
+        webStarting=true
+        val stamp=generation
+        authTask=auth.submit {
+            val opening=runCatching { HubWebLogin.open(BuildConfig.PRIVATE_GITHUB_CALLBACK_PORT) }
+            host.runOnUiThread {
+                webStarting=false
+                if(!alive || stamp!=generation) {
+                    opening.getOrNull()?.let { runCatching { it.close() } }
+                } else {
+                    opening.onSuccess { session -> presentWebLogin(session,stamp) }
+                        .onFailure { toast(s(R.string.hub_web_unavailable)) }
+                }
+            }
+        }
+    }
+    private fun presentWebLogin(session: HubWebLogin,stamp: Int) {
+        webSession=session
+        val client=HubGitHub(null)
+        val page=Uri.parse(client.webAuthorizeUrl(BuildConfig.PRIVATE_GITHUB_CLIENT_ID,session))
+        val prompt=AlertDialog.Builder(host).setTitle(R.string.hub_device)
+            .setMessage(R.string.hub_web_waiting).setPositiveButton(R.string.hub_web_open,null)
+            .setNegativeButton(android.R.string.cancel,null).create()
+        fun browser() {
+            runCatching { CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(host,page) }
+                .recoverCatching { host.startActivity(Intent(Intent.ACTION_VIEW,page)) }
+                .onFailure { prompt.dismiss();showError(it) }
+        }
+        prompt.setOnDismissListener {
+            if(webSession===session) { cancelWeb();authTask?.cancel(true) }
+        }
+        prompt.show()
+        prompt.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { browser() }
+        authTask=auth.submit {
+            val result=runCatching {
+                val callback=session.await(5*60_000L) { HubWebReturn.arm(session.returnNonce()) }
+                val authCode=callback.code() ?: throw HubError("web_" + callback.error())
+                client.exchangeWebCode(BuildConfig.PRIVATE_GITHUB_CLIENT_ID,BuildConfig.PRIVATE_GITHUB_CLIENT_SECRET,session,authCode)
+            }
+            host.runOnUiThread {
+                if(webSession!==session) {
+                    if(prompt.isShowing) prompt.dismiss()
+                    return@runOnUiThread
+                }
+                webSession=null
+                if(prompt.isShowing)prompt.dismiss()
+                if(!alive || stamp!=generation)return@runOnUiThread
+                result.onSuccess { requireLogin(it,stamp) }.onFailure {
+                    if(code(it)=="web_timeout") toast(s(R.string.hub_web_expired))
+                    else if(code(it)!="web_cancelled") showError(it)
+                }
+            }
+        }
+        browser()
+    }
     private fun askClientId() {
         val field=input("GitHub App Client ID",configuredClientId().orEmpty())
         val alert=AlertDialog.Builder(host).setTitle(R.string.hub_other_client).setMessage(R.string.hub_device_note).setView(field)
@@ -331,7 +403,7 @@ internal class HubPages(private val host: Activity,private val theme: UiTheme,pr
         }
     }
     private fun requestDevice(client: String,openBrowser: Boolean) {
-        if(deviceStarting || authTask?.isDone==false) { toast(s(R.string.hub_working));return }
+        if(webStarting || webSession!=null || deviceStarting || authTask?.isDone==false) { toast(s(R.string.hub_working));return }
         deviceStarting=true
         val stamp=generation
         job({ HubGitHub(null).startDevice(client) }) { r ->

@@ -66,6 +66,13 @@ hub_default=locale_inventory(res/"values/hub_strings.xml")
 for locale in ("b+zh+Hans","b+zh+Hant","zh-rCN"):
     assert locale_inventory(res/("values-"+locale)/"hub_strings.xml")==hub_default, locale
 assert "compose" not in gradle.lower()
-assert [a.get(ns+"name") for a in manifest.findall("application/activity")]==[".PluginHostActivity"]
+activities={a.get(ns+"name"):a for a in manifest.findall("application/activity")}
+assert set(activities)=={".PluginHostActivity",".hub.HubWebReturnActivity"}
+callback=activities[".hub.HubWebReturnActivity"]
+assert callback.get(ns+"enabled")=="${ysuitePrivateWebLogin}" and callback.get(ns+"noHistory")=="true"
+route=callback.find("intent-filter/data")
+assert route is not None and route.get(ns+"scheme")=="ysuite-private-github" and route.get(ns+"path")=="/complete"
+assert 'manifestPlaceholders["ysuitePrivateWebLogin"] = privateWebLogin.toString()' in gradle
+assert '"Private GitHub web login is not allowed in CI"' in gradle
 assert not list((host/"src/main").rglob("HubActivity.kt"))
 print(f"Native Hub strings: {len(hub_default)} mapped keys, no embedded Hub activity")
