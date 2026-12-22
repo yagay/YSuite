@@ -27,6 +27,12 @@ public final class HubRulesTest {
         eq(false,HubRules.trustedRun("yagay/ysuite","Yagay/YSuite","main","test","push","success"));
         eq("https://chatgpt.com/c/6b2982ae-23d4-83eb-8cd9-16d61d2b0707",HubRules.canonicalChat("https://chatgpt.com/c/6b2982ae-23d4-83eb-8cd9-16d61d2b0707/?from=history#section"));
         eq(null,HubRules.canonicalChat("https://chatgpt.com@elsewhere.test/c/6b2982ae-23d4-83eb-8cd9-16d61d2b0707"));
+        eq("Iv1.ab1112223334445c",HubRules.clientId(" Iv1.ab1112223334445c "));
+        eq("Iv23abcdefghijklmnop",HubRules.clientId("Iv23abcdefghijklmnop"));
+        eq(null,HubRules.clientId(""));
+        eq(null,HubRules.clientId("ghp_not-an-application-id"));
+        eq(null,HubRules.clientId("0123456789abcdef0123456789abcdef01234567"));
+        eq(null,HubRules.clientId("Iv1.ab1112223334445c\""));
         System.out.println("Hub rules: mixed artifacts, package, downgrade, signer and chat URL checks passed");
     }
 }

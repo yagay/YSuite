@@ -37,6 +37,12 @@ public final class HubRules {
         return expected.equals(actual) && version > 0 && version >= minimum
                 && !signer.isEmpty() && signer.equals(trusted);
     }
+    /** Public GitHub App identifiers only; do not mistake a token or client secret for a build identifier. */
+    public static String clientId(String raw) {
+        if (raw == null) return null;
+        String id = raw.trim();
+        return id.matches("(?:Iv1[.][0-9a-fA-F]{16}|Iv23[A-Za-z0-9]{16})") ? id : null;
+    }
     public static boolean trustedRun(String expectedRepo, String sourceRepo, String expectedBranch,
                                      String branch, String event, String state) {
         return "success".equals(state) && expectedRepo.equals(repo(sourceRepo))

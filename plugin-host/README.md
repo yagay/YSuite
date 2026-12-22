@@ -46,3 +46,16 @@ In legacy Hub, export the YSuite migration JSON without credentials, then choose
 Only bindings and supported sort preferences are imported; re-authorise GitHub and select the download folder again.
 ChatGPT links open through YBrowser when available and may also be pasted manually. No exported callback or privileged
 cross-app binding is enabled for the old package contract. Keep the old Hub until an in-place migration is tested.
+
+### Optional one-tap GitHub sign-in
+
+Set the YSuite GitHub Actions **repository variable** `YAGAY_GITHUB_CLIENT_ID` to the
+public Client ID of a GitHub App with Device Flow enabled. For local builds, use
+`-PgithubAppClientId=<public-id>`. Never put a client secret or a token in this variable;
+the public ID is visible in the APK. The GitHub App should only have the required repository
+access and read-only Actions permissions.
+
+Without a configured Client ID, the first login asks for the public ID; it is remembered after
+successful sign-in. With an ID, **Settings → Sign in with GitHub** copies the device code and
+opens the official GitHub device page. Paste the code there and approve. YSuite completes sign-in
+while waiting; it does not receive your GitHub password. A fully code-free OAuth callback is not enabled.

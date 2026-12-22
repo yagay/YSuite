@@ -137,7 +137,7 @@ internal class HubGitHub(private val token: String?) {
         throw HubError("artifact_limit")
     }
     fun startDevice(client: String): HubDeviceCode {
-        require(client.matches(Regex("[A-Za-z0-9_-]{8,100}")))
+        require(HubRules.clientId(client) == client)
         val json = post("/login/device/code",mapOf("client_id" to client))
         if (json.has("error")) throw HubError("device_code")
         return HubDeviceCode(client,json.getString("device_code"),json.getString("user_code"),

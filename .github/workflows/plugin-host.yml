@@ -57,6 +57,8 @@ jobs:
           PY
           gradle -p ycommon/common-build :core:publishAllPublicationsToSdkLocalRepository :ui:publishAllPublicationsToSdkLocalRepository :services:publishAllPublicationsToSdkLocalRepository :bom:publishAllPublicationsToSdkLocalRepository --stacktrace
       - name: Assemble plugin-only arm64 debug host
+        env:
+          YAGAY_GITHUB_CLIENT_ID: ${{ vars.YAGAY_GITHUB_CLIENT_ID }}
         run: |
           gradle -p ysuite/plugin-host -PycommonRepository="$PWD/ycommon/common-build/build/sdk-repository" assembleDebug --stacktrace
           APK=$(find ysuite/plugin-host/build/outputs/apk/debug -name '*.apk' -type f | head -n1)

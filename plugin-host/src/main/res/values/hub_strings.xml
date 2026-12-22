@@ -50,7 +50,7 @@
     <string name="hub_unbind_confirm">Remove this binding from YSuite? The conversation is not deleted.</string>
     <string name="hub_account">GitHub account</string>
     <string name="hub_public">Public repositories only</string>
-    <string name="hub_device">Authorise on GitHub</string>
+    <string name="hub_device">Sign in with GitHub</string>
     <string name="hub_device_note">Enter the public Client ID of a GitHub App with device flow enabled. No client secret is needed.</string>
     <string name="hub_device_code">GitHub device code: %1$s. Open GitHub and enter the code. You can return here while waiting.</string>
     <string name="hub_open_github">Copy code and open GitHub</string>
@@ -66,4 +66,8 @@
     <string name="hub_import">Import from YagaYHub</string>
     <string name="hub_import_note">Select an exported JSON. Credentials and directory grants are never imported.</string>
     <string name="hub_imported">Added %1$d new bindings.</string>
+    <string name="hub_quick_login_note">Opens GitHub in your browser. Confirm the device code once.</string>
+    <string name="hub_other_client">Use another GitHub App</string>
+    <string name="hub_client_invalid">Enter a public GitHub App Client ID, not a token or secret.</string>
+    <string name="hub_device_clipboard">Code copied. Paste it on GitHub to finish authorisation.</string>
 </resources>

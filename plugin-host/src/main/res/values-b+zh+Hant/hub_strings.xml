@@ -50,7 +50,7 @@
     <string name="hub_unbind_confirm">从 YSuite 移除此綁定？不会删除原对话。</string>
     <string name="hub_account">GitHub 账号</string>
     <string name="hub_public">仅查看公開仓庫</string>
-    <string name="hub_device">去 GitHub 授權</string>
+    <string name="hub_device">用 GitHub 登入</string>
     <string name="hub_device_note">输入已启用設备授權的 GitHub App 的公開 Client ID，不需要 Client Secret。</string>
     <string name="hub_device_code">GitHub 設备授權码：%1$s。打開 GitHub 输入授權码，等待時可返回此页。</string>
     <string name="hub_open_github">複制授權码并打開 GitHub</string>
@@ -66,4 +66,8 @@
     <string name="hub_import">从 YagaYHub 导入</string>
     <string name="hub_import_note">選择已导出的 JSON。不会导入账号凭證或目錄授權。</string>
     <string name="hub_imported">新增 %1$d 个綁定。</string>
+    <string name="hub_quick_login_note">開啟 GitHub 網頁，只需確認一次裝置碼。</string>
+    <string name="hub_other_client">使用其他 GitHub App</string>
+    <string name="hub_client_invalid">請輸入公開的 GitHub App Client ID，不要輸入 Token 或金鑰。</string>
+    <string name="hub_device_clipboard">裝置碼已複製，請在 GitHub 網頁貼上並確認授權。</string>
 </resources>

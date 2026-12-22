@@ -50,7 +50,7 @@
     <string name="hub_unbind_confirm">从 YSuite 移除此绑定？不会删除原对话。</string>
     <string name="hub_account">GitHub 账号</string>
     <string name="hub_public">仅查看公开仓库</string>
-    <string name="hub_device">去 GitHub 授权</string>
+    <string name="hub_device">用 GitHub 登录</string>
     <string name="hub_device_note">输入已启用设备授权的 GitHub App 的公开 Client ID，不需要 Client Secret。</string>
     <string name="hub_device_code">GitHub 设备授权码：%1$s。打开 GitHub 输入授权码，等待时可返回此页。</string>
     <string name="hub_open_github">复制授权码并打开 GitHub</string>
@@ -66,4 +66,8 @@
     <string name="hub_import">从 YagaYHub 导入</string>
     <string name="hub_import_note">选择已导出的 JSON。不会导入账号凭证或目录授权。</string>
     <string name="hub_imported">新增 %1$d 个绑定。</string>
+    <string name="hub_quick_login_note">打开 GitHub 网页，只需确认一次设备码。</string>
+    <string name="hub_other_client">使用其他 GitHub App</string>
+    <string name="hub_client_invalid">请输入公开的 GitHub App Client ID，不要输入 Token 或密钥。</string>
+    <string name="hub_device_clipboard">设备码已复制，请在 GitHub 网页粘贴并确认授权。</string>
 </resources>

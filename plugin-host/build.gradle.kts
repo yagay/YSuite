@@ -1,8 +1,16 @@
 plugins { id("com.android.application") version "9.2.1" }
+// Only a public GitHub App Client ID may be compiled into the APK.
+val defaultGitHubAppClientId = providers.gradleProperty("githubAppClientId")
+    .orElse(providers.environmentVariable("YAGAY_GITHUB_CLIENT_ID")).getOrElse("").trim()
+require(defaultGitHubAppClientId.isEmpty() || defaultGitHubAppClientId.matches(Regex("(?:Iv1[.][0-9a-fA-F]{16}|Iv23[A-Za-z0-9]{16})"))) {
+    "githubAppClientId must be a public GitHub App Client ID, not a token or a secret"
+}
 android {
+    buildFeatures { buildConfig = true }
     namespace = "com.yagay.ysuite.plugins"
     compileSdk = 37
     defaultConfig {
+        buildConfigField("String","GITHUB_APP_CLIENT_ID","\"$defaultGitHubAppClientId\"")
         applicationId = "com.yagay.YSuite"
         minSdk = 31
         targetSdk = 37

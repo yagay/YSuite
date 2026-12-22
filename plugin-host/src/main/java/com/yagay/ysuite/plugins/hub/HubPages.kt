@@ -5,11 +5,13 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ClipDescription
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.PersistableBundle
 import android.provider.Settings
 import android.text.InputType
 import android.widget.EditText
@@ -19,6 +21,7 @@ import android.widget.Toast
 import com.yagay.xhongguo.ui.CommonUiComponents
 import com.yagay.xhongguo.ui.UiTheme
 import com.yagay.ysuite.plugins.R
+import com.yagay.ysuite.plugins.BuildConfig
 import org.json.JSONObject
 import java.io.File
 import java.util.Locale
@@ -31,6 +34,9 @@ internal class HubPages(private val host: Activity,private val theme: UiTheme,pr
     private val worker = Executors.newSingleThreadExecutor()
     private val auth = Executors.newSingleThreadExecutor()
     private var authTask: java.util.concurrent.Future<*>? = null
+    private var deviceStarting = false
+    private fun configuredClientId(): String? =
+        HubRules.clientId(store.prefs.getString("github_client_id",null)) ?: HubRules.clientId(BuildConfig.GITHUB_APP_CLIENT_ID)
     private var generation = 0
     private var loading = false
     private var loaded = false
@@ -242,7 +248,12 @@ internal class HubPages(private val host: Activity,private val theme: UiTheme,pr
     }
     fun settings(parent: LinearLayout) {
         val card=ui.card(parent)
-        row(card,R.string.hub_account,store.prefs.getString("login",null) ?: s(R.string.hub_public),"settings") { account() }
+        val login=store.prefs.getString("login",null)
+        if(login==null) row(card,R.string.hub_device,s(R.string.hub_quick_login_note),"apps") {
+            val client=configuredClientId()
+            if(client!=null) requestDevice(client,true) else askClientId()
+        }
+        row(card,R.string.hub_account,login ?: s(R.string.hub_public),"settings") { account() }
         row(card,R.string.hub_directory,if(store.prefs.contains("download_directory")) s(R.string.hub_directory_selected)
             else s(R.string.hub_directory_default),"download") {
             AlertDialog.Builder(host).setTitle(R.string.hub_directory).setNegativeButton(android.R.string.cancel,null)
@@ -281,17 +292,10 @@ internal class HubPages(private val host: Activity,private val theme: UiTheme,pr
         return true
     }
     private fun account() {
-        val options=intArrayOf(R.string.hub_device,R.string.hub_token,R.string.hub_owner,R.string.hub_disconnect)
+        val options=intArrayOf(R.string.hub_other_client,R.string.hub_token,R.string.hub_owner,R.string.hub_disconnect)
         AlertDialog.Builder(host).setTitle(R.string.hub_account).setItems(options.map { s(it) }.toTypedArray()) { _,index ->
             when(index) {
-                0 -> {
-                    val input=input("GitHub App Client ID",store.prefs.getString("github_client_id","").orEmpty())
-                    AlertDialog.Builder(host).setTitle(R.string.hub_device).setMessage(R.string.hub_device_note).setView(input)
-                        .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok) { _,_ ->
-                            val client=input.text.toString().trim()
-                            job({ HubGitHub(null).startDevice(client) }) { r -> r.onSuccess { authenticate(it) }.onFailure(::showError) }
-                        }.show()
-                }
+                0 -> askClientId()
                 1 -> {
                     val input=input("GitHub fine-grained token",secret=true)
                     AlertDialog.Builder(host).setTitle(R.string.hub_token).setMessage(R.string.hub_token_note).setView(input)
@@ -315,16 +319,45 @@ internal class HubPages(private val host: Activity,private val theme: UiTheme,pr
             }
         }.show()
     }
-    private fun authenticate(code: HubDeviceCode) {
+    private fun askClientId() {
+        val field=input("GitHub App Client ID",configuredClientId().orEmpty())
+        val alert=AlertDialog.Builder(host).setTitle(R.string.hub_other_client).setMessage(R.string.hub_device_note).setView(field)
+            .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,null).show()
+        alert.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val id=HubRules.clientId(field.text.toString())
+            if(id==null) { field.error=s(R.string.hub_client_invalid); return@setOnClickListener }
+            alert.dismiss()
+            requestDevice(id,true)
+        }
+    }
+    private fun requestDevice(client: String,openBrowser: Boolean) {
+        if(deviceStarting || authTask?.isDone==false) { toast(s(R.string.hub_working));return }
+        deviceStarting=true
+        val stamp=generation
+        job({ HubGitHub(null).startDevice(client) }) { r ->
+            deviceStarting=false
+            if(stamp==generation) r.onSuccess { authenticate(it,openBrowser) }.onFailure(::showError)
+        }
+    }
+    private fun openDeviceVerification(userCode: String) {
+        val clip=ClipData.newPlainText("GitHub",userCode)
+        clip.description.extras=PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE,true) }
+        runCatching {
+            (host.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
+        }.onSuccess { toast(s(R.string.hub_device_clipboard)) }
+        runCatching { host.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/login/device"))) }
+            .onFailure(::showError)
+    }
+    private fun authenticate(code: HubDeviceCode,openBrowser: Boolean) {
         authTask?.cancel(true)
         val stamp=generation
         val prompt=AlertDialog.Builder(host).setTitle(R.string.hub_device).setMessage(s(R.string.hub_device_code,code.user))
             .setNegativeButton(android.R.string.cancel,null).setPositiveButton(R.string.hub_open_github,null).create()
+        val launchNow=openBrowser && host.hasWindowFocus()
         prompt.setOnDismissListener { authTask?.cancel(true) }
         prompt.show()
         prompt.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            (host.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("GitHub",code.user))
-            open("https://github.com/login/device")
+            openDeviceVerification(code.user)
         }
         authTask=auth.submit {
             val r=runCatching { HubGitHub(null).waitDevice(code) }
@@ -337,6 +370,7 @@ internal class HubPages(private val host: Activity,private val theme: UiTheme,pr
                 }.onFailure(::showError)
             }
         }
+        if(launchNow) openDeviceVerification(code.user)
     }
     private fun requireLogin(token: String,stamp:Int) {
         job({ require(token.length in 10..1024 && token.matches(Regex("[A-Za-z0-9_-]+"))); HubGitHub(token).identity() }) { r ->
