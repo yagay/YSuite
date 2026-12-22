@@ -51,5 +51,8 @@ val generateSuiteArtifactCatalog by tasks.registering(Exec::class) {
     outputs.file(out)
     commandLine("python3", generator.absolutePath, out.get().asFile.absolutePath)
 }
-android.sourceSets.getByName("main").assets.srcDir(suiteArtifactCatalog)
+android.sourceSets.getByName("main").assets.srcDir(suiteArtifactCatalog.get().asFile)
 tasks.named("preBuild").configure { dependsOn(generateSuiteArtifactCatalog) }
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
+    dependsOn(generateSuiteArtifactCatalog)
+}
