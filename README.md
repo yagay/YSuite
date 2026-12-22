@@ -121,3 +121,6 @@ See [plugin-host](plugin-host/README.md). The legacy embedded host is retained f
 [plugin-host](plugin-host/README.md) 是 YSuite 管理器；[plugins](plugins/README.md) 是独立插件工作区。
 YCommon 仍独立发布，插件目录不参与管理器编译。通过 `tools/plugin_manager.py` 创建、构建、升级
 和发布插件，CI 按实际变化发现项目，不维护插件名单。旧根工程保留为兼容构建。
+
+Fork 插件可使用 [独立上游同步机制](upstreams/README.md) 保留上游历史并单独更新。
+同步候选分支经检查后创建 PR，不直接覆盖 main。

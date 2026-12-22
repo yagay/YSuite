@@ -1,0 +1,19 @@
+name: Upstream sync contract
+on:
+  push:
+    branches: [main]
+    paths: ['tools/upstream_manager.py', 'tools/tests/test_upstream_manager.py', 'upstreams/**', '.github/workflows/upstream-*.yml']
+  pull_request:
+    paths: ['tools/upstream_manager.py', 'tools/tests/test_upstream_manager.py', 'upstreams/**', '.github/workflows/upstream-*.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tools/tests -p test_upstream_manager.py -v
+      - run: python3 tools/upstream_manager.py plan

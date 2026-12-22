@@ -1,0 +1,156 @@
+name: Sync one upstream safely
+on:
+  workflow_call:
+    inputs:
+      plugin:
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: upstream-${{ inputs.plugin }}
+  cancel-in-progress: false
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      changed: ${{ steps.sync.outputs.changed }}
+      commit: ${{ steps.sync.outputs.commit }}
+      base: ${{ steps.sync.outputs.base }}
+      managed: ${{ steps.sync.outputs.managed }}
+      common: ${{ steps.sync.outputs.common }}
+      previous: ${{ steps.sync.outputs.previous }}
+      tip: ${{ steps.sync.outputs.tip }}
+      commits: ${{ steps.sync.outputs.commits }}
+    env:
+      PLUGIN: ${{ inputs.plugin }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Merge without changing main
+        id: sync
+        run: |
+          git config user.name 'YSuite upstream bot'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          python3 tools/upstream_manager.py sync "$PLUGIN" --execute --bundle "$RUNNER_TEMP/upstream.bundle" --github-output "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.sync.outputs.changed == 'true'
+        with:
+          name: upstream-candidate-${{ inputs.plugin }}
+          path: ${{ runner.temp }}/upstream.bundle
+          if-no-files-found: error
+          retention-days: 7
+  verify:
+    needs: candidate
+    if: needs.candidate.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      PLUGIN: ${{ inputs.plugin }}
+      CANDIDATE: ${{ needs.candidate.outputs.commit }}
+      MANAGED: ${{ needs.candidate.outputs.managed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.candidate.outputs.base }}
+          fetch-depth: 0
+          path: ysuite
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: upstream-candidate-${{ inputs.plugin }}
+          path: candidate
+      - name: Verify candidate history and scope
+        run: |
+          git -C ysuite fetch --no-tags "$PWD/candidate/upstream.bundle" "refs/heads/upstream-sync/$PLUGIN"
+          test "$(git -C ysuite rev-parse FETCH_HEAD)" = "$CANDIDATE"
+          git -C ysuite checkout --detach "$CANDIDATE"
+          if [ "$MANAGED" = true ]; then python3 ysuite/tools/plugin_manager.py check; fi
+      - uses: actions/checkout@v4
+        if: env.MANAGED == 'true'
+        with:
+          repository: yagay/YCommon
+          ref: ${{ needs.candidate.outputs.common }}
+          path: ycommon
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        if: env.MANAGED == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        if: env.MANAGED == 'true'
+        with:
+          gradle-version: '9.4.1'
+          cache-read-only: true
+      - name: Build only affected registered plugin
+        if: env.MANAGED == 'true'
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
+          "$SDKMANAGER" --install 'platforms;android-37.0' 'build-tools;36.0.0'
+          python3 ysuite/tools/plugin_manager.py prepare "$PLUGIN" --sdk-source "$PWD/ycommon"
+          python3 ysuite/tools/plugin_manager.py build "$PLUGIN" --sdk-repo "$PWD/ycommon/common-build/build/sdk-repository"
+          python3 ysuite/tools/verify_plugin_apk.py "ysuite/plugins/$PLUGIN" debug
+      - name: Unregistered plugin notice
+        if: env.MANAGED != 'true'
+        run: echo 'Imported source is not yet registered; compile status unknown. Manual review required.' >> "$GITHUB_STEP_SUMMARY"
+  publish:
+    needs: [candidate, verify]
+    if: needs.candidate.outputs.changed == 'true' && needs.verify.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      PLUGIN: ${{ inputs.plugin }}
+      BASE: ${{ needs.candidate.outputs.base }}
+      CANDIDATE: ${{ needs.candidate.outputs.commit }}
+      PREVIOUS: ${{ needs.candidate.outputs.previous }}
+      TIP: ${{ needs.candidate.outputs.tip }}
+      COUNT: ${{ needs.candidate.outputs.commits }}
+      MANAGED: ${{ needs.candidate.outputs.managed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.candidate.outputs.base }}
+          fetch-depth: 0
+          persist-credentials: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: upstream-candidate-${{ inputs.plugin }}
+          path: candidate
+      - name: Publish reviewed candidate (never execute upstream code)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BRANCH="upstream-sync/$PLUGIN"
+          git fetch --no-tags "$PWD/candidate/upstream.bundle" "refs/heads/$BRANCH"
+          test "$(git rev-parse FETCH_HEAD)" = "$CANDIDATE"
+          test "$(git rev-parse "$CANDIDATE^1")" = "$BASE"
+          test "$(git rev-parse "$CANDIDATE^2")" = "$TIP"
+          # Reuse a previously merged branch only by fast-forward. Never overwrite an open candidate.
+          EXISTING=$(git ls-remote --heads origin "refs/heads/$BRANCH")
+          if [ -n "$EXISTING" ]; then
+            OLD="${EXISTING%%[[:space:]]*}"
+            if [ "$OLD" != "$CANDIDATE" ]; then
+              git fetch --no-tags origin "refs/heads/$BRANCH"
+              if ! git merge-base --is-ancestor "$OLD" "$BASE"; then
+                echo "Existing $BRANCH needs review or removal; no overwrite." >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+              git push origin "$CANDIDATE:refs/heads/$BRANCH"
+            fi
+          else
+            git push origin "$CANDIDATE:refs/heads/$BRANCH"
+          fi
+          if [ -n "$(gh pr list --state open --head "$BRANCH" --json number --jq '.[].number')" ]; then exit 0; fi
+          STATUS='Imported but not registered; Android build unknown.'
+          if [ "$MANAGED" = true ]; then STATUS='Independent ARM64 Debug build and APK checks passed.'; fi
+          printf 'Plugin: %s\n\nUpstream: %s → %s (%s commits)\n\n%s\n\nReview the changes and use **Create a merge commit** to preserve upstream ancestry. No automatic merge.\n' "$PLUGIN" "$PREVIOUS" "$TIP" "$COUNT" "$STATUS" > "$RUNNER_TEMP/pr.md"
+          gh pr create --base main --head "$BRANCH" --title "Sync upstream: $PLUGIN" --body-file "$RUNNER_TEMP/pr.md"

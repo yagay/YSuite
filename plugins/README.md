@@ -55,3 +55,8 @@ python3 tools/plugin_manager.py import yexample yagay/Example main --execute
 导入后按原应用 Gradle/签名及 YCommon 接入实际情况迁移至独立工程规范，确认后再添加 plugin.json；
 没有描述文件的导入工程不会参加统一 CI，仍可通过原构建系统独立维护。已有旧版 YSuite apps/libs
 保留供手动构建和后续迁移，不会自动装入新管理器。
+
+## Fork 跟随上游
+
+使用 [上游跟踪与同步工具](../upstreams/README.md) 为每个导入插件配置独立 upstream，
+支持自动识别 GitHub Fork 来源、定时同步、差异检查、冲突保护、独立编译及 PR。

@@ -116,6 +116,27 @@ def create(root, plugin, name, package, profile, scopes):
 def run(*args, cwd=None, capture=False):
     return subprocess.run([str(a) for a in args], cwd=cwd, check=True, text=True, stdout=subprocess.PIPE if capture else None).stdout
 
+def import_subtree(root, plugin, tip):
+    """Full-history subtree import without needing the optional git-subtree executable."""
+    dest=folder(root,plugin)
+    require(not dest.exists(),"Destination exists")
+    require(not run("git","status","--porcelain",cwd=root,capture=True).strip(),"Clean tree required")
+    head=run("git","rev-parse","HEAD",cwd=root,capture=True).strip()
+    tip=run("git","rev-parse",tip+"^{commit}",cwd=root,capture=True).strip()
+    require(re.fullmatch(SHA,tip),"Invalid import commit")
+    prefix="plugins/"+plugin
+    with tempfile.TemporaryDirectory(prefix="ysuite-import-") as tmp:
+        env=dict(os.environ,GIT_INDEX_FILE=str(Path(tmp)/"index"))
+        def index(*args):
+            return subprocess.check_output(["git",*args],cwd=root,env=env,text=True).strip()
+        index("read-tree",head)
+        index("read-tree","--prefix="+prefix+"/",tip)
+        tree=index("write-tree")
+    message=f"Import {plugin} from {tip}\n\ngit-subtree-dir: {prefix}\ngit-subtree-mainline: {head}\ngit-subtree-split: {tip}"
+    commit=run("git","commit-tree",tree,"-p",head,"-p",tip,"-m",message,cwd=root,capture=True).strip()
+    run("git","merge","--ff-only",commit,cwd=root)
+    return commit
+
 def prepare(source, lock, gradle):
     lock_check(lock)
     require(run("git","rev-parse","HEAD",cwd=source,capture=True).strip()==lock["commit"], "YCommon checkout SHA mismatch")
@@ -158,7 +179,7 @@ def main():
     p=sub.add_parser("update-common");p.add_argument("id");p.add_argument("--commit",required=True);p.add_argument("--version",required=True)
     p=sub.add_parser("tag");p.add_argument("id")
     p=sub.add_parser("release-info");p.add_argument("tag");p.add_argument("--github-output",type=Path)
-    p=sub.add_parser("import");p.add_argument("id");p.add_argument("repository");p.add_argument("ref");p.add_argument("--execute",action="store_true")
+    p=sub.add_parser("import");p.add_argument("id");p.add_argument("repository");p.add_argument("ref");p.add_argument("--execute",action="store_true");p.add_argument("--track-upstream",action="store_true")
     a=parser.parse_args();root=a.root.resolve()
     if a.action=="create":print(create(root,a.id,a.name,a.package,a.profile,a.scope))
     elif a.action in ("list","check"):
@@ -196,7 +217,12 @@ def main():
         if a.execute:
             require(not run("git","status","--porcelain",cwd=root,capture=True).strip(),"Clean tree required")
             run("git","fetch","https://github.com/"+a.repository+".git",a.ref,cwd=root)
-            run("git","subtree","add","--prefix=plugins/"+a.id,"FETCH_HEAD",cwd=root)
+            import_subtree(root,a.id,"FETCH_HEAD")
+            if a.track_upstream:
+                from upstream_manager import discover,track
+                remote=discover(a.repository)
+                track(root,a.id,a.repository,remote["repository"],remote["branch"],24)
+                print("Upstream descriptor created; commit it before syncing.")
     else:
         path=folder(root,a.id);spec=check(path)
         if a.action=="prepare":print(prepare(a.sdk_source.resolve(),spec["common"],a.gradle))

@@ -1,0 +1,44 @@
+name: Check and sync plugin upstreams
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      plugin:
+        description: Plugin ID (empty = all enabled)
+        type: string
+        required: false
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Select tracked upstreams
+        id: plan
+        env:
+          PLUGIN: ${{ inputs.plugin }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          args=()
+          if [ -n "$PLUGIN" ]; then args+=(--plugin "$PLUGIN"); fi
+          if [ "$EVENT" = schedule ]; then args+=(--scheduled); fi
+          python3 tools/upstream_manager.py plan "${args[@]}" --github-output "$GITHUB_OUTPUT"
+  sync:
+    needs: plan
+    if: needs.plan.outputs.count != '0'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: ./.github/workflows/upstream-plugin.yml
+    with:
+      plugin: ${{ matrix.id }}
