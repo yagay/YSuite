@@ -8,7 +8,7 @@
   <string name="my_plugins">Мои плагины</string>
   <string name="installed_count">Установлено: %1$d · Хуки работают независимо</string>
   <string name="checking">Проверка…</string>
-  <string name="no_plugins">Установленные плагины не найдены. Установите или откройте APK в разделе плагинов.</string>
+  <string name="no_plugins">Приложения с объявленной точкой входа Common не найдены. Установите совместимое приложение и обновите список.</string>
   <string name="manage_plugins">Управление плагинами</string>
   <string name="search_plugins">Поиск плагинов</string>
   <string name="diagnostic_center">Центр диагностики</string>
@@ -50,4 +50,11 @@
   <string name="export_failed">Ошибка экспорта диагностики</string>
   <string name="scan_failed">Ошибка чтения списка: %1$s</string>
   <string name="locale_sync_note">Язык синхронизируется при обновлении настроек совместимого плагина с той же подписью. Локальный выбор языка имеет приоритет. Другие приложения сохраняют свой язык.</string>
+  <string name="process_observations">Процессы: %1$d недавних, %2$d устаревших, %3$d недоступных</string>
+  <string name="process_partial">Наблюдения процессов неполные</string>
+  <string name="plan_issues">Совместимость: %1$s</string>
+  <string name="independent_signature">Другая подпись: приложение можно открыть, но закрытый статус и синхронизация языка недоступны.</string>
+  <string name="update_unavailable">Не удалось проверить обновления. Откройте страницу выпусков.</string>
+  <string name="update_no_release">Числовая стабильная версия не найдена.</string>
+  <string name="update_result">%1$s · версия %2$s</string>
 </resources>

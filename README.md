@@ -1,4 +1,19 @@
-# YSuite
+# YSuite — independent integration manager
+
+**YSuite is the management entry point; YCommon is a generic SDK; every plugin is an independent APK.**
+The default main-branch CI builds only `plugin-host`, using pinned Common Core, UI and Services.
+No embedded feature, LSPosed entry, DexKit, fixed package list, or copied UI framework is included.
+Plugins declare their own protocol entry and optional release repository, and may run without YSuite.
+Different-signature declarations are visible and can be opened; private status and locale still require authorization/signatures.
+The ARM64 Debug package uses `com.yagay.YSuite.plugins` for coexistence. Replacing a signed embedded APK requires migration and signing checks; no automatic replacement or deletion is performed.
+
+Build: `gradle -p plugin-host -PycommonRepository=/path/to/sdk-repository assembleDebug`.
+See [manager documentation](plugin-host/README.md). The old monorepo remains available only as a legacy/manual build and migration source; do not run duplicate Hook scopes.
+
+---
+
+## Legacy embedded edition (retained for migration only)
+
 
 YSuite is the monorepo for the Android/LSPosed projects that share one host runtime, one UI system and one set of platform-facing infrastructure.
 

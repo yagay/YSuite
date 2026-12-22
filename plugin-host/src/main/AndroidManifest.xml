@@ -3,45 +3,22 @@
         <intent>
             <action android:name="com.yagay.ycommon.PLUGIN_ENTRY" />
         </intent>
-        <package android:name="com.yagay.YEntryCleaner" />
-        <package android:name="com.yagay.ydiag" />
-        <package android:name="com.yagay.YNotify" />
-        <package android:name="com.yagay.ypower" />
-        <package android:name="com.yagay.YMiniGuard" />
-        <package android:name="com.yagay.YNFC" />
-        <package android:name="com.yagay.YTaskManager" />
-        <package android:name="com.yagay.yparam" />
-        <package android:name="com.yagay.YFloat" />
-        <package android:name="com.yagay.ydownload" />
-        <package android:name="com.yagay.yfiles" />
-        <package android:name="com.yagay.y115" />
-        <package android:name="com.yagay.javcatalog" />
-        <package android:name="com.yagay.javcatalog.debug" />
-        <package android:name="com.yagay.yprojectjav" />
-        <package android:name="com.yagay.yauto" />
-        <package android:name="com.yagay.YBrowser" />
-        <package android:name="com.yagay.ydouyin" />
-        <package android:name="com.yagay.xhongguo" />
-        <package android:name="io.github.yagay.xhongguo" />
-        <package android:name="xyz.kejiyu.hongguo" />
-        <package android:name="com.yagay.ytoutiao" />
-        <package android:name="com.yagay.ListCleaner" />
-        <package android:name="com.fan.edgex" />
-        <package android:name="com.yagay.YSpace" />
-        <package android:name="com.yagay.hongguo" />
-        <package android:name="com.yagay.yclipboard" />
-        <package android:name="io.github.lujinxin.nextep" />
-        <package android:name="com.yagay.YagaYHub" />
-        <package android:name="com.yagay.chromex" />
-        <package android:name="com.kadaliao.kaixinguo" />
     </queries>
+    <uses-permission android:name="android.permission.INTERNET" />
     <application android:name=".PluginHostApp" android:allowBackup="false"
         android:label="@string/app_name" android:supportsRtl="true"
         android:theme="@style/Theme.YSuitePlugins">
+        <meta-data android:name="com.yagay.ycommon.LOCALE_HOST" android:value="true" />
+        <meta-data android:name="com.yagay.ycommon.HOST_PACKAGES" android:value="" />
         <provider android:name="com.yagay.common.sdk.locale.YLocaleHostProvider"
             android:authorities="${applicationId}.ycommon.locale" android:exported="true"
             android:grantUriPermissions="false" />
         <activity android:name=".PluginHostActivity" android:exported="true">
+            <meta-data android:name="com.yagay.ycommon.MANAGER_PROTOCOL" android:value="1" />
+            <intent-filter>
+                <action android:name="com.yagay.ycommon.MANAGER_ENTRY" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>

@@ -7,7 +7,7 @@
   <string name="my_plugins">My plugins</string>
   <string name="installed_count">%1$d installed · Hooks run independently</string>
   <string name="checking">Checking…</string>
-  <string name="no_plugins">No installed plugins found. Install or open your existing APKs from Plugins.</string>
+  <string name="no_plugins">No protocol-enabled plugins found. Install an app that declares the Common plugin entry, then refresh.</string>
   <string name="manage_plugins">Manage plugins</string>
   <string name="search_plugins">Search plugins</string>
   <string name="diagnostic_center">Diagnostic center</string>
@@ -49,4 +49,11 @@
   <string name="export_failed">Diagnostic export failed</string>
   <string name="scan_failed">Plugin list read failed: %1$s</string>
   <string name="locale_sync_note">Plugin preferences apply when a same-signed app supports the locale bridge and refreshes its settings. Local app language overrides take priority. Other apps keep their own language.</string>
+  <string name="process_observations">Processes: %1$d recent, %2$d expired, %3$d unreadable</string>
+  <string name="process_partial">Process observations are incomplete</string>
+  <string name="plan_issues">Compatibility: %1$s</string>
+  <string name="independent_signature">Different signature: opening the app is available; private status and language sync are unavailable.</string>
+  <string name="update_unavailable">Could not check releases. Open the project release page.</string>
+  <string name="update_no_release">No numeric stable release found.</string>
+  <string name="update_result">%1$s · release %2$s</string>
 </resources>

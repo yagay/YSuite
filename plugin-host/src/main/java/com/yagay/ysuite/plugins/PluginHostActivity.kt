@@ -28,6 +28,10 @@ import java.util.Locale
 import java.util.TimeZone
 import com.yagay.common.sdk.plugin.YPluginRegistry
 import com.yagay.common.sdk.plugin.YPluginProtocol
+import com.yagay.common.sdk.plugin.YPluginPlan
+import com.yagay.common.sdk.plugin.YProcessStatusJournal
+import com.yagay.common.services.YGitHubUpdates
+import com.yagay.common.services.YUpdatePolicy
 import com.yagay.xhongguo.ui.CommonUiComponents
 import com.yagay.xhongguo.ui.SharedNavigation
 import com.yagay.xhongguo.ui.UiTheme
@@ -42,7 +46,12 @@ class PluginHostActivity : Activity() {
     private lateinit var theme: UiTheme
     private lateinit var ui: CommonUiComponents
     private lateinit var content: LinearLayout
-    private lateinit var catalog: List<YPluginRegistry.Candidate>
+    private var repositories = emptyMap<String,YPluginRegistry.Repository>()
+    private var plan: YPluginPlan.Result? = null
+    private val processObservations = mutableMapOf<String,YProcessStatusJournal.Summary>()
+    private var updateRunning = false
+    private data class Discovery(val plugins:List<YPluginRegistry.Plugin>,val descriptors:Map<String,YPluginProtocol.Descriptor>,
+        val repositories:Map<String,YPluginRegistry.Repository>,val plan:YPluginPlan.Result)
     private var plugins = emptyList<YPluginRegistry.Plugin>()
     private var descriptors = emptyMap<String,YPluginProtocol.Descriptor>()
     private var scanRunning = false
@@ -67,13 +76,6 @@ class PluginHostActivity : Activity() {
         theme = UiTheme(this,prefs)
         ui = CommonUiComponents(theme)
         theme.window(window)
-        catalog = runCatching {
-            val data = JSONArray(assets.open("plugins.json").bufferedReader().use { it.readText() })
-            (0 until data.length()).map { i ->
-                val row = data.getJSONObject(i)
-                YPluginRegistry.Candidate(row.getString("id"),row.getString("label"),row.getString("packageName"),row.getString("repository"))
-            }
-        }.getOrElse { emptyList() }
         val root = theme.column().apply { setBackgroundColor(theme.page) }
         root.setOnApplyWindowInsetsListener { v, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
@@ -109,23 +111,34 @@ class PluginHostActivity : Activity() {
         scanRunning = true
         val ref = WeakReference(this)
         val reader = registry
-        val known = catalog
         worker.execute {
             val result = runCatching {
-                val discovered=reader.discover(known)
-                discovered to discovered.associate { it.candidate().packageName() to reader.describe(it) }
+                val discovered=reader.discoverDeclared().filter { it.installed() }.sortedBy { it.candidate().label().lowercase(Locale.ROOT) }
+                val declared=discovered.associate { it.candidate().packageName() to reader.describe(it) }
+                val repos=discovered.mapNotNull { plugin -> reader.repository(plugin)?.let { plugin.candidate().packageName() to it } }.toMap()
+                Discovery(discovered,declared,repos,reader.planDiscovered(discovered))
             }
             val activity = ref.get() ?: return@execute
             activity.runOnUiThread {
                 if (!activity.live) return@runOnUiThread
                 activity.scanRunning = false
-                result.onSuccess { (next,declared) ->
-                    activity.descriptors=declared
+                result.onSuccess { discovery ->
+                    val next=discovery.plugins
+                    activity.descriptors=discovery.descriptors
+                    activity.repositories=discovery.repositories
+                    activity.plan=discovery.plan
+                    val current=next.map { it.candidate().packageName() }.toSet()
+                    activity.observations.keys.retainAll(current)
+                    activity.sdkObservations.keys.retainAll(current)
+                    activity.processObservations.keys.retainAll(current)
                     val old = activity.plugins.associateBy { it.candidate().packageName() }
                     next.forEach { plugin ->
                         val previous = old[plugin.candidate().packageName()]
-                        if (!plugin.installed() || previous?.versionCode()!=plugin.versionCode())
+                        if (!plugin.installed() || previous?.versionCode()!=plugin.versionCode() || previous?.sameSigner()!=plugin.sameSigner()) {
                             activity.observations.remove(plugin.candidate().packageName())
+                            activity.sdkObservations.remove(plugin.candidate().packageName())
+                            activity.processObservations.remove(plugin.candidate().packageName())
+                        }
                     }
                     activity.plugins = next
                     activity.render()
@@ -145,6 +158,8 @@ class PluginHostActivity : Activity() {
             }
             1 -> {
                 content.addView(theme.sectionTitle(getString(R.string.manage_plugins)))
+                content.addView(ui.actionRow(getString(R.string.refresh_list),getString(R.string.refresh_note),"refresh",click={refresh()}))
+                if(plugins.isEmpty()) content.addView(theme.pageSummary(if(scanRunning) getString(R.string.checking) else getString(R.string.no_plugins)))
                 val search = EditText(this).apply {
                     hint = getString(R.string.search_plugins); isSingleLine = true
                     setTextColor(theme.text); setHintTextColor(theme.secondary); setText(query)
@@ -180,6 +195,13 @@ class PluginHostActivity : Activity() {
                     val descriptor=descriptors[plugin.candidate().packageName()]
                     if(descriptor!=null && descriptor.sdkVersion().isNotBlank())
                         card.addView(theme.pageSummary("SDK "+descriptor.sdkVersion()+" · "+descriptor.capabilities().joinToString(", ")))
+                    processObservations[plugin.candidate().packageName()]?.let { process ->
+                        card.addView(theme.pageSummary(getString(R.string.process_observations,process.recent(),process.expired(),process.unreadable())))
+                        if(process.truncated())card.addView(theme.pageSummary(getString(R.string.process_partial)))
+                    }
+                    plan?.blocked()?.get(plugin.candidate().id())?.let { issues ->
+                        card.addView(theme.pageSummary(getString(R.string.plan_issues,issues.joinToString(", ") { it.name })))
+                    }
                     sdkObservations[plugin.candidate().packageName()]?.let { sdk ->
                         card.addView(theme.pageSummary("SDK: "+sdk.state()+" · "+sdk.modules()+" · "+sdk.logState()))
                     }
@@ -240,9 +262,12 @@ class PluginHostActivity : Activity() {
             getString(R.string.plugin_version,plugin.version(),getString(if(plugin.support()==YPluginProtocol.Support.COMPATIBLE) R.string.protocol_v1 else R.string.legacy_apk))
         card.addView(ui.actionRow(c.label(),status,"apps",click={
             if(plugin.installed()) open(plugin)
-            else if(c.repository().isNotBlank()) release(c.repository())
         }))
         if(manage && plugin.installed()) {
+            if(!plugin.sameSigner())card.addView(theme.pageSummary(getString(R.string.independent_signature)))
+            plan?.blocked()?.get(c.id())?.let { issues ->
+                card.addView(theme.pageSummary(getString(R.string.plan_issues,issues.joinToString(", ") { it.name })))
+            }
             card.addView(ui.actionRow(getString(R.string.app_management),c.packageName(),"settings",click={details(c.packageName())}))
             if(plugin.sameSigner() && plugin.support()==YPluginProtocol.Support.COMPATIBLE &&
                 descriptors[c.packageName()]?.capabilities()?.contains("locale")==true) {
@@ -250,7 +275,9 @@ class PluginHostActivity : Activity() {
                     runCatching { startActivity(registry.integrationSettings(plugin)) }.onFailure { toast(getString(R.string.settings_failed)) }
                 }))
             }
-            if(c.repository().isNotBlank()) card.addView(ui.actionRow(getString(R.string.check_updates),getString(R.string.release_page),"download",click={release(c.repository())}))
+            repositories[c.packageName()]?.let { repo ->
+                card.addView(ui.actionRow(getString(R.string.check_updates),repo.owner()+"/"+repo.name(),"download",click={checkUpdate(plugin,repo)}))
+            }
         }
     }
 
@@ -266,6 +293,35 @@ class PluginHostActivity : Activity() {
         runCatching { startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/yagay/$repo/releases"))) }
             .onFailure { toast(getString(R.string.release_failed)) }
     }
+    private fun checkUpdate(plugin:YPluginRegistry.Plugin,repo:YPluginRegistry.Repository) {
+        if(updateRunning) { toast(getString(R.string.status_running)); return }
+        val installed=runCatching { YUpdatePolicy.Version.parse(plugin.version()) }.getOrNull()
+        if(installed==null){openPage(repo.releases());return}
+        updateRunning=true
+        val ref=WeakReference(this)
+        val currentCommon=runCatching { YUpdatePolicy.Version.parse(descriptors[plugin.candidate().packageName()]?.sdkVersion().orEmpty()) }
+            .getOrDefault(YUpdatePolicy.Version(0,0,0))
+        worker.execute {
+            val result=runCatching { YUpdatePolicy.choose(installed,currentCommon,android.os.Build.VERSION.SDK_INT,false,YGitHubUpdates.fetch(repo.owner(),repo.name())) }
+            val activity=ref.get() ?: return@execute
+            activity.runOnUiThread {
+                if(!activity.live)return@runOnUiThread
+                activity.updateRunning=false
+                val decision=result.getOrNull()
+                val release=decision?.release()
+                val message=if(decision==null)activity.getString(R.string.update_unavailable)
+                    else if(release==null)activity.getString(R.string.update_no_release)
+                    else activity.getString(R.string.update_result,decision.state().name,release.version().let { "${it.major()}.${it.minor()}.${it.patch()}" })+"\n\n"+release.notes()
+                AlertDialog.Builder(activity).setTitle(plugin.candidate().label()).setMessage(message)
+                    .setNegativeButton(android.R.string.cancel,null).setPositiveButton(R.string.release_page){_,_->activity.openPage(repo.releases())}.show()
+            }
+        }
+    }
+
+    private fun openPage(url:String){
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url))) }.onFailure { toast(getString(R.string.release_failed)) }
+    }
+
     private fun toast(message:String)=Toast.makeText(this,message,Toast.LENGTH_SHORT).show()
 
     private fun probe(plugin:YPluginRegistry.Plugin) {
@@ -274,12 +330,16 @@ class PluginHostActivity : Activity() {
         val reader = registry
         val ref = WeakReference(this)
         worker.execute {
-            val result = runCatching { reader.readStatus(plugin) }.getOrDefault(YPluginProtocol.Status.unknown())
+            val multi = runCatching { reader.readProcessStatus(plugin) }.getOrNull()
+            val result = if(multi!=null && multi.recent()>0) multi.aggregate() else runCatching { reader.readStatus(plugin) }.getOrDefault(YPluginProtocol.Status.unknown())
             val sdk = runCatching { reader.readSdkStatus(plugin) }.getOrDefault(YPluginRegistry.SdkStatus("UNKNOWN",0,0,"UNKNOWN"))
             val activity = ref.get() ?: return@execute
             activity.runOnUiThread {
                 if (!activity.live) return@runOnUiThread
                 activity.statusRunning = false
+                if(activity.plugins.none { it.candidate().packageName()==plugin.candidate().packageName() && it.versionCode()==plugin.versionCode() })return@runOnUiThread
+                if(multi!=null)activity.processObservations[plugin.candidate().packageName()]=multi
+                else activity.processObservations.remove(plugin.candidate().packageName())
                 activity.sdkObservations[plugin.candidate().packageName()] = sdk
                 activity.observations[plugin.candidate().packageName()] = result
                 activity.render()
@@ -297,6 +357,8 @@ class PluginHostActivity : Activity() {
         val status = observations.toMap()
         val declared = descriptors.toMap()
         val sdkStatus = sdkObservations.toMap()
+        val processStatus=processObservations.toMap()
+        val blocked=plan?.blocked().orEmpty()
         val app = applicationContext
         val ref = WeakReference(this)
         worker.execute {
@@ -309,6 +371,9 @@ class PluginHostActivity : Activity() {
                     json.put(JSONObject().put("sdkRuntime",sdk?.state()?:"UNKNOWN").put("sdkLogState",sdk?.logState()?:"UNKNOWN").put("package",p.candidate().packageName()).put("installed",p.installed())
                         .put("version",p.version()).put("protocol",p.support().name).put("sameSigner",p.sameSigner())
                         .put("runtime",s?.runtime()?.name ?: "UNKNOWN").put("observedAt",s?.observedAtMillis() ?: 0)
+                        .put("processRecent",processStatus[p.candidate().packageName()]?.recent()?:0)
+                        .put("processExpired",processStatus[p.candidate().packageName()]?.expired()?:0)
+                        .put("planIssues",JSONArray(blocked[p.candidate().id()]?.map { it.name } ?: emptyList<String>()))
                         .put("declaredSdk",d?.sdkVersion().orEmpty()).put("declaredCapabilities",JSONArray(d?.capabilities() ?: emptySet<String>())))
                 }
                 CommonDiagnosticPanel.writeExport(app,destination) {

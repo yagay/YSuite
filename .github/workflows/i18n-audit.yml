@@ -1,8 +1,6 @@
-name: I18n Audit
+name: Legacy I18n Audit (manual)
 
 on:
-  push:
-    branches: [ main ]
   workflow_dispatch:
 
 permissions:

@@ -8,7 +8,7 @@
   <string name="my_plugins">내 플러그인</string>
   <string name="installed_count">%1$d개 설치됨 · 후크는 독립 실행</string>
   <string name="checking">확인 중…</string>
-  <string name="no_plugins">설치된 플러그인이 없습니다. 플러그인에서 APK를 설치하거나 여세요.</string>
+  <string name="no_plugins">Common 플러그인 진입점을 선언한 앱이 없습니다. 호환 앱을 설치한 후 새로고침하세요.</string>
   <string name="manage_plugins">플러그인 관리</string>
   <string name="search_plugins">플러그인 검색</string>
   <string name="diagnostic_center">진단 센터</string>
@@ -50,4 +50,11 @@
   <string name="export_failed">진단 내보내기 실패</string>
   <string name="scan_failed">목록 읽기 실패: %1$s</string>
   <string name="locale_sync_note">동일 서명 및 언어 브리지 지원 앱은 설정을 갱신할 때 동기화됩니다. 앱 자체 언어 설정이 우선하며 다른 앱은 독립된 언어를 유지합니다.</string>
+  <string name="process_observations">프로세스: 최근 %1$d개, 만료 %2$d개, 읽기 불가 %3$d개</string>
+  <string name="process_partial">프로세스 관측 정보가 불완전합니다</string>
+  <string name="plan_issues">호환성: %1$s</string>
+  <string name="independent_signature">서명이 다릅니다. 앱을 열 수 있지만 비공개 상태와 언어 동기화는 사용할 수 없습니다.</string>
+  <string name="update_unavailable">업데이트를 확인할 수 없습니다. 릴리스 페이지를 여세요.</string>
+  <string name="update_no_release">숫자 버전의 안정 릴리스를 찾지 못했습니다.</string>
+  <string name="update_result">%1$s · 릴리스 %2$s</string>
 </resources>

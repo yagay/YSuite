@@ -8,7 +8,7 @@
   <string name="my_plugins">Mis plugins</string>
   <string name="installed_count">%1$d instalados · Hooks independientes</string>
   <string name="checking">Comprobando…</string>
-  <string name="no_plugins">No hay plugins instalados. Instala o abre APK desde Plugins.</string>
+  <string name="no_plugins">No se encontraron aplicaciones con entrada de complemento Common declarada. Instala una aplicación compatible y actualiza.</string>
   <string name="manage_plugins">Gestionar plugins</string>
   <string name="search_plugins">Buscar plugins</string>
   <string name="diagnostic_center">Centro de diagnóstico</string>
@@ -50,4 +50,11 @@
   <string name="export_failed">Error al exportar diagnóstico</string>
   <string name="scan_failed">Error al leer lista: %1$s</string>
   <string name="locale_sync_note">El idioma se sincroniza al actualizar ajustes en plugins compatibles con la misma firma. La selección local prevalece. Las demás apps conservan su idioma.</string>
+  <string name="process_observations">Procesos: %1$d recientes, %2$d caducados, %3$d ilegibles</string>
+  <string name="process_partial">Observaciones de procesos incompletas</string>
+  <string name="plan_issues">Compatibilidad: %1$s</string>
+  <string name="independent_signature">Firma diferente: se puede abrir la aplicación; el estado privado y la sincronización de idioma no están disponibles.</string>
+  <string name="update_unavailable">No se pudieron comprobar las actualizaciones. Abre la página de versiones.</string>
+  <string name="update_no_release">No se encontró una versión estable numérica.</string>
+  <string name="update_result">%1$s · versión %2$s</string>
 </resources>

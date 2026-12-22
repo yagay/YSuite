@@ -1,10 +1,6 @@
-name: Build YSuite Debug
+name: Legacy embedded YSuite Debug (manual)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/debug.yml'
   workflow_dispatch:
 
 permissions:

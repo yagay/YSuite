@@ -8,7 +8,7 @@
   <string name="my_plugins">Meine Plugins</string>
   <string name="installed_count">%1$d installiert · Hooks laufen unabhängig</string>
   <string name="checking">Wird geprüft…</string>
-  <string name="no_plugins">Keine installierten Plugins gefunden. APKs unter Plugins installieren oder öffnen.</string>
+  <string name="no_plugins">Keine Apps mit deklariertem Common-Plug-in-Einstieg gefunden. Installieren Sie eine kompatible App und aktualisieren Sie die Ansicht.</string>
   <string name="manage_plugins">Plugins verwalten</string>
   <string name="search_plugins">Plugins suchen</string>
   <string name="diagnostic_center">Diagnosezentrum</string>
@@ -50,4 +50,11 @@
   <string name="export_failed">Diagnoseexport fehlgeschlagen</string>
   <string name="scan_failed">Liste konnte nicht gelesen werden: %1$s</string>
   <string name="locale_sync_note">Die Sprache wird bei gleicher Signatur und unterstützter Sprachbrücke beim Aktualisieren der Einstellungen übernommen. Lokale Spracheinstellungen haben Vorrang. Andere Apps behalten ihre Sprache.</string>
+  <string name="process_observations">Prozesse: %1$d aktuell, %2$d abgelaufen, %3$d nicht lesbar</string>
+  <string name="process_partial">Prozessbeobachtungen sind unvollständig</string>
+  <string name="plan_issues">Kompatibilität: %1$s</string>
+  <string name="independent_signature">Andere Signatur: Die App kann geöffnet werden; privater Status und Sprachabgleich sind nicht verfügbar.</string>
+  <string name="update_unavailable">Updates konnten nicht geprüft werden. Öffnen Sie die Release-Seite.</string>
+  <string name="update_no_release">Keine numerische stabile Version gefunden.</string>
+  <string name="update_result">%1$s · Version %2$s</string>
 </resources>

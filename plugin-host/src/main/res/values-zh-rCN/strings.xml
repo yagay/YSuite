@@ -7,7 +7,7 @@
   <string name="my_plugins">我的插件</string>
   <string name="installed_count">已安装 %1$d 个 · Hook 独立运行</string>
   <string name="checking">正在检查…</string>
-  <string name="no_plugins">尚未发现已安装的插件。请在插件页安装或打开原有 APK。</string>
+  <string name="no_plugins">未发现已声明 Common 插件入口的应用。安装兼容应用后刷新。</string>
   <string name="manage_plugins">插件管理</string>
   <string name="search_plugins">搜索插件</string>
   <string name="diagnostic_center">诊断中心</string>
@@ -49,4 +49,11 @@
   <string name="export_failed">诊断导出失败</string>
   <string name="scan_failed">插件清单读取失败：%1$s</string>
   <string name="locale_sync_note">同签名且已接入语言协议的插件会在刷新配置时同步语言。插件自身的语言设置优先；其他应用保留独立语言。</string>
+  <string name="process_observations">进程：近期 %1$d、过期 %2$d、无法读取 %3$d</string>
+  <string name="process_partial">进程观测不完整</string>
+  <string name="plan_issues">兼容性：%1$s</string>
+  <string name="independent_signature">签名不同：可以打开应用，无法读取私有状态或同步语言。</string>
+  <string name="update_unavailable">无法检查更新，可打开项目发布页面。</string>
+  <string name="update_no_release">未找到数字版本的正式发布。</string>
+  <string name="update_result">%1$s · 发布版本 %2$s</string>
 </resources>

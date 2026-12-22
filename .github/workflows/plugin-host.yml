@@ -1,16 +1,11 @@
-name: YSuite independent plugin host
+name: Build YSuite manager (ARM64 Debug)
 on:
   push:
     branches: [main, "hardening/**"]
-    paths:
-      - "plugin-host/**"
-      - "standalone/host/src/main/AndroidManifest.xml"
-      - "tools/verify_plugin_host.py"
-      - ".github/workflows/plugin-host.yml"
   pull_request:
     branches: [main]
-    paths: ["plugin-host/**", "standalone/host/src/main/AndroidManifest.xml", "tools/verify_plugin_host.py", ".github/workflows/plugin-host.yml"]
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:
@@ -53,7 +48,7 @@ jobs:
           assert subprocess.check_output(["git","-C","ycommon","rev-parse","HEAD"],text=True).strip()==lock["commit"]
           assert json.load(open("ycommon/common-version.json"))["version"]==lock["version"]
           PY
-          gradle -p ycommon/common-build :core:publishAllPublicationsToSdkLocalRepository :ui:publishAllPublicationsToSdkLocalRepository :bom:publishAllPublicationsToSdkLocalRepository --stacktrace
+          gradle -p ycommon/common-build :core:publishAllPublicationsToSdkLocalRepository :ui:publishAllPublicationsToSdkLocalRepository :services:publishAllPublicationsToSdkLocalRepository :bom:publishAllPublicationsToSdkLocalRepository --stacktrace
       - name: Assemble plugin-only arm64 debug host
         run: |
           gradle -p ysuite/plugin-host -PycommonRepository="$PWD/ycommon/common-build/build/sdk-repository" assembleDebug --stacktrace

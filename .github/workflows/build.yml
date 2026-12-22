@@ -1,9 +1,6 @@
-name: Build YSuite
+name: Legacy embedded YSuite (manual)
 
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 permissions:
