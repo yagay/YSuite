@@ -34,6 +34,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Test project targeting and installation rules
+        run: |
+          mkdir -p /tmp/ysuite-hub-tests
+          javac -d /tmp/ysuite-hub-tests ysuite/plugin-host/src/main/java/com/yagay/ysuite/plugins/hub/HubRules.java ysuite/plugin-host/src/test/java/com/yagay/ysuite/plugins/hub/HubRulesTest.java
+          java -cp /tmp/ysuite-hub-tests com.yagay.ysuite.plugins.hub.HubRulesTest
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.4.1'

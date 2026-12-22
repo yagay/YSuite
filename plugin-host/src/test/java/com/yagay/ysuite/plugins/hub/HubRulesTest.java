@@ -1,0 +1,26 @@
+package com.yagay.ysuite.plugins.hub;
+import java.util.List;
+public final class HubRulesTest {
+    private static void eq(Object want, Object actual) {
+        if (!java.util.Objects.equals(want, actual)) throw new AssertionError(want + " != " + actual);
+    }
+    public static void main(String[] args) {
+        eq("yagay/ysuite", HubRules.repo("Yagay/YSuite"));
+        eq(null, HubRules.repo("yagay/YSuite/actions"));
+        eq(null, HubRules.repo("evil.net/yagay/YSuite"));
+        var a = new HubRules.Artifact(1L,"alpha-arm64-debug",false);
+        var b = new HubRules.Artifact(2L,"beta-arm64-debug",false);
+        eq(a,HubRules.exact("alpha-arm64-debug",List.of(b,a)));
+        eq(null,HubRules.exact("alpha-arm64-debug",List.of(b)));
+        eq(null,HubRules.exact("alpha-arm64-debug",List.of(a,new HubRules.Artifact(3,"alpha-arm64-debug",false))));
+        eq(null,HubRules.exact("alpha-arm64-debug",List.of(new HubRules.Artifact(3,"alpha-arm64-debug",true))));
+        eq(false,HubRules.mayInstall("com.example.one","com.example.two",5,1,"key","key"));
+        eq(false,HubRules.mayInstall("com.example.one","com.example.one",1,5,"key","key"));
+        eq(false,HubRules.mayInstall("com.example.one","com.example.one",5,4,"key","different"));
+        eq(false,HubRules.mayInstall("com.example.one","com.example.one",5,0,"key",""));
+        eq(true,HubRules.mayInstall("com.example.one","com.example.one",5,4,"key","key"));
+        eq(false,HubRules.chat("https://chatgpt.com.evil.test/c/123"));
+        eq(true,HubRules.chat("https://chatgpt.com/c/6b2982ae-23d4-83eb-8cd9-16d61d2b0707"));
+        System.out.println("Hub rules: mixed artifacts, package, downgrade, signer and chat URL checks passed");
+    }
+}

@@ -38,6 +38,9 @@ import java.util.concurrent.Executors
 import java.lang.ref.WeakReference
 import org.json.JSONArray
 import org.json.JSONObject
+import com.yagay.ysuite.plugins.hub.HubPages
+import com.yagay.ysuite.plugins.hub.HubRules
+import com.yagay.ysuite.plugins.hub.HubStore
 
 class PluginHostActivity : Activity() {
     private val worker = Executors.newFixedThreadPool(2)
@@ -59,6 +62,8 @@ class PluginHostActivity : Activity() {
     private var exporting = false
     private var page = 0
     private var query = ""
+    private var githubMode = false
+    private lateinit var hub: HubPages
     private val sdkObservations = mutableMapOf<String,YPluginRegistry.SdkStatus>()
     private val observations = mutableMapOf<String,YPluginProtocol.Status>()
     private val prefs get() = getSharedPreferences("plugin_host_ui",MODE_PRIVATE)
@@ -72,9 +77,12 @@ class PluginHostActivity : Activity() {
         super.onCreate(state)
         page = state?.getInt("page")?.coerceIn(0,3) ?: 0
         query = state?.getString("query") ?: ""
+        githubMode = state?.getBoolean("githubMode") ?: false
+        if (intent.getBooleanExtra("hub_diagnostics",false)) page = 2
         registry = YPluginRegistry(applicationContext)
         theme = UiTheme(this,prefs)
         ui = CommonUiComponents(theme)
+        hub = HubPages(this,theme,ui,::render)
         val root = theme.column().apply { setBackgroundColor(theme.page) }
         YWindowInsets.install(window,root)
         safeRoot=root
@@ -95,9 +103,13 @@ class PluginHostActivity : Activity() {
         render()
     }
 
-    override fun onResume() { super.onResume(); refresh() }
+    override fun onResume() { super.onResume(); if (page == 2) render(); refresh() }
+    override fun onRequestPermissionsResult(requestCode:Int,permissions:Array<out String>,results:IntArray) {
+        super.onRequestPermissionsResult(requestCode,permissions,results)
+        hub.permissionResult(requestCode)
+    }
     override fun onSaveInstanceState(outState: Bundle) {
-        outState.putInt("page",page); outState.putString("query",query)
+        outState.putInt("page",page); outState.putString("query",query); outState.putBoolean("githubMode",githubMode)
         super.onSaveInstanceState(outState)
     }
     override fun onWindowFocusChanged(hasFocus:Boolean) {
@@ -108,6 +120,7 @@ class PluginHostActivity : Activity() {
         safeRoot?.let { YWindowInsets.unbind(it) }
         safeRoot=null
         worker.shutdownNow()
+        if (::hub.isInitialized) hub.close()
         super.onDestroy()
     }
 
@@ -164,9 +177,13 @@ class PluginHostActivity : Activity() {
             1 -> {
                 content.addView(theme.sectionTitle(getString(R.string.manage_plugins)))
                 content.addView(ui.actionRow(getString(R.string.refresh_list),getString(R.string.refresh_note),"refresh",click={refresh()}))
-                if(plugins.isEmpty()) content.addView(theme.pageSummary(if(scanRunning) getString(R.string.checking) else getString(R.string.no_plugins)))
+                val mode=ui.card(content)
+                mode.addView(ui.actionRow(getString(if (githubMode) R.string.hub_installed_tab else R.string.hub_projects),
+                    getString(if (githubMode) R.string.hub_projects else R.string.hub_installed_tab),"apps",click={githubMode=!githubMode;render()}))
+                if(githubMode) hub.startProjects()
+                else if(plugins.isEmpty()) content.addView(theme.pageSummary(if(scanRunning) getString(R.string.checking) else getString(R.string.no_plugins)))
                 val search = EditText(this).apply {
-                    hint = getString(R.string.search_plugins); isSingleLine = true
+                    hint = getString(if(githubMode) R.string.hub_search else R.string.search_plugins); isSingleLine = true
                     setTextColor(theme.text); setHintTextColor(theme.secondary); setText(query)
                 }
                 content.addView(search)
@@ -174,7 +191,16 @@ class PluginHostActivity : Activity() {
                 content.addView(list)
                 fun filter() {
                     list.removeAllViews()
-                    plugins.filter { query.isBlank() || it.candidate().label().contains(query,true) ||
+                    if (githubMode) {
+                        val index=plugins.mapNotNull { p ->
+                            val c=p.candidate()
+                            val repo=repositories[c.packageName()] ?: return@mapNotNull null
+                            val key=HubRules.repo(repo.owner()+"/"+repo.name()) ?: return@mapNotNull null
+                            val id=if(PluginReleaseSource.prefix(this,p,repo)!=null)c.id() else ""
+                            key to Triple(c.label(),c.packageName(),id)
+                        }.groupBy({it.first},{it.second})
+                        hub.list(list,query,index)
+                    } else plugins.filter { query.isBlank() || it.candidate().label().contains(query,true) ||
                         it.candidate().packageName().contains(query,true) }.forEach { row(list,it,true) }
                 }
                 search.addTextChangedListener(object:TextWatcher {
@@ -186,6 +212,7 @@ class PluginHostActivity : Activity() {
             }
             2 -> {
                 content.addView(theme.sectionTitle(getString(R.string.diagnostic_center)))
+                hub.diagnostic(content)
                 val summary = ui.card(content)
                 val diagnostics = runCatching { YCommonAndroid.get().diagnostics() }.getOrNull()
                 summary.addView(theme.pageSummary(getString(R.string.host_sdk,diagnostics?.state()?.name ?: getString(R.string.unknown))))
@@ -243,6 +270,7 @@ class PluginHostActivity : Activity() {
                 card.addView(ui.actionRow(getString(R.string.install_update),getString(R.string.install_note),"download",click={release("YSuite")}))
                 card.addView(ui.actionRow(getString(R.string.host_app),getString(R.string.android_settings),"settings",click={details(packageName)}))
                 content.addView(theme.pageSummary(getString(R.string.migration_note)))
+                hub.settings(content)
             }
         }
     }
@@ -281,6 +309,10 @@ class PluginHostActivity : Activity() {
                 }))
             }
             repositories[c.packageName()]?.let { repo ->
+                val id=if(PluginReleaseSource.prefix(this,plugin,repo)!=null)c.id() else ""
+                card.addView(ui.actionRow(getString(R.string.hub_project),repo.owner()+"/"+repo.name(),"apps",click={
+                    hub.details(repo.owner()+"/"+repo.name(),c.packageName(),id)
+                }))
                 card.addView(ui.actionRow(getString(R.string.check_updates),repo.owner()+"/"+repo.name(),"download",click={checkUpdate(plugin,repo)}))
             }
         }
@@ -356,6 +388,7 @@ class PluginHostActivity : Activity() {
     @Deprecated("SAF result")
     override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?) {
         super.onActivityResult(requestCode,resultCode,data)
+        if(hub.activityResult(requestCode,resultCode,data))return
         val destination = data?.data ?: return
         if(requestCode!=42 || resultCode!=RESULT_OK || exporting) return
         exporting = true
@@ -391,6 +424,7 @@ class PluginHostActivity : Activity() {
                         "foundation.json" to JSONObject(fields).toString(2),
                         "device.json" to JSONObject().put("family",device.family().name).put("api",device.api()).put("manufacturer",device.manufacturer())
                             .put("model",device.model()).put("nfc",device.nfc()).put("arm64",device.arm64()).toString(2))
+                    files["manager-download.json"]=JSONObject().put("state",HubStore(app).prefs.getString("download_status","none")).toString(2)
                     files.putAll(sdk.collectLogTails())
                     files
                 }

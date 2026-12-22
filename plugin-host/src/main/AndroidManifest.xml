@@ -5,6 +5,10 @@
         </intent>
     </queries>
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <application android:name=".PluginHostApp" android:allowBackup="false"
         android:label="@string/app_name" android:supportsRtl="true"
         android:theme="@style/Theme.YSuitePlugins">
@@ -13,6 +17,11 @@
         <provider android:name="com.yagay.common.sdk.locale.YLocaleHostProvider"
             android:authorities="${applicationId}.ycommon.locale" android:exported="true"
             android:grantUriPermissions="false" />
+        <provider android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.hub.apk" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/hub_apk_paths" />
+        </provider>
+        <service android:name=".hub.HubDownloadService" android:exported="false" android:foregroundServiceType="dataSync" />
         <activity android:name=".PluginHostActivity" android:exported="true">
             <meta-data android:name="com.yagay.ycommon.MANAGER_PROTOCOL" android:value="1" />
             <intent-filter>

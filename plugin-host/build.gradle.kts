@@ -25,5 +25,6 @@ dependencies {
     implementation("com.yagay.ycommon:common-core")
     implementation("com.yagay.ycommon:common-ui")
     implementation("com.yagay.ycommon:common-services")
+    implementation("androidx.core:core:1.17.0")
     implementation("com.google.android.material:material:1.13.0")
 }

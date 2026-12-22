@@ -12,12 +12,21 @@ manifest = ET.parse(host / "src/main/AndroidManifest.xml").getroot()
 assert not manifest.findall("queries/package"), "fixed package discovery is forbidden"
 assert any(a.get(ns+"name") == "com.yagay.ycommon.PLUGIN_ENTRY" for a in manifest.findall("queries/intent/action"))
 assert any(a.get(ns+"name") == "com.yagay.ycommon.MANAGER_ENTRY" for a in manifest.findall("application/activity/intent-filter/action"))
-assert {p.get(ns+"name") for p in manifest.findall("uses-permission")}=={"android.permission.INTERNET"}, "only normal update networking permission"
+assert {p.get(ns+"name") for p in manifest.findall("uses-permission")}=={
+    "android.permission.INTERNET", "android.permission.REQUEST_INSTALL_PACKAGES", "android.permission.POST_NOTIFICATIONS",
+    "android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+}, "only selected build download and installer permissions"
 assert any(m.get(ns+"name")=="com.yagay.ycommon.LOCALE_HOST" and m.get(ns+"value")=="true" for m in manifest.findall("application/meta-data"))
-assert not manifest.findall("application/service")
-providers = manifest.findall("application/provider")
-assert len(providers)==1
-provider=providers[0]
+services=manifest.findall("application/service")
+assert len(services)==1 and services[0].get(ns+"name")==".hub.HubDownloadService"
+assert services[0].get(ns+"exported")=="false" and services[0].get(ns+"foregroundServiceType")=="dataSync"
+providers = {p.get(ns+"name"):p for p in manifest.findall("application/provider")}
+assert len(providers)==2
+installer=providers["androidx.core.content.FileProvider"]
+assert installer.get(ns+"exported")=="false" and installer.get(ns+"grantUriPermissions")=="true"
+paths=ET.parse(host / "src/main/res/xml/hub_apk_paths.xml").getroot()
+assert [(p.tag,p.get("path")) for p in paths]==[("files-path","hub-artifacts/installer/")]
+provider=providers["com.yagay.common.sdk.locale.YLocaleHostProvider"]
 assert provider.get(ns+"name")=="com.yagay.common.sdk.locale.YLocaleHostProvider"
 assert provider.get(ns+"authorities")=="${applicationId}.ycommon.locale"
 assert provider.get(ns+"exported")=="true" and provider.get(ns+"grantUriPermissions")=="false"
@@ -51,3 +60,12 @@ default=locale_inventory(res/"values/strings.xml")
 for locale in ("b+zh+Hans","b+zh+Hant","zh-rCN","ja","ko","de","fr","es","pt","ru"):
     assert locale_inventory(res/("values-"+locale)/"strings.xml")==default, locale
 print(f"Host localization coverage: {len(default)} keys in 10 languages")
+
+# New GitHub screens have English fallback wherever no translation is shipped.
+hub_default=locale_inventory(res/"values/hub_strings.xml")
+for locale in ("b+zh+Hans","b+zh+Hant","zh-rCN"):
+    assert locale_inventory(res/("values-"+locale)/"hub_strings.xml")==hub_default, locale
+assert "compose" not in gradle.lower()
+assert [a.get(ns+"name") for a in manifest.findall("application/activity")]==[".PluginHostActivity"]
+assert not list((host/"src/main").rglob("HubActivity.kt"))
+print(f"Native Hub strings: {len(hub_default)} mapped keys, no embedded Hub activity")

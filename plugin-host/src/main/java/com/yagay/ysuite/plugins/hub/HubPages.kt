@@ -1,0 +1,348 @@
+package com.yagay.ysuite.plugins.hub
+
+import android.Manifest
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import android.text.InputType
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Toast
+import com.yagay.xhongguo.ui.CommonUiComponents
+import com.yagay.xhongguo.ui.UiTheme
+import com.yagay.ysuite.plugins.R
+import org.json.JSONObject
+import java.io.File
+import java.util.Locale
+import java.util.concurrent.Executors
+
+internal class HubPages(private val host: Activity,private val theme: UiTheme,private val ui: CommonUiComponents,
+    private val redraw: () -> Unit) {
+    companion object { const val IMPORT=521; const val DIRECTORY=522 }
+    private val store = HubStore(host.applicationContext)
+    private val worker = Executors.newSingleThreadExecutor()
+    private val auth = Executors.newSingleThreadExecutor()
+    private var authTask: java.util.concurrent.Future<*>? = null
+    private var generation = 0
+    private var loading = false
+    private var loaded = false
+    private var projects = emptyList<HubRepo>()
+    private var error: String? = null
+
+    fun close() { auth.shutdownNow(); worker.shutdownNow() }
+    private val alive get() = !host.isDestroyed && !host.isFinishing
+    private fun s(id: Int,vararg params: Any): String = host.getString(id,*params)
+    private fun toast(message: String) { Toast.makeText(host,message,Toast.LENGTH_SHORT).show() }
+    private fun open(url: String) {
+        val uri = Uri.parse(url)
+        val normal = Intent(Intent.ACTION_VIEW,uri)
+        // Preserve the user's browser session; direct URLs are user-selected, no external save endpoint.
+        val preferred = Intent(normal).setPackage("com.yagay.YBrowser")
+        if (runCatching { host.startActivity(preferred) }.isFailure)
+            runCatching { host.startActivity(normal) }.onFailure { toast(s(R.string.hub_failed)) }
+    }
+    private fun row(parent: LinearLayout,title: Int,note: String,icon: String,action: (() -> Unit)?=null) {
+        val label = s(title)
+        if(action==null) parent.addView(ui.actionRow(label,note,icon))
+        else parent.addView(ui.actionRow(label,note,icon,click=action))
+    }
+    private fun code(t: Throwable) = (t as? HubError)?.reason ?: "unavailable"
+    private fun showError(t: Throwable) = toast(hubStatus(host,code(t)))
+    private fun <T> job(read: () -> T,finish: (Result<T>) -> Unit) {
+        worker.execute { val result = runCatching(read); host.runOnUiThread { if (alive) finish(result) } }
+    }
+    private fun input(hint: String,value: String="",secret: Boolean=false) = EditText(host).apply {
+        this.hint=hint; setText(value); isSingleLine=true; setSelectAllOnFocus(true)
+        inputType=InputType.TYPE_CLASS_TEXT or if(secret) InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        if(secret) importantForAutofill=android.view.View.IMPORTANT_FOR_AUTOFILL_NO
+    }
+    fun startProjects() {
+        if (loading || loaded) return
+        refresh()
+    }
+    private fun refresh() {
+        if (loading) return
+        loading=true; error=null
+        val stamp = generation
+        val owner = store.prefs.getString("public_owner","yagay") ?: "yagay"
+        job({ HubGitHub(store.token()).projects(owner) }) { result ->
+            if (stamp == generation) {
+                loading=false; loaded=true
+                result.onSuccess { projects=it }.onFailure { error=code(it) }
+                redraw()
+            }
+        }
+    }
+    private fun reset() {
+        generation++; loading=false; loaded=false; projects=emptyList(); error=null
+    }
+    fun list(parent: LinearLayout, query: String, installed: Map<String,List<Triple<String,String,String>>>) {
+        val desc = store.prefs.getString("project_sort","asc") == "desc"
+        val controls = ui.card(parent)
+        row(controls,R.string.hub_refresh,if(loading)s(R.string.hub_working) else s(R.string.hub_project_count,projects.size),"refresh") {
+            refresh(); redraw()
+        }
+        row(controls,R.string.hub_sort,s(if(desc)R.string.hub_sort_desc else R.string.hub_sort_asc),"tune") {
+            store.prefs.edit().putString("project_sort",if(desc)"asc" else "desc").apply(); redraw()
+        }
+        error?.let { controls.addView(theme.pageSummary(hubStatus(host,it))) }
+        val candidates = projects.associateBy { it.key }.toMutableMap()
+        installed.keys.forEach { key -> candidates.putIfAbsent(key,HubRepo(key,false)) }
+        val sorted = candidates.values.sortedBy { it.key }.let { if(desc) it.asReversed() else it }
+        sorted.filter { p -> p.key.contains(query,true) || installed[p.key].orEmpty().any { it.first.contains(query,true) || it.second.contains(query,true) } }
+            .forEach { repo ->
+                val card=ui.card(parent)
+                card.addView(ui.actionRow(repo.key,when {
+                    installed.containsKey(repo.key)->installed.getValue(repo.key).joinToString(", ") { it.first }
+                    repo.privateRepo-> s(R.string.hub_private)
+                    else -> s(R.string.hub_repo_only)
+                },"apps",click={
+                    val entries=installed[repo.key].orEmpty()
+                    if(entries.size == 1) entries.first().let { details(repo.key,it.second,it.third) }
+                    else details(repo.key, choices=entries)
+                }))
+            }
+    }
+    fun details(raw: String,pkg: String?=null,sharedId: String?=null,choices: List<Triple<String,String,String>> = emptyList()) {
+        val repo = HubRules.repo(raw) ?: return
+        val resolved = pkg?.let { store.target(repo,it) ?: auto(repo,it,sharedId.orEmpty()) }
+        val body=theme.column()
+        val scroll=ScrollView(host).apply { addView(body) }
+        val dialog=AlertDialog.Builder(host).setTitle(repo).setView(scroll).setNegativeButton(android.R.string.cancel,null).create()
+        val card = ui.card(body)
+        row(card,R.string.hub_repository,repo,"apps") { open("https://github.com/$repo") }
+        row(card,R.string.hub_actions,s(R.string.hub_actions_note),"status") { open("https://github.com/$repo/actions") }
+        if(pkg != null) {
+            val own = runCatching { host.packageManager.getPackageInfo(pkg,0) }.getOrNull()
+            if (own != null) card.addView(theme.pageSummary(s(R.string.hub_installed,"${own.versionName.orEmpty()} (${own.longVersionCode})",
+                java.text.DateFormat.getDateTimeInstance().format(java.util.Date(own.lastUpdateTime)))))
+        }
+        choices.forEach { (label,packageName,id) ->
+            card.addView(ui.actionRow(label,packageName,"apps",click={ dialog.dismiss();details(repo,packageName,id) }))
+        }
+        val targets = if(pkg==null && choices.isEmpty()) store.targets(repo) else listOfNotNull(resolved)
+        targets.forEach { target ->
+            card.addView(ui.actionRow(s(R.string.hub_check_build),"${target.pkg} · ${target.artifact}","download",click={ build(target) }))
+        }
+        row(card,R.string.hub_configure,s(R.string.hub_configure_note),"tune") {
+            chooseTarget(repo,pkg,resolved,targets) { dialog.dismiss();details(repo,pkg,sharedId,choices) }
+        }
+        val chats = ui.card(body)
+        row(chats,R.string.hub_bind_chat,s(R.string.hub_bind_note),"apps") {
+            val title=input(s(R.string.hub_title))
+            val url=input("https://chatgpt.com/c/…")
+            val fields=theme.column().apply { addView(title);addView(url) }
+            AlertDialog.Builder(host).setTitle(R.string.hub_bind_chat).setView(fields).setNegativeButton(android.R.string.cancel,null)
+                .setPositiveButton(android.R.string.ok) { _,_ ->
+                    runCatching { store.add(HubChat(repo,title.text.toString(),url.text.toString().trim())) }.onSuccess {
+                        dialog.dismiss(); details(repo,pkg,sharedId,choices)
+                    }.onFailure { toast(s(R.string.hub_invalid_chat)) }
+                }.show()
+        }
+        store.chats(repo).forEach { chat ->
+            val title=chat.title.ifBlank { s(R.string.hub_open_chat) }
+            chats.addView(ui.actionRow(title,chat.url,"apps",click={
+                AlertDialog.Builder(host).setTitle(title).setMessage(chat.url)
+                    .setPositiveButton(R.string.hub_open_chat) { _,_ -> open(chat.url) }
+                    .setNeutralButton(R.string.hub_unbind) { _,_ ->
+                        AlertDialog.Builder(host).setMessage(R.string.hub_unbind_confirm)
+                            .setNegativeButton(android.R.string.cancel,null).setPositiveButton(R.string.hub_unbind) { _,_ ->
+                                runCatching { store.remove(chat) }.onSuccess { dialog.dismiss();details(repo,pkg,sharedId,choices) }.onFailure(::showError)
+                            }.show()
+                    }.setNegativeButton(android.R.string.cancel,null).show()
+            }))
+        }
+        dialog.show()
+    }
+    private fun auto(repo: String,pkg: String,id: String): HubTarget? {
+        if (repo != "yagay/ysuite" || !id.matches(Regex("[a-z][a-z0-9-]{0,63}"))) return null
+        return HubTarget(repo,pkg,"plugins-ci.yml","main","$id-arm64-debug")
+    }
+    private fun chooseTarget(repo: String, fixedPkg: String?, candidate: HubTarget?, known: List<HubTarget>, done: () -> Unit) {
+        if (fixedPkg != null || known.isEmpty()) { editTarget(repo,fixedPkg,candidate,done); return }
+        val entries = known.map { it.pkg } + s(R.string.hub_new_target)
+        AlertDialog.Builder(host).setTitle(R.string.hub_configure).setItems(entries.toTypedArray()) { _,n ->
+            editTarget(repo,known.getOrNull(n)?.pkg,known.getOrNull(n),done)
+        }.show()
+    }
+    private fun editTarget(repo: String,pkg: String?,existing: HubTarget?,done: () -> Unit) {
+        val packageField=input(s(R.string.hub_package),pkg.orEmpty()).apply { isEnabled=pkg==null }
+        val workflow=input(s(R.string.hub_workflow),existing?.workflow.orEmpty())
+        val branch=input(s(R.string.hub_branch),existing?.branch ?: "main")
+        val artifact=input(s(R.string.hub_artifact),existing?.artifact.orEmpty())
+        val signer=input(s(R.string.hub_signer),existing?.signer.orEmpty())
+        val panel=theme.column().apply { listOf(packageField,workflow,branch,artifact,signer).forEach { addView(it) } }
+        val dialog=AlertDialog.Builder(host).setTitle(R.string.hub_configure).setView(ScrollView(host).apply { addView(panel) })
+            .setPositiveButton(android.R.string.ok,null).setNegativeButton(android.R.string.cancel,null)
+        if(existing != null && store.target(existing.repo,existing.pkg)!=null) dialog.setNeutralButton(R.string.hub_remove_target) { _,_ ->
+            store.removeTarget(existing);done()
+        }
+        dialog.show().also { alert -> alert.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val target=runCatching { HubTarget(repo,packageField.text.toString().trim(),workflow.text.toString().trim(),branch.text.toString().trim(),
+                artifact.text.toString().trim(),signer.text.toString().trim().replace(":","").lowercase(Locale.ROOT)) }.getOrNull()
+            if(target==null) toast(s(R.string.hub_invalid_target)) else { store.setTarget(target); alert.dismiss();done() }
+        } }
+    }
+    private fun build(target: HubTarget) {
+        toast(s(R.string.hub_working))
+        job({ HubGitHub(store.token()).build(target) }) { result ->
+            result.onFailure(::showError).onSuccess { build ->
+                if(build==null) { toast(s(R.string.hub_no_build));return@onSuccess }
+                val summary=build.state + " · " + build.updated + "\n" + (if(build.artifactId==null) s(R.string.hub_no_artifact)
+                    else "${target.artifact} · " + android.text.format.Formatter.formatFileSize(host,build.bytes))
+                val dialog=AlertDialog.Builder(host).setTitle(target.pkg).setMessage(summary)
+                    .setNeutralButton(R.string.hub_actions) { _,_ -> open("https://github.com/${target.repo}/actions/runs/${build.id}") }
+                    .setNegativeButton(android.R.string.cancel,null)
+                if(build.artifactId!=null) dialog.setPositiveButton(R.string.hub_download) { _,_ ->
+                    if(Build.VERSION.SDK_INT>=33 && host.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED &&
+                        !store.prefs.getBoolean("notification_asked",false)) {
+                        store.prefs.edit().putBoolean("notification_asked",true).apply()
+                        host.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS),523)
+                        pending=target to build
+                    } else download(target,build)
+                }
+                dialog.show()
+            }
+        }
+    }
+    private var pending: Pair<HubTarget,HubBuild>? = null
+    fun permissionResult(code: Int) { if(code==523) { pending?.let { download(it.first,it.second) };pending=null } }
+    private fun download(target: HubTarget,build: HubBuild) {
+        runCatching { HubDownloadService.start(host,target,build) }.onSuccess { toast(s(R.string.hub_working)) }
+            .onFailure(::showError)
+    }
+    fun diagnostic(parent: LinearLayout) {
+        val card=ui.card(parent)
+        val raw=store.prefs.getString("download_status",null)
+        val status=if(!HubDownloadService.active && raw=="downloading") "download_interrupted" else raw
+        row(card,R.string.hub_download,status?.let { hubStatus(host,it) } ?: s(R.string.hub_no_download),"download") { redraw() }
+        val target=store.prefs.getString("verified_target",null)?.let { runCatching { HubTarget.from(JSONObject(it)) }.getOrNull() }
+        val file=store.prefs.getString("verified_file",null)?.takeIf { it.matches(Regex("verified-[0-9]+-[0-9]+[.]apk")) }
+            ?.let { File(HubApk.dir(host),"installer/$it") }
+        if(target!=null && file!=null && file.isFile && !HubDownloadService.active) row(card,R.string.hub_install,target.pkg,"download") {
+            if(!host.packageManager.canRequestPackageInstalls()) {
+                AlertDialog.Builder(host).setMessage(R.string.hub_allow_install).setNegativeButton(android.R.string.cancel,null)
+                    .setPositiveButton(android.R.string.ok) { _,_ ->
+                        runCatching { host.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:${host.packageName}"))) }.onFailure(::showError)
+                    }.show()
+            } else job({ HubApk.verify(host,file,target) }) { result ->
+                result.onFailure(::showError).onSuccess {
+                    if(!HubDownloadService.active) runCatching { host.startActivity(HubApk.install(host,file)) }.onFailure(::showError)
+                }
+            }
+        }
+    }
+    fun settings(parent: LinearLayout) {
+        val card=ui.card(parent)
+        row(card,R.string.hub_account,store.prefs.getString("login",null) ?: s(R.string.hub_public),"settings") { account() }
+        row(card,R.string.hub_directory,if(store.prefs.contains("download_directory")) s(R.string.hub_directory_selected)
+            else s(R.string.hub_directory_default),"download") {
+            AlertDialog.Builder(host).setTitle(R.string.hub_directory).setNegativeButton(android.R.string.cancel,null)
+                .setNeutralButton(R.string.hub_directory_reset) { _,_ ->
+                    val uri=store.prefs.getString("download_directory",null)?.let(Uri::parse)
+                    uri?.let { runCatching { host.contentResolver.releasePersistableUriPermission(it,Intent.FLAG_GRANT_WRITE_URI_PERMISSION) } }
+                    store.prefs.edit().remove("download_directory").apply();redraw()
+                }.setPositiveButton(R.string.hub_choose) { _,_ ->
+                    host.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),DIRECTORY)
+                }.show()
+        }
+        row(card,R.string.hub_import,s(R.string.hub_import_note),"download") {
+            host.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json"),IMPORT)
+        }
+    }
+    fun activityResult(request: Int,result: Int,data: Intent?): Boolean {
+        if(request!=IMPORT && request!=DIRECTORY) return false
+        val uri=data?.data ?: return true
+        if(result!=Activity.RESULT_OK) return true
+        if(request==DIRECTORY) {
+            runCatching {
+                val flag = Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                host.contentResolver.takePersistableUriPermission(uri,flag)
+                val old=store.prefs.getString("download_directory",null)?.let(Uri::parse)
+                store.prefs.edit().putString("download_directory",uri.toString()).apply()
+                if(old!=null && old!=uri) runCatching { host.contentResolver.releasePersistableUriPermission(old,flag) }
+            }.onFailure(::showError)
+            redraw()
+        } else job({
+            val text=(host.contentResolver.openInputStream(uri) ?: error("file")).use {
+                val bytes = ByteArray(1_000_001); var used=0; while(used<bytes.size) { val n=it.read(bytes,used,bytes.size-used); if(n<0)break; used+=n }
+                require(used<=1_000_000); String(bytes,0,used,Charsets.UTF_8)
+            }
+            store.importLegacy(text)
+        }) { r -> r.onSuccess { toast(s(R.string.hub_imported,it));redraw() }.onFailure(::showError) }
+        return true
+    }
+    private fun account() {
+        val options=intArrayOf(R.string.hub_device,R.string.hub_token,R.string.hub_owner,R.string.hub_disconnect)
+        AlertDialog.Builder(host).setTitle(R.string.hub_account).setItems(options.map { s(it) }.toTypedArray()) { _,index ->
+            when(index) {
+                0 -> {
+                    val input=input("GitHub App Client ID",store.prefs.getString("github_client_id","").orEmpty())
+                    AlertDialog.Builder(host).setTitle(R.string.hub_device).setMessage(R.string.hub_device_note).setView(input)
+                        .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok) { _,_ ->
+                            val client=input.text.toString().trim()
+                            job({ HubGitHub(null).startDevice(client) }) { r -> r.onSuccess { authenticate(it) }.onFailure(::showError) }
+                        }.show()
+                }
+                1 -> {
+                    val input=input("GitHub fine-grained token",secret=true)
+                    AlertDialog.Builder(host).setTitle(R.string.hub_token).setMessage(R.string.hub_token_note).setView(input)
+                        .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok) { _,_ ->
+                            val token=input.text.toString().trim()
+                            val stamp=generation
+                            requireLogin(token,stamp)
+                        }.show()
+                }
+                2 -> {
+                    val input=input("GitHub owner",store.prefs.getString("public_owner","yagay").orEmpty())
+                    AlertDialog.Builder(host).setTitle(R.string.hub_owner).setView(input)
+                        .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok) { _,_ ->
+                            val value=input.text.toString().trim()
+                            if(value.matches(Regex("[A-Za-z0-9][A-Za-z0-9-]{0,38}"))) {
+                                store.prefs.edit().putString("public_owner",value).apply();reset();redraw()
+                            } else toast(s(R.string.hub_invalid_target))
+                        }.show()
+                }
+                3 -> { authTask?.cancel(true); store.disconnect();reset();redraw() }
+            }
+        }.show()
+    }
+    private fun authenticate(code: HubDeviceCode) {
+        authTask?.cancel(true)
+        val stamp=generation
+        val prompt=AlertDialog.Builder(host).setTitle(R.string.hub_device).setMessage(s(R.string.hub_device_code,code.user))
+            .setNegativeButton(android.R.string.cancel,null).setPositiveButton(R.string.hub_open_github,null).create()
+        prompt.setOnDismissListener { authTask?.cancel(true) }
+        prompt.show()
+        prompt.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            host.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("GitHub",code.user))
+            open("https://github.com/login/device")
+        }
+        authTask=auth.submit {
+            val r=runCatching { HubGitHub(null).waitDevice(code) }
+            host.runOnUiThread {
+                if(!alive || !prompt.isShowing || stamp!=generation) return@runOnUiThread
+                prompt.dismiss()
+                r.onSuccess { token ->
+                    store.prefs.edit().putString("github_client_id",code.client).apply()
+                    requireLogin(token,stamp)
+                }.onFailure(::showError)
+            }
+        }
+    }
+    private fun requireLogin(token: String,stamp:Int) {
+        job({ require(token.length in 10..1024 && token.matches(Regex("[A-Za-z0-9_-]+"))); HubGitHub(token).identity() }) { r ->
+            if(stamp == generation) r.onFailure(::showError).onSuccess { name ->
+                runCatching { store.setToken(token,name) }.onSuccess { reset();redraw() }.onFailure(::showError)
+            }
+        }
+    }
+}
