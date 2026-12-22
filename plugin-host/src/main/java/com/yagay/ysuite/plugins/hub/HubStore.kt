@@ -64,8 +64,7 @@ internal class HubStore(context: Context) {
     private fun decode(items: JSONArray): List<HubChat> = (0 until minOf(items.length(),2000)).mapNotNull { i ->
         val item = items.optJSONObject(i) ?: return@mapNotNull null
         val repo = HubRules.repo(item.optString("repoKey")) ?: return@mapNotNull null
-        val url = item.optString("url")
-        if (!HubRules.chat(url)) return@mapNotNull null
+        val url = HubRules.canonicalChat(item.optString("url")) ?: return@mapNotNull null
         HubChat(repo,item.optString("title").take(200),url)
     }
     private fun save(chats: List<HubChat>) {
@@ -74,8 +73,9 @@ internal class HubStore(context: Context) {
         check(prefs.edit().putString("bindings",arr.toString()).commit())
     }
     fun add(chat: HubChat) {
-        require(HubRules.repo(chat.repo)==chat.repo && HubRules.chat(chat.url))
-        val added = (allChats().filterNot { it.repo == chat.repo && it.url == chat.url } + chat.copy(title=chat.title.take(200)))
+        require(HubRules.repo(chat.repo)==chat.repo)
+        val url=HubRules.canonicalChat(chat.url) ?: throw HubError("chat_url")
+        val added = (allChats().filterNot { it.repo == chat.repo && it.url == url } + chat.copy(title=chat.title.take(200),url=url))
         require(added.size <= 2000)
         save(added)
     }
@@ -83,7 +83,10 @@ internal class HubStore(context: Context) {
     // Only explicitly selected documents; never reads another app's private preferences.
     fun importLegacy(text: String): Int {
         val json = JSONObject(text)
+        val format=json.optString("format")
+        require(format.isEmpty() || (format=="yagayhub-ysuite" && json.optInt("schema")==1))
         val nested = json.optJSONObject("chatgpt_bindings") ?: json
+        require(nested.has("bindings_v2") || nested.has("bindings") || nested.keys().asSequence().any { it.endsWith(":url") })
         val items = when (val found = nested.opt("bindings_v2") ?: nested.opt("bindings")) {
             is JSONArray -> found
             is String -> JSONArray(found)

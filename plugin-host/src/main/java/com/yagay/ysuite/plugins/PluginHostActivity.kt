@@ -64,6 +64,9 @@ class PluginHostActivity : Activity() {
     private var query = ""
     private var githubMode = false
     private lateinit var hub: HubPages
+    private val hubListener=android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if(key=="download_status" && live && page==2) render()
+    }
     private val sdkObservations = mutableMapOf<String,YPluginRegistry.SdkStatus>()
     private val observations = mutableMapOf<String,YPluginProtocol.Status>()
     private val prefs get() = getSharedPreferences("plugin_host_ui",MODE_PRIVATE)
@@ -83,6 +86,7 @@ class PluginHostActivity : Activity() {
         theme = UiTheme(this,prefs)
         ui = CommonUiComponents(theme)
         hub = HubPages(this,theme,ui,::render)
+        HubStore(this).prefs.registerOnSharedPreferenceChangeListener(hubListener)
         val root = theme.column().apply { setBackgroundColor(theme.page) }
         YWindowInsets.install(window,root)
         safeRoot=root
@@ -120,7 +124,10 @@ class PluginHostActivity : Activity() {
         safeRoot?.let { YWindowInsets.unbind(it) }
         safeRoot=null
         worker.shutdownNow()
-        if (::hub.isInitialized) hub.close()
+        if (::hub.isInitialized) {
+            HubStore(this).prefs.unregisterOnSharedPreferenceChangeListener(hubListener)
+            hub.close()
+        }
         super.onDestroy()
     }
 

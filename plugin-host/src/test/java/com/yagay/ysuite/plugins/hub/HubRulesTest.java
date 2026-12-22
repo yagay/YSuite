@@ -21,6 +21,12 @@ public final class HubRulesTest {
         eq(true,HubRules.mayInstall("com.example.one","com.example.one",5,4,"key","key"));
         eq(false,HubRules.chat("https://chatgpt.com.evil.test/c/123"));
         eq(true,HubRules.chat("https://chatgpt.com/c/6b2982ae-23d4-83eb-8cd9-16d61d2b0707"));
+        eq(true,HubRules.trustedRun("yagay/ysuite","Yagay/YSuite","main","main","push","success"));
+        eq(false,HubRules.trustedRun("yagay/ysuite","someone/ysuite","main","main","push","success"));
+        eq(false,HubRules.trustedRun("yagay/ysuite","Yagay/YSuite","main","main","pull_request_target","success"));
+        eq(false,HubRules.trustedRun("yagay/ysuite","Yagay/YSuite","main","test","push","success"));
+        eq("https://chatgpt.com/c/6b2982ae-23d4-83eb-8cd9-16d61d2b0707",HubRules.canonicalChat("https://chatgpt.com/c/6b2982ae-23d4-83eb-8cd9-16d61d2b0707/?from=history#section"));
+        eq(null,HubRules.canonicalChat("https://chatgpt.com@elsewhere.test/c/6b2982ae-23d4-83eb-8cd9-16d61d2b0707"));
         System.out.println("Hub rules: mixed artifacts, package, downgrade, signer and chat URL checks passed");
     }
 }

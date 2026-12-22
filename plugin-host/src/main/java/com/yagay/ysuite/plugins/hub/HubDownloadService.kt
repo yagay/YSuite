@@ -125,7 +125,7 @@ class HubDownloadService : Service() {
             .setOnlyAlertOnce(true).apply { if (progress != null) setProgress(100,progress,progress<0) }.build()
     }
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val manager = getSystemService(NotificationManager::class.java)
+        val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         manager.createNotificationChannel(NotificationChannel(CHANNEL,getString(R.string.hub_download),NotificationManager.IMPORTANCE_LOW))
         if (running) return START_NOT_STICKY
         startForeground(NOTICE,notice(null,-1),android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
@@ -190,11 +190,11 @@ class HubDownloadService : Service() {
                 status = if (e is HubError) e.reason else "download_failed"
             } finally {
                 temp.deleteRecursively()
-                store.prefs.edit().putString("download_status",status).apply()
                 android.os.Handler(mainLooper).post {
+                    running=false; active=false
+                    store.prefs.edit().putString("download_status",status).apply()
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     manager.notify(NOTICE+1,notice(hubStatus(this,status),null))
-                    running=false; active=false
                     stopSelf()
                 }
             }

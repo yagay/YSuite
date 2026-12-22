@@ -114,8 +114,8 @@ internal class HubGitHub(private val token: String?) {
         val base = HubBuild(runId,state,run.optString("updated_at"))
         // A PR/fork run is never an installation source, even if the artifact name is identical.
         val source = run.optJSONObject("head_repository")?.optString("full_name")
-        if (state != "success" || HubRules.repo(source) != target.repo || run.optString("head_branch") != target.branch ||
-            run.optString("event") !in setOf("push","workflow_dispatch","schedule","release")) return base
+        if (!HubRules.trustedRun(target.repo,source,target.branch,run.optString("head_branch"),
+                run.optString("event"),state)) return base
         val candidates = mutableListOf<HubRules.Artifact>()
         val metadata = mutableMapOf<Long,JSONObject>()
         for (page in 1..10) {
@@ -131,7 +131,7 @@ internal class HubGitHub(private val token: String?) {
             if (arr.length() < 100) {
                 val found = HubRules.exact(target.artifact,candidates) ?: return base
                 val item = metadata.getValue(found.id())
-                return base.copy(artifactId = found.id(),bytes = item.optLong("size_in_bytes"),digest = item.optString("digest"))
+                return base.copy(artifactId = found.id(),bytes = item.optLong("size_in_bytes"),digest = if(item.isNull("digest")) "" else item.optString("digest"))
             }
         }
         throw HubError("artifact_limit")

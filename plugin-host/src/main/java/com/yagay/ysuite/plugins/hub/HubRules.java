@@ -37,15 +37,25 @@ public final class HubRules {
         return expected.equals(actual) && version > 0 && version >= minimum
                 && !signer.isEmpty() && signer.equals(trusted);
     }
-    public static boolean chat(String raw) {
-        if (raw == null || raw.length() > 2048) return false;
+    public static boolean trustedRun(String expectedRepo, String sourceRepo, String expectedBranch,
+                                     String branch, String event, String state) {
+        return "success".equals(state) && expectedRepo.equals(repo(sourceRepo))
+                && expectedBranch.equals(branch) && List.of("push", "workflow_dispatch", "schedule", "release").contains(event);
+    }
+    public static boolean chat(String raw) { return canonicalChat(raw) != null; }
+    public static String canonicalChat(String raw) {
+        if (raw == null || raw.length() > 2048) return null;
         try {
             URI uri = URI.create(raw);
+            String host = uri.getHost();
             String path = uri.getRawPath();
-            return "https".equals(uri.getScheme()) && "chatgpt.com".equalsIgnoreCase(uri.getHost())
-                    && uri.getRawUserInfo() == null && uri.getPort() == -1 && uri.getRawQuery() == null
-                    && uri.getRawFragment() == null && path != null
-                    && path.matches("/(?:c/[0-9a-fA-F-]{36}|g/g-p-[A-Za-z0-9_-]{2,160}(?:/c/[0-9a-fA-F-]{36}|/project)?)");
-        } catch (IllegalArgumentException e) { return false; }
+            if (!"https".equals(uri.getScheme()) ||
+                    !("chatgpt.com".equalsIgnoreCase(host) || "chat.openai.com".equalsIgnoreCase(host))
+                    || uri.getRawUserInfo() != null || uri.getPort() != -1 || path == null) return null;
+            if (path.endsWith("/")) path = path.substring(0, path.length()-1);
+            if (!path.matches("/(?:c/[0-9a-fA-F-]{36}|g/g-(?:p-)?[A-Za-z0-9_-]{2,160}(?:/c/[0-9a-fA-F-]{36}|/project)?)")) return null;
+            // Drop query/fragment rather than preserving tracking or authorization parameters.
+            return "https://chatgpt.com" + path;
+        } catch (IllegalArgumentException e) { return null; }
     }
 }

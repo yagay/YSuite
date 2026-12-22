@@ -205,8 +205,8 @@ internal class HubPages(private val host: Activity,private val theme: UiTheme,pr
                     if(Build.VERSION.SDK_INT>=33 && host.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED &&
                         !store.prefs.getBoolean("notification_asked",false)) {
                         store.prefs.edit().putBoolean("notification_asked",true).apply()
-                        host.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS),523)
                         pending=target to build
+                        host.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS),523)
                     } else download(target,build)
                 }
                 dialog.show()
@@ -323,7 +323,7 @@ internal class HubPages(private val host: Activity,private val theme: UiTheme,pr
         prompt.setOnDismissListener { authTask?.cancel(true) }
         prompt.show()
         prompt.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            host.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("GitHub",code.user))
+            (host.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("GitHub",code.user))
             open("https://github.com/login/device")
         }
         authTask=auth.submit {
