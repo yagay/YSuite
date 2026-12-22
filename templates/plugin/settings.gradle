@@ -1,0 +1,18 @@
+pluginManagement {
+    repositories {
+        maven { url = uri(providers.gradleProperty('ycommonRepository').getOrElse('.sdk-repository')) }
+        google(); mavenCentral(); gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google(); mavenCentral()
+        maven {
+            url = uri(providers.gradleProperty('ycommonRepository').getOrElse('.sdk-repository'))
+            content { includeGroup('com.yagay.ycommon') }
+        }
+    }
+}
+rootProject.name = '@ID@'
+include ':app'

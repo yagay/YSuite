@@ -2,8 +2,10 @@ name: Build YSuite manager (ARM64 Debug)
 on:
   push:
     branches: [main, "hardening/**"]
+    paths: ['plugin-host/**', 'tools/verify_plugin_host.py', '.github/workflows/plugin-host.yml']
   pull_request:
     branches: [main]
+    paths: ['plugin-host/**', 'tools/verify_plugin_host.py', '.github/workflows/plugin-host.yml']
   workflow_dispatch:
 
 permissions:

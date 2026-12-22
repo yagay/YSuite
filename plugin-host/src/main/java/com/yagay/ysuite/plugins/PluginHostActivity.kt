@@ -30,7 +30,6 @@ import com.yagay.common.sdk.plugin.YPluginRegistry
 import com.yagay.common.sdk.plugin.YPluginProtocol
 import com.yagay.common.sdk.plugin.YPluginPlan
 import com.yagay.common.sdk.plugin.YProcessStatusJournal
-import com.yagay.common.services.YGitHubUpdates
 import com.yagay.common.services.YUpdatePolicy
 import com.yagay.xhongguo.ui.CommonUiComponents
 import com.yagay.xhongguo.ui.SharedNavigation
@@ -301,8 +300,9 @@ class PluginHostActivity : Activity() {
         val ref=WeakReference(this)
         val currentCommon=runCatching { YUpdatePolicy.Version.parse(descriptors[plugin.candidate().packageName()]?.sdkVersion().orEmpty()) }
             .getOrDefault(YUpdatePolicy.Version(0,0,0))
+        val prefix=PluginReleaseSource.prefix(applicationContext,plugin,repo)
         worker.execute {
-            val result=runCatching { YUpdatePolicy.choose(installed,currentCommon,android.os.Build.VERSION.SDK_INT,false,YGitHubUpdates.fetch(repo.owner(),repo.name())) }
+            val result=runCatching { YUpdatePolicy.choose(installed,currentCommon,android.os.Build.VERSION.SDK_INT,false,PluginReleaseSource.fetch(repo,prefix)) }
             val activity=ref.get() ?: return@execute
             activity.runOnUiThread {
                 if(!activity.live)return@runOnUiThread
@@ -313,7 +313,7 @@ class PluginHostActivity : Activity() {
                     else if(release==null)activity.getString(R.string.update_no_release)
                     else activity.getString(R.string.update_result,decision.state().name,release.version().let { "${it.major()}.${it.minor()}.${it.patch()}" })+"\n\n"+release.notes()
                 AlertDialog.Builder(activity).setTitle(plugin.candidate().label()).setMessage(message)
-                    .setNegativeButton(android.R.string.cancel,null).setPositiveButton(R.string.release_page){_,_->activity.openPage(repo.releases())}.show()
+                    .setNegativeButton(android.R.string.cancel,null).setPositiveButton(R.string.release_page){_,_->activity.openPage(release?.page() ?: repo.releases())}.show()
             }
         }
     }

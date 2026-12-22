@@ -1,0 +1,34 @@
+plugins {
+    id 'com.android.application' version '9.2.1'
+    id 'com.yagay.ycommon.android' version '@COMMON_VERSION@'
+}
+def spec = new groovy.json.JsonSlurper().parse(rootProject.file('plugin.json'))
+def signing = ['YPLUGIN_KEYSTORE_PATH','YPLUGIN_KEYSTORE_PASSWORD','YPLUGIN_KEY_ALIAS','YPLUGIN_KEY_PASSWORD'].collect { System.getenv(it) }
+if (signing.any { it } && !signing.every { it }) throw new GradleException('Incomplete release signing configuration')
+android {
+    namespace '@PACKAGE@'
+    compileSdk { version = release(37) { minorApiLevel = 0 } }
+    defaultConfig {
+        applicationId spec.applicationId
+        minSdk 31
+        targetSdk 37
+        versionCode spec.versionCode as int
+        versionName spec.version
+        ndk { abiFilters.add('arm64-v8a') }
+    }
+    if (signing.every { it }) {
+        signingConfigs {
+            release {
+                storeFile rootProject.file(signing[0])
+                storePassword signing[1]
+                keyAlias signing[2]
+                keyPassword signing[3]
+            }
+        }
+        buildTypes.release.signingConfig signingConfigs.release
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

@@ -1,0 +1,58 @@
+name: Independent plugins CI
+on:
+  push:
+    branches: [main]
+    paths: ['plugins/**', 'templates/plugin/**', 'tools/plugin_manager.py', 'tools/verify_plugin_apk.py', 'tools/tests/test_plugin_manager.py', '.github/workflows/plugins-*.yml']
+  pull_request:
+    paths: ['plugins/**', 'templates/plugin/**', 'tools/plugin_manager.py', 'tools/verify_plugin_apk.py', 'tools/tests/test_plugin_manager.py', '.github/workflows/plugins-*.yml']
+  workflow_dispatch:
+    inputs:
+      plugin:
+        description: Plugin ID (empty = all)
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
+      fixture: ${{ steps.plan.outputs.fixture }}
+      commit: ${{ steps.plan.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Contract tests and matrix
+        id: plan
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          PLUGIN: ${{ inputs.plugin }}
+        run: |
+          python3 -m unittest discover -s tools/tests -p test_plugin_manager.py
+          args=()
+          if [ -n "$BASE" ]; then args+=(--base "$BASE"); fi
+          if [ -n "$PLUGIN" ]; then args+=(--plugin "$PLUGIN"); fi
+          python3 tools/plugin_manager.py plan "${args[@]}" --github-output "$GITHUB_OUTPUT"
+          python3 -c 'import json; print("commit="+json.load(open("templates/plugin/common.lock.json"))["commit"])' >> "$GITHUB_OUTPUT"
+  build:
+    needs: plan
+    if: needs.plan.outputs.count != '0'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    uses: ./.github/workflows/plugins-build.yml
+    with:
+      plugin: ${{ matrix.id }}
+      commit: ${{ matrix.commit }}
+  fixture:
+    needs: plan
+    if: needs.plan.outputs.fixture == 'true'
+    uses: ./.github/workflows/plugins-build.yml
+    with:
+      plugin: ci-fixture
+      commit: ${{ needs.plan.outputs.commit }}
+      fixture: true

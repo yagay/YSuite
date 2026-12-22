@@ -1,0 +1,64 @@
+name: Build independent plugin
+on:
+  workflow_call:
+    inputs:
+      plugin:
+        required: true
+        type: string
+      commit:
+        required: true
+        type: string
+      fixture:
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PLUGIN: ${{ inputs.plugin }}
+      FIXTURE: ${{ inputs.fixture }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ysuite
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: yagay/YCommon
+          ref: ${{ inputs.commit }}
+          path: ycommon
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.4.1'
+      - name: Install Android SDK
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
+          "$SDKMANAGER" --install 'platforms;android-37.0' 'build-tools;36.0.0'
+      - name: Prepare fixture and pinned dependencies
+        run: |
+          if [ "$FIXTURE" = true ]; then
+            python3 ysuite/tools/plugin_manager.py create "$PLUGIN" --name Fixture --package com.yagay.fixture --profile hook --scope com.example.fixture
+            python3 ysuite/tools/plugin_manager.py create ci-standard --name Standard --package com.yagay.fixture.standard
+          fi
+          python3 ysuite/tools/plugin_manager.py prepare "$PLUGIN" --sdk-source "$PWD/ycommon"
+      - name: Build independent APK
+        run: |
+          python3 ysuite/tools/plugin_manager.py build "$PLUGIN" --sdk-repo "$PWD/ycommon/common-build/build/sdk-repository"
+          if [ "$FIXTURE" = true ]; then
+            python3 ysuite/tools/plugin_manager.py build ci-standard --sdk-repo "$PWD/ycommon/common-build/build/sdk-repository"
+          fi
+          python3 ysuite/tools/verify_plugin_apk.py "ysuite/plugins/$PLUGIN" debug
+          if [ "$FIXTURE" = true ]; then python3 ysuite/tools/verify_plugin_apk.py ysuite/plugins/ci-standard debug; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.plugin }}-arm64-debug
+          path: ysuite/plugins/${{ inputs.plugin }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

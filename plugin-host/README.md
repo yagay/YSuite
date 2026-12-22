@@ -19,3 +19,8 @@ Build:
 python3 tools/verify_plugin_host.py
 gradle -p plugin-host -PycommonRepository=/absolute/path/to/sdk-repository assembleDebug
 ```
+
+## Independent plugin workspace
+New plugins live in [plugins/](../plugins/README.md), outside the manager's build.
+Namespaced releases in the shared YSuite repository use a declared per-plugin prefix; legacy
+external plugin repositories continue to use numeric stable releases.

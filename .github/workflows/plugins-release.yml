@@ -1,0 +1,77 @@
+name: Release independent plugin
+on:
+  push:
+    tags: ['plugin/*/v*']
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      id: ${{ steps.spec.outputs.id }}
+      version: ${{ steps.spec.outputs.version }}
+      commit: ${{ steps.spec.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify tagged version on main
+        id: spec
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          python3 tools/plugin_manager.py release-info "$GITHUB_REF_NAME" --github-output "$GITHUB_OUTPUT"
+  release:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    environment: plugin-${{ needs.plan.outputs.id }}
+    env:
+      PLUGIN: ${{ needs.plan.outputs.id }}
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ysuite
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: yagay/YCommon
+          ref: ${{ needs.plan.outputs.commit }}
+          path: ycommon
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.4.1'
+      - name: Prepare pinned SDK
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
+          "$SDKMANAGER" --install 'platforms;android-37.0' 'build-tools;36.0.0'
+          python3 ysuite/tools/plugin_manager.py prepare "$PLUGIN" --sdk-source "$PWD/ycommon"
+      - name: Signed release APK
+        env:
+          KEYSTORE: ${{ secrets.KEYSTORE_BASE64 }}
+          YPLUGIN_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          YPLUGIN_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          YPLUGIN_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE" && test -n "$YPLUGIN_KEYSTORE_PASSWORD" && test -n "$YPLUGIN_KEY_ALIAS" && test -n "$YPLUGIN_KEY_PASSWORD"
+          umask 077
+          export YPLUGIN_KEYSTORE_PATH="$RUNNER_TEMP/plugin-release.p12"
+          trap 'rm -f "$YPLUGIN_KEYSTORE_PATH"' EXIT
+          printf '%s' "$KEYSTORE" | base64 -d > "$YPLUGIN_KEYSTORE_PATH"
+          python3 ysuite/tools/plugin_manager.py build "$PLUGIN" --sdk-repo "$PWD/ycommon/common-build/build/sdk-repository" --release
+          python3 ysuite/tools/verify_plugin_apk.py "ysuite/plugins/$PLUGIN" release
+          mkdir artifacts
+          cp ysuite/plugins/"$PLUGIN"/app/build/outputs/apk/release/*.apk "artifacts/$PLUGIN-$VERSION-arm64.apk"
+      - name: Publish only this plugin
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "artifacts/$PLUGIN-$VERSION-arm64.apk" --verify-tag --repo "$GITHUB_REPOSITORY" --title "$PLUGIN v$VERSION" --notes-file "ysuite/plugins/$PLUGIN/CHANGELOG.md" --latest=false
