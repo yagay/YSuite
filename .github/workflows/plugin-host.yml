@@ -117,7 +117,7 @@ jobs:
           path: artifacts/YSuite-plugin-host-arm64-debug.apk
           if-no-files-found: error
       - name: Assemble isolated capability pilot and extension APKs
-        if: github.ref == 'refs/heads/hardening/extension-capability-pilot' && inputs.candidate == ''
+        if: (github.ref == 'refs/heads/hardening/extension-capability-pilot' || github.ref == 'refs/heads/hardening/all-extension-migration') && inputs.candidate == ''
         run: |
           gradle -p ysuite/plugin-host -PcapabilityPilot=true -PycommonRepository="$PWD/ycommon/common-build/build/sdk-repository" :assembleDebug :pilot-fixture:assembleDebug --stacktrace
           mkdir -p pilot-artifacts
