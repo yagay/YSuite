@@ -5,7 +5,13 @@ on:
   workflow_dispatch:
   push:
     branches: [main, 'hardening/**']
-    paths: ['.github/workflows/track-ycommon.yml', 'tools/track_manager_common.py', 'tools/tests/test_track_manager_common.py']
+    paths:
+      - .github/workflows/track-ycommon.yml
+      - .github/workflows/plugin-host.yml
+      - .github/workflows/plugins-build.yml
+      - plugin-host/src/**
+      - tools/track_manager_common.py
+      - tools/tests/test_track_manager_common.py
 
 permissions:
   contents: read

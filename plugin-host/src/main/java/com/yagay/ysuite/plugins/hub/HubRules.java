@@ -2,6 +2,8 @@ package com.yagay.ysuite.plugins.hub;
 
 import java.net.URI;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -14,15 +16,20 @@ public final class HubRules {
     private HubRules() {}
     public record Artifact(long id, String name, boolean expired) {}
     public record IndexedArtifact(long id, long runId, String name, boolean expired, String branch,
-                                  long repositoryId, long headRepositoryId) {}
-    public static List<Long> artifactRuns(String name, String branch, List<IndexedArtifact> sortedNewestFirst) {
-        var eligible = new LinkedHashSet<Long>();
-        for (var item : sortedNewestFirst) {
+                                  long repositoryId, long headRepositoryId, String createdAt) {}
+    public static List<Long> artifactRuns(String name, String branch, List<IndexedArtifact> index) {
+        var eligible = new ArrayList<IndexedArtifact>();
+        for (var item : index) {
             if (item.id > 0 && item.runId > 0 && !item.expired && name.equals(item.name)
                     && branch.equals(item.branch) && item.repositoryId > 0
-                    && item.repositoryId == item.headRepositoryId) eligible.add(item.runId);
+                    && item.repositoryId == item.headRepositoryId) eligible.add(item);
         }
-        return List.copyOf(eligible);
+        // Repository artifacts may be ordered by ID rather than by creation time.
+        eligible.sort(Comparator.comparing(IndexedArtifact::createdAt)
+                .thenComparingLong(IndexedArtifact::id).reversed());
+        var distinct = new LinkedHashSet<Long>();
+        for (var item : eligible) distinct.add(item.runId);
+        return List.copyOf(distinct);
     }
     public static boolean downloadableRun(long expectedWorkflow, long workflow, String expectedRepo, String sourceRepo,
                                           String expectedBranch, String branch, String event, String state) {

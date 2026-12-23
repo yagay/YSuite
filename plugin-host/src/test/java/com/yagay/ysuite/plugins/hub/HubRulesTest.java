@@ -35,13 +35,13 @@ public final class HubRulesTest {
         eq(null,HubRules.clientId("Iv1.ab1112223334445c\""));
         var rows = new java.util.ArrayList<HubRules.IndexedArtifact>();
         for (int i = 1; i <= 65; i++)
-            rows.add(new HubRules.IndexedArtifact(i, 200+i,"other-arm64-debug",false,"main",3,3));
-        rows.add(new HubRules.IndexedArtifact(101,301,"alpha-arm64-debug",false,"main",3,4));
-        rows.add(new HubRules.IndexedArtifact(102,302,"alpha-arm64-debug",true,"main",3,3));
-        rows.add(new HubRules.IndexedArtifact(103,303,"alpha-arm64-debug",false,"rewrite",3,3));
-        rows.add(new HubRules.IndexedArtifact(104,304,"alpha-arm64-debug",false,"main",3,3));
-        rows.add(new HubRules.IndexedArtifact(105,305,"alpha-arm64-debug",false,"main",3,3));
-        eq(List.of(304L,305L),HubRules.artifactRuns("alpha-arm64-debug","main",rows));
+            rows.add(new HubRules.IndexedArtifact(i, 200+i,"other-arm64-debug",false,"main",3,3,"2026-12-22T21:18:19Z"));
+        rows.add(new HubRules.IndexedArtifact(101,301,"alpha-arm64-debug",false,"main",3,4,"2026-12-22T21:42:00Z"));
+        rows.add(new HubRules.IndexedArtifact(102,302,"alpha-arm64-debug",true,"main",3,3,"2026-12-22T21:43:00Z"));
+        rows.add(new HubRules.IndexedArtifact(103,303,"alpha-arm64-debug",false,"rewrite",3,3,"2026-12-22T21:44:00Z"));
+        rows.add(new HubRules.IndexedArtifact(104,304,"alpha-arm64-debug",false,"main",3,3,"2026-12-22T21:18:19Z"));
+        rows.add(new HubRules.IndexedArtifact(105,305,"alpha-arm64-debug",false,"main",3,3,"2026-12-22T21:31:15Z"));
+        eq(List.of(305L,304L),HubRules.artifactRuns("alpha-arm64-debug","main",rows));
         eq(true,HubRules.downloadableRun(12,12,"yagay/ysuite","Yagay/YSuite","main","main","push","success"));
         eq(false,HubRules.downloadableRun(12,13,"yagay/ysuite","Yagay/YSuite","main","main","push","success"));
         eq(false,HubRules.downloadableRun(12,12,"yagay/ysuite","Yagay/YSuite","main","main","push","queued"));

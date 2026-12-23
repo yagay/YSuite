@@ -117,28 +117,31 @@ internal class HubGitHub(private val token: String?) {
 
     private fun indexedBuild(path: String,target: HubTarget,workflow: Long,latestId: Long): HubBuild? {
         if (workflow <= 0) throw HubError("workflow_unknown")
-        val seen = mutableSetOf(latestId)
+        val indexed = mutableListOf<HubRules.IndexedArtifact>()
+        var complete = false
         for (page in 1..5) {
             val rows = JSONObject(api("$path/artifacts?name=${enc(target.artifact)}&per_page=100&page=$page"))
                 .getJSONArray("artifacts")
-            val indexed = (0 until rows.length()).mapNotNull { i ->
-                val item = rows.optJSONObject(i) ?: return@mapNotNull null
-                val run = item.optJSONObject("workflow_run") ?: return@mapNotNull null
-                HubRules.IndexedArtifact(item.optLong("id"),run.optLong("id"),item.optString("name"),
+            for (i in 0 until rows.length()) {
+                val item = rows.optJSONObject(i) ?: continue
+                val run = item.optJSONObject("workflow_run") ?: continue
+                indexed += HubRules.IndexedArtifact(item.optLong("id"),run.optLong("id"),item.optString("name"),
                     item.optBoolean("expired",true),run.optString("head_branch"),
-                    run.optLong("repository_id"),run.optLong("head_repository_id"))
+                    run.optLong("repository_id"),run.optLong("head_repository_id"),item.optString("created_at"))
             }
-            for (id in HubRules.artifactRuns(target.artifact,target.branch,indexed)) {
-                if (!seen.add(id)) continue
-                if (seen.size > 26) throw HubError("artifact_limit")
-                val run = JSONObject(api("$path/runs/$id"))
-                if (run.optLong("id") != id) continue
-                val match = inspectBuild(path,run,target,workflow)
-                if (match.artifactId != null) return match
-            }
-            if (rows.length() < 100) return null
+            if (rows.length() < 100) { complete = true; break }
         }
-        throw HubError("artifact_limit")
+        if (!complete) throw HubError("artifact_limit")
+        var inspections = 0
+        for (id in HubRules.artifactRuns(target.artifact,target.branch,indexed)) {
+            if (id == latestId) continue
+            if (++inspections > 25) throw HubError("artifact_limit")
+            val run = JSONObject(api("$path/runs/$id"))
+            if (run.optLong("id") != id) continue
+            val match = inspectBuild(path,run,target,workflow)
+            if (match.artifactId != null) return match
+        }
+        return null
     }
 
     private fun describe(run: JSONObject): HubBuild {
@@ -155,7 +158,7 @@ internal class HubGitHub(private val token: String?) {
         val candidates = mutableListOf<HubRules.Artifact>()
         val metadata = mutableMapOf<Long,JSONObject>()
         for (page in 1..10) {
-            val arr = JSONObject(api("$path/runs/$runId/artifacts?per_page=100&page=$page")).getJSONArray("artifacts")
+            val arr = JSONObject(api("$path/runs/$runId/artifacts?name=${enc(target.artifact)}&per_page=100&page=$page")).getJSONArray("artifacts")
             for (i in 0 until arr.length()) {
                 val item = arr.getJSONObject(i)
                 val id = item.optLong("id")
