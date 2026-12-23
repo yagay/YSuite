@@ -3,6 +3,9 @@ package com.yagay.ysuite.plugins.hub
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.Dialog
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ClipDescription
@@ -14,6 +17,10 @@ import android.os.Build
 import android.os.PersistableBundle
 import android.provider.Settings
 import android.text.InputType
+import android.text.TextUtils
+import android.view.Gravity
+import android.view.Window
+import android.view.ViewGroup.LayoutParams
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -135,8 +142,7 @@ internal class HubPages(private val host: Activity,private val theme: UiTheme,pr
         val repo = HubRules.repo(raw) ?: return
         val resolved = pkg?.let { store.target(repo,it) ?: preset }
         val body=theme.column()
-        val scroll=ScrollView(host).apply { addView(body) }
-        val dialog=AlertDialog.Builder(host).setTitle(repo).setView(scroll).setNegativeButton(android.R.string.cancel,null).create()
+        val dialog=projectDialog(repo,body)
         val card = ui.card(body)
         row(card,R.string.hub_repository,repo,"apps") { open("https://github.com/$repo") }
         row(card,R.string.hub_actions,s(R.string.hub_actions_note),"status") { open("https://github.com/$repo/actions") }
@@ -183,6 +189,40 @@ internal class HubPages(private val host: Activity,private val theme: UiTheme,pr
         }
         dialog.show()
     }
+    private fun projectDialog(title:String,body:LinearLayout): Dialog {
+        val dialog = Dialog(theme.dialogContext())
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val panel = theme.column().apply {
+            background = theme.card(radius = 22,color = theme.page)
+            clipToOutline = true
+        }
+        panel.addView(theme.label(title,size = 20,bold = true).apply {
+            setPadding(theme.dp(20),theme.dp(18),theme.dp(20),theme.dp(10))
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+            isAccessibilityHeading = true
+        },LinearLayout.LayoutParams(-1,-2))
+        body.setPadding(theme.dp(16),theme.dp(4),theme.dp(16),theme.dp(4))
+        val scroll = ScrollView(host).apply {
+            addView(body,android.widget.FrameLayout.LayoutParams(-1,-2))
+        }
+        panel.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        panel.addView(theme.row().apply {
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            setPadding(theme.dp(16),theme.dp(8),theme.dp(16),theme.dp(14))
+            addView(theme.action(s(android.R.string.cancel)) { dialog.dismiss() })
+        },LinearLayout.LayoutParams(-1,-2))
+        dialog.setContentView(panel)
+        dialog.setCanceledOnTouchOutside(true)
+        val hostWidth = host.window.decorView.width.takeIf { it > 0 } ?: host.resources.displayMetrics.widthPixels
+        val width = (hostWidth - 2 * theme.dp(20)).coerceIn(1,theme.dp(520))
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout(width,LayoutParams.WRAP_CONTENT)
+        }
+        return dialog
+    }
+
     private fun chooseTarget(repo: String, fixedPkg: String?, candidate: HubTarget?, known: List<HubTarget>, done: () -> Unit) {
         if (fixedPkg != null || known.isEmpty()) { editTarget(repo,fixedPkg,candidate,done); return }
         val entries = known.map { it.pkg } + s(R.string.hub_new_target)

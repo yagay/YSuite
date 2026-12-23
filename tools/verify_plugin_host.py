@@ -92,3 +92,11 @@ assert 'manifestPlaceholders["ysuitePrivateWebLogin"] = privateWebLogin.toString
 assert '"Private GitHub web login is not allowed in CI"' in gradle
 assert not list((host/"src/main").rglob("HubActivity.kt"))
 print(f"Native Hub strings: {len(hub_default)} mapped keys, no embedded Hub activity")
+
+hub_pages = (host / "src/main/java/com/yagay/ysuite/plugins/hub/HubPages.kt").read_text()
+project_details = hub_pages.split("    private fun details(",1)[1].split("    private fun chooseTarget(",1)[0]
+assert "projectDialog(repo,body)" in project_details, "Project actions must use the themed dialog shell"
+assert "setTitle(repo).setView(scroll)" not in project_details, "Do not wrap Common cards in the raw platform dialog shell"
+shell = hub_pages.split("    private fun projectDialog(",1)[1].split("    private fun chooseTarget(",1)[0]
+assert "theme.card(" in shell and "theme.label(" in shell and "theme.action(" in shell
+assert "body.setPadding" in shell and "ScrollView(" in shell
