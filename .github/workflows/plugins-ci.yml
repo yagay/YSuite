@@ -2,9 +2,9 @@ name: Independent plugins CI
 on:
   push:
     branches: [main, hardening/native-project-manager]
-    paths: ['plugins/**', 'templates/plugin/**', 'apps/**', 'libs/**', 'gradle/**', 'next/**', 'tools/plugin_manager.py', 'tools/verify_plugin_apk.py', 'tools/tests/test_*plugin*.py', '.github/workflows/plugins-*.yml']
+    paths: ['plugins/**', 'templates/plugin/**', 'apps/**', 'libs/**', 'gradle/**', 'next/**', 'tools/plugin_manager.py', 'tools/verify_plugin_apk.py', 'tools/retry_ci_dependency.sh', 'tools/tests/test_*plugin*.py', '.github/workflows/plugins-*.yml']
   pull_request:
-    paths: ['plugins/**', 'templates/plugin/**', 'apps/**', 'libs/**', 'gradle/**', 'next/**', 'tools/plugin_manager.py', 'tools/verify_plugin_apk.py', 'tools/tests/test_*plugin*.py', '.github/workflows/plugins-*.yml']
+    paths: ['plugins/**', 'templates/plugin/**', 'apps/**', 'libs/**', 'gradle/**', 'next/**', 'tools/plugin_manager.py', 'tools/verify_plugin_apk.py', 'tools/retry_ci_dependency.sh', 'tools/tests/test_*plugin*.py', '.github/workflows/plugins-*.yml']
   workflow_dispatch:
     inputs:
       plugin:
@@ -13,6 +13,9 @@ on:
         type: string
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref == 'refs/heads/hardening/native-project-manager' }}
 jobs:
   plan:
     runs-on: ubuntu-24.04
@@ -43,6 +46,7 @@ jobs:
     if: needs.plan.outputs.count != '0'
     strategy:
       fail-fast: false
+      max-parallel: 5
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     uses: ./.github/workflows/plugins-build.yml
     with:

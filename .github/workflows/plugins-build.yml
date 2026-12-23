@@ -57,12 +57,12 @@ jobs:
             python3 ysuite/tools/plugin_manager.py create "$PLUGIN" --name Fixture --package com.yagay.fixture --profile hook --scope com.example.fixture
             python3 ysuite/tools/plugin_manager.py create ci-standard --name Standard --package com.yagay.fixture.standard
           fi
-          python3 ysuite/tools/plugin_manager.py prepare "$PLUGIN" --sdk-source "$PWD/ycommon"
+          bash ysuite/tools/retry_ci_dependency.sh python3 ysuite/tools/plugin_manager.py prepare "$PLUGIN" --sdk-source "$PWD/ycommon"
       - name: Build independent APK
         run: |
-          python3 ysuite/tools/plugin_manager.py build "$PLUGIN" --sdk-repo "$PWD/ycommon/common-build/build/sdk-repository"
+          bash ysuite/tools/retry_ci_dependency.sh python3 ysuite/tools/plugin_manager.py build "$PLUGIN" --sdk-repo "$PWD/ycommon/common-build/build/sdk-repository"
           if [ "$FIXTURE" = true ]; then
-            python3 ysuite/tools/plugin_manager.py build ci-standard --sdk-repo "$PWD/ycommon/common-build/build/sdk-repository"
+            bash ysuite/tools/retry_ci_dependency.sh python3 ysuite/tools/plugin_manager.py build ci-standard --sdk-repo "$PWD/ycommon/common-build/build/sdk-repository"
           fi
           python3 ysuite/tools/verify_plugin_apk.py "ysuite/plugins/$PLUGIN" debug
           if [ "$FIXTURE" = true ]; then python3 ysuite/tools/verify_plugin_apk.py ysuite/plugins/ci-standard debug; fi

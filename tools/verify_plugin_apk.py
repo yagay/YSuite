@@ -27,13 +27,13 @@ with zipfile.ZipFile(apk) as archive:
     assert hook==(spec["profile"]=="hook" or bool(migration and migration["hooks"])),"Unexpected Hook entry"
     if migration:
         if hook:
-            assert apk.read("META-INF/xposed/java_init.list").decode().splitlines()==migration["hooks"]
-            assert apk.read("META-INF/xposed/module.prop").decode().splitlines()==[
+            assert archive.read("META-INF/xposed/java_init.list").decode().splitlines()==migration["hooks"]
+            assert archive.read("META-INF/xposed/module.prop").decode().splitlines()==[
                 "minApiVersion=102","targetApiVersion=102","staticScope=false","exceptionMode=protective","autoHotReload=true"]
         if migration["scopes"]:
-            assert apk.read("META-INF/xposed/scope.list").decode().splitlines()==migration["scopes"]
+            assert archive.read("META-INF/xposed/scope.list").decode().splitlines()==migration["scopes"]
         else: assert "META-INF/xposed/scope.list" not in names
-        dex=[apk.read(name) for name in names if re.fullmatch(r"classes[0-9]*[.]dex",name)]
+        dex=[archive.read(name) for name in names if re.fullmatch(r"classes[0-9]*[.]dex",name)]
         for class_name in (migration["entry"],migration["runtime"],"com.yagay.ysuite.plugin.CommonPluginApplication"):
             marker = ("L"+class_name.replace(".","/")+";").encode()
             assert any(marker in body for body in dex),f"missing {class_name}"

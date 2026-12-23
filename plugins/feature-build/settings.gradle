@@ -18,6 +18,13 @@ dependencyResolutionManagement {
 include ':app'
 def bind = { String path,String dir ->
     include path
+    if (path.startsWith(':next:')) {
+        def current = path
+        while (current.count(':') > 1) {
+            current = current.substring(0,current.lastIndexOf(':'))
+            project(current).projectDir = new File(workspace,current.substring(1).replace(':','/'))
+        }
+    }
     project(path).projectDir = new File(workspace, dir)
 }
 bind(':api','libs/yapi')

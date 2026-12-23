@@ -2,16 +2,6 @@ name: Legacy standalone features (manual)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [hardening/native-project-manager]
-    paths:
-      - .github/workflows/standalone.yml
-      - standalone/host/**
-      - apps/**
-      - libs/**
-      - next/**
-      - config/**
-      - tools/verify_standalone_integration.py
 
 permissions:
   contents: read
@@ -49,7 +39,7 @@ jobs:
           HEAD_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          if [[ "${GITHUB_REF}" == "refs/heads/hardening/native-project-manager" || "${GITHUB_EVENT_NAME}" == "workflow_dispatch" || -z "${BASE_SHA:-}" || "${BASE_SHA}" =~ ^0+$ ]]; then
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" || -z "${BASE_SHA:-}" || "${BASE_SHA}" =~ ^0+$ ]]; then
             python3 tools/plan_standalone_ci.py --all >> "$GITHUB_OUTPUT"
           else
             python3 tools/plan_standalone_ci.py --base "$BASE_SHA" --head "$HEAD_SHA" >> "$GITHUB_OUTPUT"
