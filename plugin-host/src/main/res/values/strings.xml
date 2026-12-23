@@ -56,4 +56,5 @@
   <string name="update_unavailable">Could not check releases. Open the project release page.</string>
   <string name="update_no_release">No numeric stable release found.</string>
   <string name="update_result">%1$s · release %2$s</string>
+    <string name="plugin_desktop_icon">Home screen icon</string>
 </resources>

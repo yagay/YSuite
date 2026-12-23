@@ -2,7 +2,6 @@ package com.yagay.ysuite.plugin;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -19,6 +18,7 @@ import com.yagay.common.sdk.plugin.YPluginRuntime;
 import com.yagay.common.sdk.plugin.YPluginSettingsActivity;
 import com.yagay.common.sdk.window.YSafeActivity;
 import com.yagay.yui.YUiCommonBridge;
+import com.yagay.ysuite.launcher.LauncherIcon;
 
 /** One local entry for all migrated plugins; language and diagnostic storage belong to YCommon. */
 public final class CommonDiagnosticsActivity extends YSafeActivity {
@@ -35,9 +35,7 @@ public final class CommonDiagnosticsActivity extends YSafeActivity {
         } else {
             var activity = YUiCommonBridge.activity(context);
             if (activity == null || activity.isFinishing()) return;
-            ComponentName launcher = new ComponentName(activity.getPackageName(),
-                    activity.getPackageName() + ".PluginLauncher");
-            Boolean shown = isLauncherShown(activity,launcher);
+            Boolean shown = LauncherIcon.current(activity,activity.getPackageName());
             String language = activity.getString(R.string.ysp_common_language);
             String export = activity.getString(R.string.ysp_common_export);
             String[] options = shown == null ? new String[]{language,export}
@@ -47,32 +45,9 @@ public final class CommonDiagnosticsActivity extends YSafeActivity {
                     .setItems(options,(dlg,n) -> {
                         if (n == 0) open(activity,YUiCommonBridge.LANGUAGE);
                         else if (n == 1) open(activity,YUiCommonBridge.DIAGNOSTICS);
-                        else if (shown != null) setLauncherShown(activity,launcher,!shown);
+                        else if (shown != null && !LauncherIcon.setLocal(activity,!shown))
+                            Toast.makeText(activity,R.string.ysp_common_icon_failed,Toast.LENGTH_LONG).show();
                     }).setNegativeButton(android.R.string.cancel,null).show();
-        }
-    }
-    // Only this app's desktop alias is toggled. The generated YCommon entry and its target are untouched.
-    private static Boolean isLauncherShown(Context context,ComponentName launcher) {
-        var pm = context.getPackageManager();
-        try {
-            var info = pm.getActivityInfo(launcher,PackageManager.MATCH_DISABLED_COMPONENTS);
-            if (info.targetActivity == null) return null;
-            return switch (pm.getComponentEnabledSetting(launcher)) {
-                case PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true;
-                case PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> info.enabled;
-                default -> false;
-            };
-        } catch (PackageManager.NameNotFoundException | RuntimeException unavailable) {
-            return null;
-        }
-    }
-    private static void setLauncherShown(Context context,ComponentName launcher,boolean shown) {
-        try {
-            context.getPackageManager().setComponentEnabledSetting(launcher,shown
-                    ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                    : PackageManager.COMPONENT_ENABLED_STATE_DISABLED,PackageManager.DONT_KILL_APP);
-        } catch (RuntimeException unavailable) {
-            Toast.makeText(context,R.string.ysp_common_icon_failed,Toast.LENGTH_LONG).show();
         }
     }
     private static void launch(Context context,Intent intent) {

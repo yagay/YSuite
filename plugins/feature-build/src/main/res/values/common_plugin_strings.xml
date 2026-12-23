@@ -7,4 +7,6 @@
     <string name="ysp_common_show_icon">Show home screen icon</string>
     <string name="ysp_common_hide_icon">Hide home screen icon</string>
     <string name="ysp_common_icon_failed">Could not change the home screen icon</string>
+    <string name="ysp_common_confirm_show">Allow YSuite to show %1$s on the home screen?</string>
+    <string name="ysp_common_confirm_hide">Allow YSuite to hide %1$s from the home screen?</string>
 </resources>

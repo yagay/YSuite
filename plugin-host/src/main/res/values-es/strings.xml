@@ -57,4 +57,5 @@
   <string name="update_unavailable">No se pudieron comprobar las actualizaciones. Abre la página de versiones.</string>
   <string name="update_no_release">No se encontró una versión estable numérica.</string>
   <string name="update_result">%1$s · versión %2$s</string>
+    <string name="plugin_desktop_icon">Icono de inicio</string>
 </resources>

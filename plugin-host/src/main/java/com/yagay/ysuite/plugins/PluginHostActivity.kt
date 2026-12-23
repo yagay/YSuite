@@ -12,6 +12,7 @@ import com.yagay.common.sdk.window.YWindowInsets
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.Toast
 import android.text.Editable
 import android.text.TextWatcher
@@ -43,6 +44,7 @@ import com.yagay.ysuite.plugins.hub.HubRules
 import com.yagay.ysuite.plugins.hub.HubProjectPlugin
 import com.yagay.ysuite.plugins.hub.HubTarget
 import com.yagay.ysuite.plugins.hub.HubStore
+import com.yagay.ysuite.launcher.LauncherIcon
 
 class PluginHostActivity : Activity() {
     private val worker = Executors.newFixedThreadPool(2)
@@ -57,10 +59,14 @@ class PluginHostActivity : Activity() {
     private val processObservations = mutableMapOf<String,YProcessStatusJournal.Summary>()
     private var updateRunning = false
     private data class Discovery(val plugins:List<YPluginRegistry.Plugin>,val descriptors:Map<String,YPluginProtocol.Descriptor>,
-        val repositories:Map<String,YPluginRegistry.Repository>,val projects:Map<String,HubProjectPlugin>,val plan:YPluginPlan.Result)
+        val repositories:Map<String,YPluginRegistry.Repository>,val projects:Map<String,HubProjectPlugin>,val icons:Map<String,Boolean>,val plan:YPluginPlan.Result)
     private var plugins = emptyList<YPluginRegistry.Plugin>()
     private var descriptors = emptyMap<String,YPluginProtocol.Descriptor>()
     private var scanRunning = false
+    private var scanAgain = false
+    private val iconRequestCode = 727
+    private var iconRequestPending = false
+    private var launcherIcons = emptyMap<String,Boolean>()
     private var statusRunning = false
     private var exporting = false
     private var page = 0
@@ -135,7 +141,8 @@ class PluginHostActivity : Activity() {
     }
 
     private fun refresh() {
-        if (scanRunning || !live) return
+        if (!live) return
+        if (scanRunning) { scanAgain = true; return }
         scanRunning = true
         val ref = WeakReference(this)
         val reader = registry
@@ -147,7 +154,11 @@ class PluginHostActivity : Activity() {
                 val app = ref.get()?.applicationContext ?: return@execute
                 val projects = discovered.mapNotNull { plugin -> projectFor(app,plugin,repos[plugin.candidate().packageName()]) }
                     .associateBy { it.pkg }
-                Discovery(discovered,declared,repos,projects,reader.planDiscovered(discovered))
+                val icons = discovered.mapNotNull { plugin ->
+                    val pkg = plugin.candidate().packageName()
+                    LauncherIcon.manageable(app,pkg)?.let { pkg to it }
+                }.toMap()
+                Discovery(discovered,declared,repos,projects,icons,reader.planDiscovered(discovered))
             }
             val activity = ref.get() ?: return@execute
             activity.runOnUiThread {
@@ -158,6 +169,7 @@ class PluginHostActivity : Activity() {
                     activity.descriptors=discovery.descriptors
                     activity.repositories=discovery.repositories
                     activity.projectPlugins=discovery.projects
+                    activity.launcherIcons=discovery.icons
                     activity.plan=discovery.plan
                     val current=next.map { it.candidate().packageName() }.toSet()
                     activity.observations.keys.retainAll(current)
@@ -175,6 +187,10 @@ class PluginHostActivity : Activity() {
                     activity.plugins = next
                     activity.render()
                 }.onFailure { activity.toast(activity.getString(R.string.scan_failed,it.javaClass.simpleName)) }
+                if (activity.scanAgain) {
+                    activity.scanAgain = false
+                    activity.refresh()
+                }
             }
         }
     }
@@ -344,6 +360,31 @@ class PluginHostActivity : Activity() {
                 card.addView(theme.pageSummary(getString(R.string.plan_issues,issues.joinToString(", ") { it.name })))
             }
             card.addView(ui.actionRow(getString(R.string.app_management),c.packageName(),"settings",click={details(c.packageName())}))
+            launcherIcons[c.packageName()]?.let { shown ->
+                card.addView(Switch(this).apply {
+                    text = getString(R.string.plugin_desktop_icon)
+                    isChecked = shown
+                    isEnabled = !iconRequestPending
+                    minimumHeight = theme.dp(48)
+                    setOnClickListener {
+                        val requested = isChecked
+                        isChecked = shown // never replace the observed state with an unconfirmed request
+                        if (LauncherIcon.manageable(this@PluginHostActivity,c.packageName()) == null || iconRequestPending) {
+                            refresh()
+                            return@setOnClickListener
+                        }
+                        iconRequestPending = true
+                        isEnabled = false
+                        runCatching { startActivityForResult(LauncherIcon.request(c.packageName(),requested),iconRequestCode) }
+                            .onFailure {
+                                iconRequestPending = false
+                                isEnabled = true
+                                toast(getString(R.string.settings_failed))
+                                refresh()
+                            }
+                    }
+                })
+            }
             if(plugin.sameSigner() && plugin.support()==YPluginProtocol.Support.COMPATIBLE &&
                 descriptors[c.packageName()]?.capabilities()?.contains("locale")==true) {
                 card.addView(ui.actionRow("YCommon · "+getString(CommonR.string.yc_settings),getString(CommonR.string.yc_global_language),"settings",click={
@@ -429,6 +470,11 @@ class PluginHostActivity : Activity() {
     @Deprecated("SAF result")
     override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?) {
         super.onActivityResult(requestCode,resultCode,data)
+        if (requestCode == iconRequestCode) {
+            iconRequestPending = false
+            refresh()
+            return
+        }
         if(hub.activityResult(requestCode,resultCode,data))return
         val destination = data?.data ?: return
         if(requestCode!=42 || resultCode!=RESULT_OK || exporting) return

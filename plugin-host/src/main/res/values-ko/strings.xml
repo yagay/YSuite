@@ -57,4 +57,5 @@
   <string name="update_unavailable">업데이트를 확인할 수 없습니다. 릴리스 페이지를 여세요.</string>
   <string name="update_no_release">숫자 버전의 안정 릴리스를 찾지 못했습니다.</string>
   <string name="update_result">%1$s · 릴리스 %2$s</string>
+    <string name="plugin_desktop_icon">홈 화면 아이콘</string>
 </resources>

@@ -25,6 +25,8 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+        <activity android:name="com.yagay.ysuite.plugin.LauncherVisibilityActivity"
+            android:exported="true" android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar" />
         <activity android:name="com.yagay.ysuite.plugin.CommonDiagnosticsActivity"
             android:exported="false" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
     </application>

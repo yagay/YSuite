@@ -7,4 +7,6 @@
     <string name="ysp_common_show_icon">顯示桌面圖示</string>
     <string name="ysp_common_hide_icon">隱藏桌面圖示</string>
     <string name="ysp_common_icon_failed">無法變更桌面圖示</string>
+    <string name="ysp_common_confirm_show">允許 YSuite 顯示 %1$s 的桌面圖示嗎？</string>
+    <string name="ysp_common_confirm_hide">允許 YSuite 隱藏 %1$s 的桌面圖示嗎？</string>
 </resources>

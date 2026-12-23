@@ -59,6 +59,11 @@ if migration:
     metadata={node.get(a+"name"):node.get(a+"value") for node in entries[0].findall("meta-data")}
     assert metadata["com.yagay.ycommon.SDK_VERSION"]==spec["common"]["version"] and metadata["com.yagay.ycommon.PLUGIN_ID"]==spec["id"]
     assert app.get(a+"name")=="com.yagay.ysuite.plugin.CommonPluginApplication"
+    controls = [x for x in app.findall("activity") if x.get(a+"name") ==
+                "com.yagay.ysuite.plugin.LauncherVisibilityActivity"]
+    assert len(controls) == 1 and controls[0].get(a+"exported") == "true"
+    assert controls[0].get(a+"enabled") != "false" and not controls[0].findall("intent-filter")
+
     assert any(x.get(a+"name")=="com.yagay.ysuite.plugin.CommonDiagnosticsActivity" and x.get(a+"exported")=="false" for x in app.findall("activity"))
 subprocess.run([str(tools/"apksigner"),"verify",str(apk)],check=True)
 print("Verified:",apk)

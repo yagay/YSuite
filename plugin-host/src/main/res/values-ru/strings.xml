@@ -57,4 +57,5 @@
   <string name="update_unavailable">Не удалось проверить обновления. Откройте страницу выпусков.</string>
   <string name="update_no_release">Числовая стабильная версия не найдена.</string>
   <string name="update_result">%1$s · версия %2$s</string>
+    <string name="plugin_desktop_icon">Значок на главном экране</string>
 </resources>

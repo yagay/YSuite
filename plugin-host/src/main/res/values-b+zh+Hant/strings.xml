@@ -57,4 +57,5 @@
   <string name="update_unavailable">無法檢查更新，可開啟專案發布頁面。</string>
   <string name="update_no_release">未找到數字版本的正式發布。</string>
   <string name="update_result">%1$s · 發布版本 %2$s</string>
+    <string name="plugin_desktop_icon">桌面圖示</string>
 </resources>

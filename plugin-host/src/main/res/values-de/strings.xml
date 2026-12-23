@@ -57,4 +57,5 @@
   <string name="update_unavailable">Updates konnten nicht geprüft werden. Öffnen Sie die Release-Seite.</string>
   <string name="update_no_release">Keine numerische stabile Version gefunden.</string>
   <string name="update_result">%1$s · Version %2$s</string>
+    <string name="plugin_desktop_icon">Startbildschirm-Symbol</string>
 </resources>

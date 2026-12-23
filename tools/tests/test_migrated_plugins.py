@@ -39,6 +39,12 @@ class MigratedPluginTest(unittest.TestCase):
                 self.assertEqual(app.find("activity-alias/intent-filter/category").get(A+"name"),
                                  "android.intent.category.LAUNCHER")
                 self.assertNotEqual(app.find("activity").get(A+"enabled"), "false")
+                portal = [a for a in app.findall("activity") if a.get(A+"name") ==
+                          "com.yagay.ysuite.plugin.LauncherVisibilityActivity"]
+                self.assertEqual(len(portal), 1, "YSuite needs an explicit component, never a broadcast receiver")
+                self.assertEqual(portal[0].get(A+"exported"), "true")
+                self.assertIsNone(portal[0].find("intent-filter"), "The control must not be implicitly discoverable")
+
 
                 self.assertNotIn("StandaloneLauncher", ET.tostring(app, encoding="unicode"))
                 self.assertNotIn("PLUGIN_ENTRY", ET.tostring(app, encoding="unicode"), "Common generates the one protocol entry")
