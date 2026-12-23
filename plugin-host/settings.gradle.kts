@@ -15,3 +15,5 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "YSuitePluginHost"
+
+if (providers.gradleProperty("capabilityPilot").orNull == "true") include(":pilot-fixture")

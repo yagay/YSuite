@@ -115,3 +115,20 @@ jobs:
           name: YSuite-plugin-host-arm64-debug
           path: artifacts/YSuite-plugin-host-arm64-debug.apk
           if-no-files-found: error
+      - name: Assemble isolated capability pilot and extension APKs
+        if: github.ref == 'refs/heads/hardening/extension-capability-pilot' && inputs.candidate == ''
+        run: |
+          gradle -p ysuite/plugin-host -PcapabilityPilot=true -PycommonRepository="$PWD/ycommon/common-build/build/sdk-repository" :assembleDebug :pilot-fixture:assembleDebug --stacktrace
+          mkdir -p pilot-artifacts
+          cp "$(find ysuite/plugin-host/build/outputs/apk/debug -name '*.apk' -type f | head -n1)" pilot-artifacts/YSuite-capability-pilot.apk
+          cp "$(find ysuite/plugin-host/pilot-fixture/build/outputs/apk/alpha/debug -name '*.apk' -type f | head -n1)" pilot-artifacts/Extension-Alpha.apk
+          cp "$(find ysuite/plugin-host/pilot-fixture/build/outputs/apk/beta/debug -name '*.apk' -type f | head -n1)" pilot-artifacts/Extension-Beta.apk
+          gradle -p ysuite/plugin-host -PcapabilityPilot=true -PpilotFixtureVersion=2 -PpilotDropRoot=true :pilot-fixture:assembleAlphaDebug --stacktrace
+          cp "$(find ysuite/plugin-host/pilot-fixture/build/outputs/apk/alpha/debug -name '*.apk' -type f | head -n1)" pilot-artifacts/Extension-Alpha-Update.apk
+          python3 ysuite/tools/verify_capability_pilot_apks.py pilot-artifacts "$ANDROID_HOME/build-tools/36.0.0"
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/hardening/extension-capability-pilot' && inputs.candidate == ''
+        with:
+          name: YSuite-capability-pilot-debug
+          path: pilot-artifacts/*.apk
+          if-no-files-found: error

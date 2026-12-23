@@ -1,0 +1,4 @@
+<resources>
+    <string name="capability_pilot">Capability pilot</string>
+    <string name="capability_pilot_note">Test extension activation on supplied fixtures only</string>
+</resources>

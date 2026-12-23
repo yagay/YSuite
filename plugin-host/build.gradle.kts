@@ -1,4 +1,5 @@
 plugins { id("com.android.application") version "9.2.1" }
+val capabilityPilot = providers.gradleProperty("capabilityPilot").orNull == "true"
 val commonLock = groovy.json.JsonSlurper().parseText(
     providers.fileContents(layout.projectDirectory.file("ycommon.lock.json")).asText.get()
 ) as Map<*, *>
@@ -35,9 +36,17 @@ require(!privateWebLogin || (privatePort != null && (privatePort == 0 || private
 
 android {
     buildFeatures { buildConfig = true }
+    if (capabilityPilot) {
+        sourceSets.named("debug") {
+            manifest.srcFile("src/capabilityPilot/AndroidManifest.xml")
+            java.srcDir("src/capabilityPilot/java")
+            resources.srcDir("src/capabilityPilot/resources")
+        }
+    }
     namespace = "com.yagay.ysuite.plugins"
     compileSdk = 37
     defaultConfig {
+        buildConfigField("boolean","CAPABILITY_PILOT","false")
         buildConfigField("String","GITHUB_APP_CLIENT_ID","\"$defaultGitHubAppClientId\"")
         manifestPlaceholders["ysuitePrivateWebLogin"] = privateWebLogin.toString()
         buildConfigField("boolean","PRIVATE_GITHUB_WEB_LOGIN",privateWebLogin.toString())
@@ -53,7 +62,10 @@ android {
     }
     buildTypes {
         // Debug can coexist with the embedded Suite while the user migrates its data.
-        getByName("debug") { applicationIdSuffix = ".plugins" }
+        getByName("debug") {
+            applicationIdSuffix = if (capabilityPilot) ".capabilitypilot" else ".plugins"
+            if (capabilityPilot) buildConfigField("boolean","CAPABILITY_PILOT","true")
+        }
         getByName("release") { isMinifyEnabled = false }
     }
     compileOptions {
@@ -62,6 +74,7 @@ android {
     }
 }
 dependencies {
+    if (capabilityPilot) add("debugCompileOnly","io.github.libxposed:api:102.0.0")
     implementation(platform("com.yagay.ycommon:common-bom:$commonVersion"))
     implementation("com.yagay.ycommon:common-core")
     implementation("com.yagay.ycommon:common-ui")

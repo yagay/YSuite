@@ -1,0 +1,4 @@
+<resources>
+    <string name="capability_pilot">插件能力试验</string>
+    <string name="capability_pilot_note">只验证随包提供的测试扩展</string>
+</resources>

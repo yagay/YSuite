@@ -1,0 +1,4 @@
+<resources>
+    <string name="capability_pilot">外掛能力試驗</string>
+    <string name="capability_pilot_note">只驗證隨套件提供的測試外掛</string>
+</resources>

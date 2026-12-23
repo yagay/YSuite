@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Verify exact capability pilot install identities, scopes and signature interoperability."""
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+import zipfile
+
+base, tools = map(Path, sys.argv[1:])
+a = "{http://schemas.android.com/apk/res/android}"
+sdk=Path(os.environ["ANDROID_HOME"])
+analyzer=next(p for p in sorted((sdk/"cmdline-tools").glob("*/bin/apkanalyzer"),reverse=True) if p.is_file())
+XPOSED="META-INF/xposed/"
+HOST="com.yagay.YSuite.capabilitypilot"
+PKG="com.yagay.ysuite.capabilityfixture."
+apk_names={
+    "YSuite-capability-pilot.apk": (HOST,None),
+    "Extension-Alpha.apk": (PKG+"alpha","1;hook:pilot.observe@1;root:pilot.identity@1"),
+    "Extension-Beta.apk": (PKG+"beta","1;hook:pilot.observe@1;root:pilot.identity@1"),
+    "Extension-Alpha-Update.apk": (PKG+"alpha","1;hook:pilot.observe@1"),
+}
+signers=set()
+for name,(package,declaration) in apk_names.items():
+    apk=base/name
+    manifest=ET.fromstring(subprocess.check_output([str(analyzer),"manifest","print",str(apk)]))
+    assert manifest.get("package")==package,(apk,manifest.get("package"))
+    signer=subprocess.check_output([str(tools/"apksigner"),"verify","--print-certs",str(apk)],text=True)
+    cert=re.findall(r"certificate SHA-256 digest: (\w+)",signer)
+    assert len(cert)==1,apk
+    signers.update(cert)
+    app=manifest.find("application")
+    with zipfile.ZipFile(apk) as z:
+        entries=[n for n in z.namelist() if n.startswith(XPOSED)]
+        if declaration is None:
+            assert z.read(XPOSED+"java_init.list").decode().strip()=="com.yagay.ysuite.pilot.PilotHook"
+            assert set(z.read(XPOSED+"scope.list").decode().splitlines())=={PKG+"alpha",PKG+"beta"}
+            assert "staticScope=true" in z.read(XPOSED+"module.prop").decode()
+            provider=next(p for p in app.findall("provider") if p.get(a+"authorities")==HOST+".extension.pilot")
+            assert provider.get(a+"permission")==HOST+".OBSERVE" and provider.get(a+"grantUriPermissions")=="false"
+            assert any(p.get(a+"name")==HOST+".OBSERVE" and p.get(a+"protectionLevel")=="signature" for p in manifest.findall("permission"))
+            assert any(act.get(a+"name")=="com.yagay.ysuite.pilot.PilotActivity" and act.get(a+"exported")=="false" for act in app.findall("activity"))
+        else:
+            assert not entries
+            assert not any(n.get(a+"name")=="android.intent.category.LAUNCHER" for n in app.findall(".//intent-filter/category"))
+            assert any(n.get(a+"name")=="com.yagay.ycommon.CAPABILITY_EXTENSION" for n in app.findall(".//intent-filter/action"))
+            data=next(p for p in app.findall("meta-data") if p.get(a+"name")=="com.yagay.ycommon.HOST_CAPABILITIES")
+            assert data.get(a+"value")==declaration
+            assert manifest.get(a+"versionCode")==("2" if "Update" in name else "1")
+assert len(signers)==1,"All fixtures and the host must be signed by the same build key"
+print("One pilot host identity, one bounded LSPosed entry, two optional fixtures and one compatible update verified")

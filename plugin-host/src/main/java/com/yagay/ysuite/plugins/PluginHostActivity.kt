@@ -323,6 +323,11 @@ class PluginHostActivity : Activity() {
                 content.addView(theme.sectionTitle(getString(R.string.global_settings)))
                 val card = ui.card(content)
                 card.addView(ui.actionRow(getString(R.string.plugin_desktop_icon),getString(R.string.plugin_icon_hint),"apps",click={showLauncherIconList()}))
+                if (BuildConfig.CAPABILITY_PILOT) {
+                    card.addView(ui.actionRow(getString(R.string.capability_pilot),getString(R.string.capability_pilot_note),"tune",click={
+                        startActivity(Intent().setClassName(packageName,"com.yagay.ysuite.pilot.PilotActivity"))
+                    }))
+                }
                 card.addView(ui.actionRow(getString(R.string.appearance),getString(R.string.appearance_note),"tune",click={
                     AlertDialog.Builder(this).setTitle(getString(R.string.appearance)).setSingleChoiceItems(
                         arrayOf(getString(R.string.system),getString(R.string.light),getString(R.string.dark),getString(R.string.black)),prefs.getInt("ui_theme",0).coerceIn(0,3)

@@ -35,7 +35,8 @@ entries = standalone.findall("application/activity")
 assert any(a.get(ns+"name")=="com.yagay.ycommon.PLUGIN_ENTRY" for entry in entries for a in entry.findall("intent-filter/action"))
 assert not list((host / "src/main").rglob("java_init.list"))
 gradle = (host / "build.gradle.kts").read_text()
-assert "project(" not in gradle and "libxposed" not in gradle
+assert "project(" not in gradle
+assert gradle.count("libxposed")==1 and 'if (capabilityPilot) add("debugCompileOnly","io.github.libxposed:api:102.0.0")' in gradle
 settings_gradle = (host / "settings.gradle.kts").read_text()
 assert re.search(r'exclusiveContent\s*\{.*?filter\s*\{\s*includeGroup\("com\.yagay\.ycommon"\)', settings_gradle, re.S), "Pinned YCommon must resolve only from the SDK repository"
 lock = json.loads((host / "ycommon.lock.json").read_text())
@@ -100,3 +101,19 @@ assert "setTitle(repo).setView(scroll)" not in project_details, "Do not wrap Com
 shell = hub_pages.split("    private fun projectDialog(",1)[1].split("    private fun chooseTarget(",1)[0]
 assert "theme.card(" in shell and "theme.label(" in shell and "theme.action(" in shell
 assert "body.setPadding" in shell and "ScrollView(" in shell
+
+
+# The pilot never modifies the regular host APK or exposes a Root method to plugins.
+pilot = host / "src/capabilityPilot"
+pilot_manifest=ET.parse(pilot/"AndroidManifest.xml").getroot()
+assert all(activity.get(ns+"exported")=="false" for activity in pilot_manifest.findall("application/activity"))
+assert set((pilot/"resources/META-INF/xposed/scope.list").read_text().splitlines())=={
+    "com.yagay.ysuite.capabilityfixture.alpha","com.yagay.ysuite.capabilityfixture.beta"
+}
+broker_dir=pilot/"java/com/yagay/ysuite/pilot"
+provider=(broker_dir/"PilotProvider.java").read_text()
+root_action=(broker_dir/"PilotActivity.java").read_text()
+assert '"active".equals(method)' in provider and '"observed".equals(method)' in provider
+assert "Binder.getCallingUid()" in provider and "ProcessBuilder" not in provider
+assert root_action.count('new ProcessBuilder("su","-c","id -u")')==1
+assert "catalog.rootAllowed(" in root_action and "confirmProbe(" in root_action
