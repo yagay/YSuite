@@ -23,6 +23,8 @@ apk_names={
 }
 if "--yparam" in sys.argv[3:]:
     apk_names["YParam-hosted-trial.apk"]=("com.yagay.yparam.hostedtest","1;hook:yparam.textscale@1")
+if "--ydiag" in sys.argv[3:]:
+    apk_names["YDiag-hosted-trial.apk"]=("com.yagay.ydiag.hostedtest","1;root:ydiag.process-summary@1")
 signers=set()
 for name,(package,declaration) in apk_names.items():
     apk=base/name
@@ -49,7 +51,15 @@ for name,(package,declaration) in apk_names.items():
                     and int(protection,16 if protection.startswith("0x") else 10)==2), protection
             assert any(act.get(a+"name")=="com.yagay.ysuite.pilot.PilotActivity" and act.get(a+"exported")=="false" for act in app.findall("activity"))
         else:
-            assert not entries
+            assert not entries and "assets/xposed_init" not in z.namelist()
+            if name == "YDiag-hosted-trial.apk":
+                assert not app.findall("service") and not app.findall("provider")
+                assert not any(p.get(a+"name") in {
+                    "android.permission.QUERY_ALL_PACKAGES", "android.permission.FOREGROUND_SERVICE",
+                    "android.permission.FOREGROUND_SERVICE_DATA_SYNC"
+                } for p in manifest.findall("uses-permission"))
+                alias=next(x for x in app.findall("activity-alias") if x.get(a+"name").endswith(".HostedCapabilityEntry"))
+                assert alias.get(a+"permission")==HOST+".OBSERVE"
             assert not any(n.get(a+"name")=="android.intent.category.LAUNCHER" for n in app.findall(".//intent-filter/category"))
             assert any(n.get(a+"name")=="com.yagay.ycommon.CAPABILITY_EXTENSION" for n in app.findall(".//intent-filter/action"))
             data=next(p for p in app.findall("meta-data") if p.get(a+"name")=="com.yagay.ycommon.HOST_CAPABILITIES")

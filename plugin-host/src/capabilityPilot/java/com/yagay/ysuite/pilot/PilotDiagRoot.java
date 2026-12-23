@@ -1,0 +1,40 @@
+package com.yagay.ysuite.pilot;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+
+/** Called only by the private, confirmed host UI. No extension controls the shell operation. */
+final class PilotDiagRoot {
+    static YDiagSnapshot.Counts read(String target, int targetUid) throws IOException, InterruptedException {
+        if (targetUid < 10000) throw new IllegalArgumentException("Application UID required");
+        // Numeric UID is resolved by the host PackageManager; package labels never enter this command.
+        var child = new ProcessBuilder("su", "-c",
+                "[ \"$(/system/bin/id -u)\" = 0 ] && exec /system/bin/ps -u " + targetUid + " -o PID,UID,NAME")
+                .redirectErrorStream(true).start();
+        try (InputStream output = child.getInputStream()) {
+            var task = new FutureTask<>(() -> YDiagSnapshot.read(output, target, targetUid));
+            var reader = new Thread(task, "ysuite-diag-ps-read");
+            reader.setDaemon(true);
+            reader.start();
+            long end = android.os.SystemClock.elapsedRealtime() + 12000;
+            try {
+                var counts = task.get(12, TimeUnit.SECONDS);
+                long remaining = end - android.os.SystemClock.elapsedRealtime();
+                if (remaining <= 0 || !child.waitFor(remaining, TimeUnit.MILLISECONDS) || child.exitValue() != 0)
+                    throw new IOException("Root process summary unavailable");
+                return counts;
+            } catch (TimeoutException | ExecutionException ex) {
+                throw new IOException("Root process summary unavailable", ex);
+            } finally {
+                task.cancel(true);
+                if (child.isAlive()) child.destroyForcibly();
+            }
+        }
+    }
+
+    private PilotDiagRoot() {}
+}

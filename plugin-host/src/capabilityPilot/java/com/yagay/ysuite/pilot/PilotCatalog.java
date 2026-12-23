@@ -25,7 +25,8 @@ final class PilotCatalog {
     static final Token OBSERVE = YCapabilityProtocol.parseToken("hook:pilot.observe@1");
     static final Token ROOT_PROBE = YCapabilityProtocol.parseToken("root:pilot.identity@1");
     static final Token YPARAM_TEXT=YCapabilityProtocol.parseToken(YParamTextScale.CAPABILITY);
-    private static final Set<Token> SUPPORTED = Set.of(OBSERVE,ROOT_PROBE,YPARAM_TEXT);
+    static final Token YDIAG_SUMMARY=YCapabilityProtocol.parseToken(YDiagSnapshot.CAPABILITY);
+    private static final Set<Token> SUPPORTED = Set.of(OBSERVE, ROOT_PROBE, YPARAM_TEXT, YDIAG_SUMMARY);
     private static final Map<Token,YCapabilityRoutePlan.Adapter> YPARAM_ADAPTERS=Map.of(
             YPARAM_TEXT,new YCapabilityRoutePlan.Adapter(YParamTextScale.RESOURCE,YCapabilityRoutePlan.Access.MUTATE));
     private static final String FIXTURE_SAMPLE = "fixture.sample";
@@ -100,6 +101,7 @@ final class PilotCatalog {
     private Set<Token> eligible(Plugin p) {
         var out=new HashSet<>(p.declares());
         out.retainAll(SUPPORTED);
+        if (!YDiagSnapshot.PKG.equals(p.pkg())) out.remove(YDIAG_SUMMARY);
         return out;
     }
     private Decision reconcile(Plugin p) {
@@ -110,7 +112,7 @@ final class PilotCatalog {
     }
     Selection selection(Plugin plugin) {
         synchronized(GRANT_LOCK) {
-            return YCapabilityProtocol.partition(plugin.declares,SUPPORTED,reconcile(plugin).approved());
+            return YCapabilityProtocol.partition(plugin.declares,eligible(plugin),reconcile(plugin).approved());
         }
     }
     void grant(Revision expected,Token token,boolean enabled) {
@@ -125,6 +127,11 @@ final class PilotCatalog {
     }
     boolean rootAllowed(Revision expected) {
         return installed().stream().anyMatch(p->p.revision().equals(expected) && selection(p).enabled().contains(ROOT_PROBE));
+    }
+    boolean diagAllowed(Revision expected) {
+        return YDiagSnapshot.PKG.equals(expected.identity().packageName()) &&
+                installed().stream().anyMatch(p -> p.revision().equals(expected)
+                        && selection(p).enabled().contains(YDIAG_SUMMARY));
     }
     private YCapabilityRoutePlan.Route fontRoute(List<Plugin> plugins) {
         var leases=new ArrayList<YCapabilityRoutePlan.Lease>();

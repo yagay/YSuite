@@ -62,6 +62,10 @@ jobs:
             javac -cp /tmp/ysuite-hub-tests -d /tmp/ysuite-hub-tests ysuite/plugin-host/src/capabilityPilot/java/com/yagay/ysuite/pilot/ScopedDisplayLease.java ysuite/plugin-host/src/test/java/com/yagay/ysuite/pilot/ScopedDisplayLeaseTest.java
             java -cp /tmp/ysuite-hub-tests com.yagay.ysuite.pilot.ScopedDisplayLeaseTest
           fi
+          if [ -f ysuite/plugin-host/src/test/java/com/yagay/ysuite/pilot/YDiagSnapshotTest.java ]; then
+            javac -d /tmp/ysuite-hub-tests ysuite/plugin-host/src/capabilityPilot/java/com/yagay/ysuite/pilot/YDiagSnapshot.java ysuite/plugin-host/src/test/java/com/yagay/ysuite/pilot/YDiagSnapshotTest.java
+            java -cp /tmp/ysuite-hub-tests com.yagay.ysuite.pilot.YDiagSnapshotTest
+          fi
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.4.1'
@@ -137,7 +141,9 @@ jobs:
             bash ysuite/tools/retry_ci_dependency.sh python3 ysuite/tools/plugin_manager.py prepare yparam --sdk-source "$PWD/ycommon"
             bash ysuite/tools/retry_ci_dependency.sh gradle -p ysuite/plugins/yparam -PysuiteHostedYParamTrial=true -PycommonRepository="$PWD/ycommon/common-build/build/sdk-repository" :app:assembleDebug --stacktrace
             cp "$(find ysuite/plugins/yparam/app/build/outputs/apk/debug -name '*.apk' -type f | head -n1)" pilot-artifacts/YParam-hosted-trial.apk
-            verify_args+=(--yparam)
+            bash ysuite/tools/retry_ci_dependency.sh gradle -p ysuite/plugins/ydiag -PysuiteHostedYDiagTrial=true -PycommonRepository="$PWD/ycommon/common-build/build/sdk-repository" :app:assembleDebug --stacktrace
+            cp "$(find ysuite/plugins/ydiag/app/build/outputs/apk/debug -name '*.apk' -type f | head -n1)" pilot-artifacts/YDiag-hosted-trial.apk
+            verify_args+=(--yparam --ydiag)
           fi
           python3 ysuite/tools/verify_capability_pilot_apks.py pilot-artifacts "$ANDROID_HOME/build-tools/36.0.0" "${verify_args[@]}"
       - uses: actions/upload-artifact@v4

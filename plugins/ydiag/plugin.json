@@ -8,8 +8,8 @@
   "versionCode": 1,
   "common": {
     "repository": "yagay/YCommon",
-    "commit": "c7928fb09dced6ad7d4a93406d0daf4f2b4372c5",
-    "version": "0.13.4"
+    "commit": "211ea781de40d4f513e912ddf5a8bf1f10791742",
+    "version": "0.13.7"
   },
   "migration": {
     "source": "apps/YDiag/feature",

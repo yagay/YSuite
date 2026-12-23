@@ -102,6 +102,8 @@ public final class PilotActivity extends Activity {
             });
             if(!probing&&selected.enabled().contains(PilotCatalog.ROOT_PROBE))
                 button(t("运行只读 Root 探测","Run read-only Root probe"),()->confirmProbe(plugin));
+            if(!probing&&selected.enabled().contains(PilotCatalog.YDIAG_SUMMARY))
+                button(t("YDiag：读取应用运行状态","YDiag: read app process status"),()->pickDiagTarget(plugin));
         }
     }
 
@@ -125,6 +127,61 @@ public final class PilotActivity extends Activity {
                             .show();
                     confirm.getButton(AlertDialog.BUTTON_POSITIVE).setFilterTouchesWhenObscured(true);
                 }).show();
+    }
+
+    private int currentDiagUid(PilotCatalog.Plugin plugin,String pkg) {
+        if(!catalog.diagAllowed(plugin.revision()) ||
+                !PilotScopeService.get().eligible(this,YDiagSnapshot.LEGACY).contains(pkg)) return -1;
+        try {
+            var application = getPackageManager().getApplicationInfo(pkg,0);
+            int excluded = android.content.pm.ApplicationInfo.FLAG_SYSTEM | android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP;
+            return application.enabled && (application.flags & excluded) == 0 ? application.uid : -1;
+        } catch (android.content.pm.PackageManager.NameNotFoundException | SecurityException stale) { return -1; }
+    }
+
+    private void pickDiagTarget(PilotCatalog.Plugin plugin) {
+        var targets=PilotScopeService.get().eligible(this,YDiagSnapshot.LEGACY);
+        if(targets.isEmpty()) {
+            info(t("没有已授权的普通应用，或旧版 YDiag 仍在安装。没有更改任何授权。",
+                    "No scoped user apps, or legacy YDiag is installed. No grants were changed."));
+            return;
+        }
+        new AlertDialog.Builder(this).setTitle(t("选择要检查的应用","Select the app to check"))
+                .setItems(targets.toArray(new String[0]),(chooser,index)->{
+                    String pkg=targets.get(index);
+                    int uid=currentDiagUid(plugin,pkg);
+                    if(uid<10000){render();return;}
+                    var d=new AlertDialog.Builder(this).setTitle(pkg)
+                            .setMessage(t("由 YSuite 用 Root 一次性读取此应用的运行状态。仅显示主进程是否运行以及匹配的进程数。",
+                                    "YSuite uses Root once to read this app’s running status. Only main-process state and the matching count are shown."))
+                            .setNegativeButton(android.R.string.cancel,null)
+                            .setPositiveButton(android.R.string.ok,(dialog,which)->startDiagSnapshot(plugin,pkg,uid)).show();
+                    d.getButton(AlertDialog.BUTTON_POSITIVE).setFilterTouchesWhenObscured(true);
+                }).show();
+    }
+
+    private void startDiagSnapshot(PilotCatalog.Plugin plugin,String pkg,int uid) {
+        if(probing)return;
+        probing=true;
+        lastRoot=t("正在读取应用运行状态…","Reading app process status…");
+        render();
+        new Thread(()->{
+            String result;
+            String stale=t("应用或插件授权已变更。","The app or plugin grant changed.");
+            try {
+                if(currentDiagUid(plugin,pkg)!=uid) result=stale;
+                else {
+                    var counts=PilotDiagRoot.read(pkg,uid);
+                    result=currentDiagUid(plugin,pkg)!=uid?stale:pkg+"\n"+
+                            (counts.mainRunning()?t("主进程在运行","Main process running"):
+                                    t("未发现运行中的主进程","Main process not found"))+
+                            t("；匹配进程数：","; matching processes: ")+counts.processes();
+                }
+            } catch(IOException | RuntimeException ex){result=t("未能读取应用运行状态。","App process status unavailable.");}
+            catch(InterruptedException ex){Thread.currentThread().interrupt();result=t("读取已取消。","Read cancelled.");}
+            final String outcome=result;
+            runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()){probing=false;lastRoot=outcome;render();}});
+        },"ysuite-diag-process-summary").start();
     }
 
     private void confirmProbe(PilotCatalog.Plugin plugin) {

@@ -48,8 +48,12 @@ final class PilotScopeService implements XposedServiceHelper.OnServiceListener {
     }
 
     List<String> eligible(Context host) {
+        return eligible(host, "com.yagay.yparam");
+    }
+
+    List<String> eligible(Context host, String legacyPackage) {
         var service=current;
-        if(service==null||legacyInstalled(host))return java.util.Collections.emptyList();
+        if(service==null||legacyInstalled(host, legacyPackage))return java.util.Collections.emptyList();
         try {
             var scope=service.getScope();
             if(scope==null)return java.util.Collections.emptyList();
@@ -66,8 +70,8 @@ final class PilotScopeService implements XposedServiceHelper.OnServiceListener {
         }catch(RuntimeException unavailable){return java.util.Collections.emptyList();}
     }
 
-    private boolean legacyInstalled(Context c){
-        try{ c.getPackageManager().getApplicationInfo("com.yagay.yparam",0);return true; }
+    private boolean legacyInstalled(Context c,String legacyPackage){
+        try{ c.getPackageManager().getApplicationInfo(legacyPackage,0);return true; }
         catch(PackageManager.NameNotFoundException notInstalled){return false;}
         catch(RuntimeException unknown){return true;}
     }

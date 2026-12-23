@@ -15,7 +15,8 @@
       },
       "root": {
         "status": "not_routed",
-        "parity": "bounded diagnostic reads and redaction"
+        "parity": "bounded diagnostic reads and redaction",
+        "trial": "Host-confirmed, one-shot process count and main status for one authorized non-system app; no continuous monitor or evidence export."
       },
       "keepStandaloneRegistration": true
     },
