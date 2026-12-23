@@ -3,7 +3,7 @@ id = "yparam"
 profile = "standard"
 
 [sdk]
-version = "0.13.3"
+version = "0.13.4"
 
 [plugin]
 entry = "com.yagay.yparam.ui.MainActivity"

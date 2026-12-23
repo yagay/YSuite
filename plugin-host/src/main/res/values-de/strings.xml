@@ -58,7 +58,7 @@
   <string name="update_no_release">Keine numerische stabile Version gefunden.</string>
   <string name="update_result">%1$s · Version %2$s</string>
     <string name="plugin_desktop_icon">Startbildschirm-Symbole verwalten</string>
-    <string name="plugin_icon_hint">Anhaken zum Anzeigen, Häkchen entfernen zum Ausblenden.</string>
+    <string name="plugin_icon_hint">Anhaken zum Ausblenden, Häkchen entfernen zum Anzeigen.</string>
     <string name="plugin_icon_empty">Kein installiertes Plug-in unterstützt diese Funktion. Installiere oder aktualisiere ein kompatibles Plug-in.</string>
     <string name="plugin_icon_unavailable">Diese Version unterstützt die Symbolverwaltung nicht.</string>
 </resources>

@@ -384,14 +384,14 @@ class PluginHostActivity : Activity() {
             list.addView(CheckBox(this).apply {
                 text = candidate.label()
                 setTextColor(theme.text)
-                isChecked = shown
+                isChecked = !shown
                 isEnabled = !iconRequestPending
                 minimumHeight = theme.dp(48)
                 filterTouchesWhenObscured = true
                 setOnClickListener {
-                    val requested = isChecked
-                    isChecked = shown // Keep observed state until the plugin confirms and we read it again.
-                    requestLauncherIcon(pkg,shown,requested)
+                    val requestedShown = !isChecked
+                    isChecked = !shown // Keep observed state until the plugin confirms and we read it again.
+                    requestLauncherIcon(pkg,shown,requestedShown)
                 }
             }, LinearLayout.LayoutParams(-1,-2))
         }

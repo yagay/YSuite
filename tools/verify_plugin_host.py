@@ -50,6 +50,8 @@ card = source.split("    private fun row(", 1)[1].split("    private fun open(",
 assert re.search(r"val card = ui\.card\(content\)\s+card\.addView\(ui\.actionRow\(getString\(R\.string\.plugin_desktop_icon\)", settings), "Settings must expose desktop icon management even when no plugin supports it"
 assert "showLauncherIconList()" in settings and "launcherIcons" not in card, "Replace per-card toggles with a single manager entry"
 assert "CheckBox(this)" in source and "R.string.plugin_icon_unavailable" in source and "R.string.plugin_icon_empty" in source
+assert re.search(r"isChecked = !shown\b",source), "Checked means hidden, not shown"
+assert "val requestedShown = !isChecked" in source and "requestLauncherIcon(pkg,shown,requestedShown)" in source
 assert "YPluginLauncherIcons.manageable" in source and "YPluginLauncherIcons.request" in source
 assert "common-services" in gradle and "common-hook" not in gradle and "common-dexkit" not in gradle
 print("Plugin-only host contracts passed: declaration discovery, no project catalog, no Hook runtime")

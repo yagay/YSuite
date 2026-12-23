@@ -61,7 +61,7 @@ if migration or launcher_icons:
                    if any(n.get(a+"name") in {"android.intent.category.LAUNCHER", "android.intent.category.LEANBACK_LAUNCHER"}
                           for n in x.findall("intent-filter/category"))]
         assert len(desktop) == 1 and desktop[0].get(a+"name") == spec["applicationId"] + ".PluginLauncher"
-        assert desktop[0].get(a+"enabled") == "false" and desktop[0].get(a+"targetActivity") == entry
+        assert desktop[0].get(a+"enabled") == "true" and desktop[0].get(a+"targetActivity") == entry
         controls = [x for x in app.findall("activity") if x.get(a+"name") ==
                     "com.yagay.common.sdk.plugin.YPluginLauncherActivity"]
         assert len(controls) == 1 and controls[0].get(a+"exported") == "true"

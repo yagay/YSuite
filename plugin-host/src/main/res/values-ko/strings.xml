@@ -58,7 +58,7 @@
   <string name="update_no_release">숫자 버전의 안정 릴리스를 찾지 못했습니다.</string>
   <string name="update_result">%1$s · 릴리스 %2$s</string>
     <string name="plugin_desktop_icon">홈 화면 아이콘 관리</string>
-    <string name="plugin_icon_hint">선택하면 아이콘이 표시되고 선택 해제하면 숨겨집니다.</string>
+    <string name="plugin_icon_hint">선택하면 아이콘이 숨겨지고 선택 해제하면 표시됩니다.</string>
     <string name="plugin_icon_empty">지원되는 플러그인이 없습니다. 호환되는 플러그인을 설치하거나 업데이트하세요.</string>
     <string name="plugin_icon_unavailable">이 버전은 아이콘 관리를 지원하지 않습니다.</string>
 </resources>
