@@ -185,6 +185,7 @@ object YViewLayout {
             minimumHeight = YView.toolbarHeight(context)
             elevation = 0f
         }
+        YUiCommonBridge.addToolbar(toolbar)
         root.addView(
             toolbar,
             LinearLayout.LayoutParams(
@@ -272,6 +273,9 @@ object YViewLayout {
             setPadding(screenH(context), screenV(context), screenH(context), sectionGap(context))
             YView.applyRoot(this)
             header(this, title, subtitle)
+            if (YUiCommonBridge.isEntry(context)) {
+                addView(secondaryButton(context,"YCommon").apply { setOnClickListener { YUiCommonBridge.display(context) } })
+            }
         }
 
     @JvmStatic
@@ -290,6 +294,7 @@ object YViewLayout {
             setContentInsetsRelative(screenH(context), screenH(context))
             minimumHeight = YView.toolbarHeight(context)
         }
+        YUiCommonBridge.addToolbar(toolbar)
         shell.addView(
             toolbar,
             LinearLayout.LayoutParams(

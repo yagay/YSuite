@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.os.Environment
 import android.provider.MediaStore
+import com.yagay.suite.api.FeatureRuntimeLog
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -13,7 +14,6 @@ import java.util.zip.ZipOutputStream
 
 object SuiteLog {
     private val lock = Any()
-
     fun i(context: Context, module: String, message: String) = write(context, module, "I", message, null)
     fun e(context: Context, module: String, message: String, error: Throwable? = null) = write(context, module, "E", message, error)
 
@@ -22,6 +22,10 @@ object SuiteLog {
         val settingScope = safeModule.takeIf { it.matches(Regex("[a-z][a-z0-9_-]{0,63}")) }
         val options = SuiteCommonSettings(context).logging(settingScope)
         if (!options.accepts(level)) return
+        val priority = when (level) {
+            "V" -> 2; "D" -> 3; "W" -> 5; "E" -> 6; else -> 4
+        }
+        if (FeatureRuntimeLog.record(safeModule,priority,error)) return
         val dir = File(context.filesDir, "suite-logs/$safeModule").apply { mkdirs() }
         val current = File(dir, "current.log")
         synchronized(lock) {

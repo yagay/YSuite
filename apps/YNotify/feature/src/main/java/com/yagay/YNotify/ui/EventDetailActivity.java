@@ -4,7 +4,7 @@ import android.os.Bundle;
 import android.service.notification.NotificationListenerService;
 
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
+import com.yagay.yui.YCommonAppCompatActivity;
 import android.graphics.Typeface;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -29,7 +29,7 @@ import com.yagay.yui.YViewPage;
 import java.util.Collections;
 import java.util.List;
 
-public class EventDetailActivity extends AppCompatActivity {
+public class EventDetailActivity extends YCommonAppCompatActivity {
     private TextView app;
     private TextView meta;
     private TextView title;

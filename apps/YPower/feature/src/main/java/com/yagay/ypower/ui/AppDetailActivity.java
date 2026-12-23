@@ -8,7 +8,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
+import com.yagay.yui.YCommonAppCompatActivity;
 
 import com.google.android.material.checkbox.MaterialCheckBox;
 
@@ -23,7 +23,7 @@ import com.yagay.yui.YViewLayout;
 import com.yagay.yui.YViewScreen;
 import com.yagay.yui.YViewStatusTone;
 
-public class AppDetailActivity extends AppCompatActivity {
+public class AppDetailActivity extends YCommonAppCompatActivity {
     private String packageName;
     private AppProfile profile;
 

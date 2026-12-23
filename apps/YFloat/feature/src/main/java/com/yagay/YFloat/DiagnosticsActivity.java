@@ -12,7 +12,7 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
+import com.yagay.yui.YCommonAppCompatActivity;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.materialswitch.MaterialSwitch;
@@ -24,7 +24,7 @@ import java.util.Date;
 import java.util.Locale;
 
 /** YFloat-only diagnostics. */
-public final class DiagnosticsActivity extends AppCompatActivity {
+public final class DiagnosticsActivity extends YCommonAppCompatActivity {
     private FloatSettings fs;
 
     @Override protected void onCreate(Bundle state) {
@@ -75,6 +75,7 @@ public final class DiagnosticsActivity extends AppCompatActivity {
     }
 
     private void exportDiagnostic() {
+        if (com.yagay.yui.YUiCommonBridge.exportDiagnostics(this)) return;
         String appText = DiagnosticLog.read(this);
         StringBuilder combined = new StringBuilder();
         if (!appText.isBlank()) combined.append(appText.trim()).append("\n");

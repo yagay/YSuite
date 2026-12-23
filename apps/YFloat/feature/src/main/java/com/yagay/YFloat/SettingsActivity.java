@@ -7,10 +7,10 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.widget.LinearLayout;
 
-import androidx.appcompat.app.AppCompatActivity;
+import com.yagay.yui.YCommonAppCompatActivity;
 
 /** Navigation/lifecycle host for focused YFloat settings pages. */
-public class SettingsActivity extends AppCompatActivity {
+public class SettingsActivity extends YCommonAppCompatActivity {
     private static final String EXTRA_SECTION = "settings_section";
 
     public static final int SECTION_HOME = 0;

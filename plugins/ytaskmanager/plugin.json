@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "ytaskmanager",
+  "name": "YTaskManager",
+  "applicationId": "com.yagay.YTaskManager",
+  "profile": "standard",
+  "version": "0.1.0",
+  "versionCode": 1,
+  "common": {
+    "repository": "yagay/YCommon",
+    "commit": "5f475989edc567a629c48e6bc72e134347fa4670",
+    "version": "0.13.2"
+  },
+  "migration": {
+    "source": "apps/YTaskManager/feature",
+    "module": ":ytask-feature",
+    "entry": "com.yagay.YTaskManager.MainActivity",
+    "runtime": "com.yagay.YTaskManager.YTaskManagerSuiteRuntime",
+    "description": "Process, performance, and system task management",
+    "capabilities": [
+      "ROOT",
+      "LSPOSED"
+    ],
+    "hooks": [
+      "com.yagay.YTaskManager.xposed.TaskManagerModule"
+    ],
+    "scopes": []
+  }
+}

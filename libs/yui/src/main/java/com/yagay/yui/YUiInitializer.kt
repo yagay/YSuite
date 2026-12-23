@@ -4,7 +4,6 @@ import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
-import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -12,7 +11,6 @@ import android.view.ViewGroup
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.startup.Initializer
 import java.util.WeakHashMap
@@ -89,12 +87,13 @@ object YUiRuntime {
                     synchronized(foregroundActivities) { foregroundActivities.remove(activity) }
                     synchronized(lastViewAppearance) { lastViewAppearance.remove(activity) }
                     synchronized(pendingActivities) { pendingActivities.remove(activity) }
+                    if (!excluded(activity)) activity.findViewById<View>(android.R.id.content)?.let(YUiCommonBridge::unbind)
                 }
             },
         )
     }
 
-    private fun excluded(activity: Activity): Boolean = activity is YUiWindowOptOut
+    private fun excluded(activity: Activity): Boolean = activity is YUiWindowOptOut || YUiCommonBridge.ownsWindow(activity)
 
     private fun schedule(activity: Activity) {
         if (excluded(activity)) return
@@ -115,22 +114,7 @@ object YUiRuntime {
     private fun apply(activity: Activity) {
         if (activity.isFinishing || activity.isDestroyed || excluded(activity)) return
 
-        val window = activity.window
-        val decor = window.decorView
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.statusBarColor = Color.TRANSPARENT
-        window.navigationBarColor = Color.TRANSPARENT
-        if (Build.VERSION.SDK_INT >= 28) window.navigationBarDividerColor = Color.TRANSPARENT
-        if (Build.VERSION.SDK_INT >= 29) {
-            window.isStatusBarContrastEnforced = false
-            window.isNavigationBarContrastEnforced = false
-        }
-
-        val dark = YView.isDark(activity)
-        WindowCompat.getInsetsController(window, decor).apply {
-            isAppearanceLightStatusBars = !dark
-            isAppearanceLightNavigationBars = !dark
-        }
+        YView.applyComposeWindow(activity)
 
         val content = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
         val compose = containsComposeView(content)
@@ -157,6 +141,8 @@ object YUiRuntime {
             ViewCompat.setOnApplyWindowInsetsListener(content, null)
             return
         }
+
+        if (YUiCommonBridge.bind(content)) return
 
         val base = synchronized(originalPadding) {
             originalPadding.getOrPut(content) {

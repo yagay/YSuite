@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "id": "yentrycleaner",
+  "name": "YEntryCleaner",
+  "applicationId": "com.yagay.YEntryCleaner",
+  "profile": "standard",
+  "version": "0.1.0",
+  "versionCode": 1,
+  "common": {
+    "repository": "yagay/YCommon",
+    "commit": "5f475989edc567a629c48e6bc72e134347fa4670",
+    "version": "0.13.2"
+  },
+  "migration": {
+    "source": "apps/YEntryCleaner/feature",
+    "module": ":yentrycleaner-feature",
+    "entry": "com.yagay.YEntryCleaner.ui.MainActivity",
+    "runtime": "com.yagay.YEntryCleaner.YEntryCleanerRuntime",
+    "description": "Share, open-with, and component entry cleanup",
+    "capabilities": [
+      "ROOT",
+      "LSPOSED"
+    ],
+    "hooks": [
+      "com.yagay.YEntryCleaner.xposed.YEntryCleanerModule",
+      "com.yagay.YEntryCleaner.xposed.ComponentStateGuardModule",
+      "com.yagay.YEntryCleaner.xposed.ComponentDiscoveryFilterModule",
+      "com.yagay.YEntryCleaner.xposed.SuiteRuntimeProbeBridgeModule"
+    ],
+    "scopes": []
+  }
+}

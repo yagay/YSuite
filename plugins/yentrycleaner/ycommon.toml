@@ -1,0 +1,12 @@
+[project]
+id = "yentrycleaner"
+profile = "standard"
+
+[sdk]
+version = "0.13.2"
+
+[plugin]
+entry = "com.yagay.YEntryCleaner.ui.MainActivity"
+generateManifest = true
+autoHost = true
+repository = "yagay/YSuite"

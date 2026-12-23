@@ -1,0 +1,7 @@
+<resources>
+    <string name="ysp_common_language">应用语言</string>
+    <string name="ysp_common_export">导出应用诊断 ZIP</string>
+    <string name="ysp_common_saved">诊断 ZIP 已保存</string>
+    <string name="ysp_common_failed">无法保存诊断 ZIP</string>
+    <string name="ysp_common_busy">正在导出诊断</string>
+</resources>

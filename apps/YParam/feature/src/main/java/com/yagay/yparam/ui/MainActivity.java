@@ -11,7 +11,7 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AppCompatActivity;
+import com.yagay.yui.YCommonAppCompatActivity;
 import androidx.appcompat.widget.AppCompatEditText;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -34,7 +34,7 @@ import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
 
-public final class MainActivity extends AppCompatActivity implements YParamApp.ServiceObserver {
+public final class MainActivity extends YCommonAppCompatActivity implements YParamApp.ServiceObserver {
     private final List<AppEntry> all = new ArrayList<>();
     private final ExecutorService appLoader = Executors.newSingleThreadExecutor();
     private AppAdapter adapter;

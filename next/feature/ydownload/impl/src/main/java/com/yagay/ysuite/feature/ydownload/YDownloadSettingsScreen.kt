@@ -79,6 +79,12 @@ fun YDownloadSettingsScreen(
             YSuiteBackNavigationButton(onBack)
         },
     ) {
+        if (com.yagay.yui.YUiCommonBridge.enabled()) {
+            ComposeSettingsGroup(title = "YCommon") {
+                ComposeSettingsLink(title = "YCommon", onClick = { com.yagay.yui.YUiCommonBridge.display(context,0) })
+            }
+        }
+
         YDownloadBackendSettingsContent(
             backend = settings.defaultBackend,
             onBackendChanged = onDefaultBackend,

@@ -10,7 +10,7 @@ import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
+import com.yagay.yui.YCommonAppCompatActivity;
 
 import com.yagay.ypower.R;
 import com.yagay.ypower.data.ProfileStore;
@@ -23,7 +23,7 @@ import com.yagay.yui.YViewLayout;
 import com.yagay.yui.YViewScreen;
 import com.yagay.yui.YViewStatusTone;
 
-public class RecommendedAppsActivity extends AppCompatActivity {
+public class RecommendedAppsActivity extends YCommonAppCompatActivity {
     private LinearLayout list;
 
     @Override

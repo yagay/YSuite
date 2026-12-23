@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "yfloat",
+  "name": "YFloat",
+  "applicationId": "com.yagay.YFloat",
+  "profile": "standard",
+  "version": "0.1.0",
+  "versionCode": 1,
+  "common": {
+    "repository": "yagay/YCommon",
+    "commit": "5f475989edc567a629c48e6bc72e134347fa4670",
+    "version": "0.13.2"
+  },
+  "migration": {
+    "source": "apps/YFloat/feature",
+    "module": ":yfloat-feature",
+    "entry": "com.yagay.YFloat.MainActivity",
+    "runtime": "com.yagay.YFloat.YFloatSuiteRuntime",
+    "description": "Floating actions, text selection, and shortcuts",
+    "capabilities": [
+      "ROOT",
+      "LSPOSED",
+      "ACCESSIBILITY",
+      "OVERLAY",
+      "NOTIFICATIONS",
+      "FILE_SHARE"
+    ],
+    "hooks": [
+      "com.yagay.YFloat.hook.YFloatModule"
+    ],
+    "scopes": []
+  }
+}

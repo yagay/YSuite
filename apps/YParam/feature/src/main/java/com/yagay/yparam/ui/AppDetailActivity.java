@@ -20,7 +20,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
+import com.yagay.yui.YCommonAppCompatActivity;
 
 import com.yagay.yparam.R;
 import com.yagay.yparam.YParamApp;
@@ -42,7 +42,7 @@ import java.util.TimeZone;
 
 import io.github.libxposed.service.XposedService;
 
-public final class AppDetailActivity extends AppCompatActivity implements YParamApp.ServiceObserver {
+public final class AppDetailActivity extends YCommonAppCompatActivity implements YParamApp.ServiceObserver {
     private String packageName;
     private AppConfig config;
     private LinearLayout root;

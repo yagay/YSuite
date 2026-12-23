@@ -15,13 +15,13 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
+import com.yagay.yui.YCommonAppCompatActivity;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
 /** Compact YFloat control center. Detailed configuration lives in short category pages. */
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends YCommonAppCompatActivity {
     private MaterialSwitch overlaySwitch;
     private TextView serviceStatus;
     private boolean syncingOverlaySwitch;

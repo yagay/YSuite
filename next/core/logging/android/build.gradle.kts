@@ -14,6 +14,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":api"))
     implementation(project(":next:core:logging:api"))
     implementation(libs.kotlinx.coroutines.android)
 }

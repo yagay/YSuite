@@ -1,10 +1,10 @@
 name: Independent plugins CI
 on:
   push:
-    branches: [main]
-    paths: ['plugins/**', 'templates/plugin/**', 'tools/plugin_manager.py', 'tools/verify_plugin_apk.py', 'tools/tests/test_plugin_manager.py', '.github/workflows/plugins-*.yml']
+    branches: [main, hardening/native-project-manager]
+    paths: ['plugins/**', 'templates/plugin/**', 'apps/**', 'libs/**', 'gradle/**', 'next/**', 'tools/plugin_manager.py', 'tools/verify_plugin_apk.py', 'tools/tests/test_*plugin*.py', '.github/workflows/plugins-*.yml']
   pull_request:
-    paths: ['plugins/**', 'templates/plugin/**', 'tools/plugin_manager.py', 'tools/verify_plugin_apk.py', 'tools/tests/test_plugin_manager.py', '.github/workflows/plugins-*.yml']
+    paths: ['plugins/**', 'templates/plugin/**', 'apps/**', 'libs/**', 'gradle/**', 'next/**', 'tools/plugin_manager.py', 'tools/verify_plugin_apk.py', 'tools/tests/test_*plugin*.py', '.github/workflows/plugins-*.yml']
   workflow_dispatch:
     inputs:
       plugin:
@@ -32,7 +32,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           PLUGIN: ${{ inputs.plugin }}
         run: |
-          python3 -m unittest discover -s tools/tests -p test_plugin_manager.py
+          python3 -m unittest discover -s tools/tests -p 'test_*plugin*.py'
           args=()
           if [ -n "$BASE" ]; then args+=(--base "$BASE"); fi
           if [ -n "$PLUGIN" ]; then args+=(--plugin "$PLUGIN"); fi

@@ -1,0 +1,45 @@
+def spec = new groovy.json.JsonSlurper().parse(rootProject.file('plugin.json'))
+def migration = spec.migration
+def signing = ['YPLUGIN_KEYSTORE_PATH','YPLUGIN_KEYSTORE_PASSWORD','YPLUGIN_KEY_ALIAS','YPLUGIN_KEY_PASSWORD'].collect { System.getenv(it) }
+if (signing.any { it } && !signing.every { it }) throw new GradleException('Incomplete release signing configuration')
+def branch = providers.gradleProperty('ySuitePluginActionsBranch').getOrElse('main')
+if (!(branch ==~ /[A-Za-z0-9][A-Za-z0-9._\/-]{0,179}/) || branch.contains('..')) throw new GradleException('Invalid Actions branch')
+android {
+    namespace 'com.yagay.ysuite.plugin'
+    compileSdk { version = release(37) { minorApiLevel = 0 } }
+    defaultConfig {
+        applicationId spec.applicationId
+        minSdk 31
+        targetSdk 37
+        versionCode spec.versionCode as int
+        versionName spec.version
+        ndk { abiFilters.add('arm64-v8a') }
+        manifestPlaceholders['ySuitePluginActionsBranch'] = branch
+        resValue 'string', 'ysuite_migrated_app_name', spec.name
+        resValue 'string', 'ysuite_migrated_app_description', migration.description
+    }
+    buildFeatures { resValues = true }
+    if (signing.every { it }) {
+        signingConfigs {
+            release {
+                storeFile rootProject.file(signing[0])
+                storePassword signing[1]
+                keyAlias signing[2]
+                keyPassword signing[3]
+            }
+        }
+        buildTypes.release.signingConfig signingConfigs.release
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets.main.java.srcDir(new File(rootProject.projectDir, '../feature-build/src/main/java'))
+    sourceSets.main.res.srcDir(new File(rootProject.projectDir, '../feature-build/src/main/res'))
+    packaging { jniLibs.pickFirsts += ['**/libbytehook.so'] }
+}
+dependencies {
+    implementation project(':core')
+    implementation project(':ui')
+    implementation project(migration.module)
+}

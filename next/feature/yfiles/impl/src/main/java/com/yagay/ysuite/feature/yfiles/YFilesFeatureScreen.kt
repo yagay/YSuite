@@ -1000,6 +1000,13 @@ private fun YFilesSettingsContent(
     onOpenAllFilesSettings: () -> Unit,
     onAddSaf: () -> Unit,
 ) {
+    val commonContext = LocalContext.current
+    if (com.yagay.yui.YUiCommonBridge.enabled()) {
+        ComposeSettingsGroup(title = "YCommon") {
+            ComposeSettingsLink(title = "YCommon", onClick = { com.yagay.yui.YUiCommonBridge.display(commonContext,0) })
+        }
+    }
+
     ComposeSettingsGroup(
         title = stringResource(R.string.yfiles_settings_access),
     ) {

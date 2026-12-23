@@ -204,9 +204,15 @@ class PluginHostActivity : Activity() {
         val id = candidate.id()
         val preset = if (key == "yagay/ysuite" && id.matches(Regex("[a-z][a-z0-9-]{0,63}")) &&
             PluginReleaseSource.prefix(context,plugin,repo) != null)
-            HubTarget(key,pkg,"plugins-ci.yml","main","$id-arm64-debug") else null
+            HubTarget(key,pkg,"plugins-ci.yml",declaredActionsBranch(context,pkg),"$id-arm64-debug") else null
         return HubProjectPlugin(candidate.label(),pkg,key,preset)
     }
+
+    private fun declaredActionsBranch(context: Context,pkg: String): String =
+        runCatching {
+            context.packageManager.getApplicationInfo(pkg,android.content.pm.PackageManager.GET_META_DATA)
+                .metaData?.getString("com.yagay.ysuite.ACTIONS_BRANCH")
+        }.getOrNull()?.takeIf { it.matches(Regex("[A-Za-z0-9][A-Za-z0-9._/-]{0,179}")) && !it.contains("..") } ?: "main"
 
     private fun render() {
         content.removeAllViews()

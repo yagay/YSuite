@@ -5,6 +5,7 @@ import re
 import subprocess
 import sys
 import zipfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 root=Path(sys.argv[1]);variant=sys.argv[2]
@@ -22,6 +23,33 @@ with zipfile.ZipFile(apk) as archive:
     names=archive.namelist()
     assert all(p.startswith("lib/arm64-v8a/") for p in names if p.startswith("lib/") and p.endswith(".so"))
     hook="META-INF/xposed/java_init.list" in names
-    assert hook==(spec["profile"]=="hook"),"Unexpected Hook entry"
+    migration=spec.get("migration")
+    assert hook==(spec["profile"]=="hook" or bool(migration and migration["hooks"])),"Unexpected Hook entry"
+    if migration:
+        if hook:
+            assert apk.read("META-INF/xposed/java_init.list").decode().splitlines()==migration["hooks"]
+            assert apk.read("META-INF/xposed/module.prop").decode().splitlines()==[
+                "minApiVersion=102","targetApiVersion=102","staticScope=false","exceptionMode=protective","autoHotReload=true"]
+        if migration["scopes"]:
+            assert apk.read("META-INF/xposed/scope.list").decode().splitlines()==migration["scopes"]
+        else: assert "META-INF/xposed/scope.list" not in names
+        dex=[apk.read(name) for name in names if re.fullmatch(r"classes[0-9]*[.]dex",name)]
+        for class_name in (migration["entry"],migration["runtime"],"com.yagay.ysuite.plugin.CommonPluginApplication"):
+            marker = ("L"+class_name.replace(".","/")+";").encode()
+            assert any(marker in body for body in dex),f"missing {class_name}"
+        assert not any(b"Lcom/yagay/ysuite/standalone/StandaloneLauncherActivity;" in body for body in dex)
+if migration:
+    sdk=Path(os.environ["ANDROID_HOME"])
+    analyzer=next(p for p in sorted((sdk/"cmdline-tools").glob("*/bin/apkanalyzer"),reverse=True) if p.is_file())
+    root=ET.fromstring(subprocess.check_output([str(analyzer),"manifest","print",str(apk)]))
+    a="{http://schemas.android.com/apk/res/android}"
+    app=root.find("application")
+    entries=[x for x in app.findall("activity")+app.findall("activity-alias")
+             if any(n.get(a+"name")=="com.yagay.ycommon.PLUGIN_ENTRY" for n in x.findall("intent-filter/action"))]
+    assert len(entries)==1 and entries[0].get(a+"targetActivity")==migration["entry"]
+    metadata={node.get(a+"name"):node.get(a+"value") for node in entries[0].findall("meta-data")}
+    assert metadata["com.yagay.ycommon.SDK_VERSION"]==spec["common"]["version"] and metadata["com.yagay.ycommon.PLUGIN_ID"]==spec["id"]
+    assert app.get(a+"name")=="com.yagay.ysuite.plugin.CommonPluginApplication"
+    assert any(x.get(a+"name")=="com.yagay.ysuite.plugin.CommonDiagnosticsActivity" and x.get(a+"exported")=="false" for x in app.findall("activity"))
 subprocess.run([str(tools/"apksigner"),"verify",str(apk)],check=True)
 print("Verified:",apk)

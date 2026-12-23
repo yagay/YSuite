@@ -5,10 +5,10 @@ import com.yagay.yui.YViewSection;
 import android.os.Bundle;
 import android.widget.LinearLayout;
 
-import androidx.appcompat.app.AppCompatActivity;
+import com.yagay.yui.YCommonAppCompatActivity;
 
 /** Groups gesture thresholds/feedback and action mapping under one top-level entry. */
-public final class GestureHubActivity extends AppCompatActivity {
+public final class GestureHubActivity extends YCommonAppCompatActivity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
 

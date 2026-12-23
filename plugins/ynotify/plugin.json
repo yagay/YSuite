@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "ynotify",
+  "name": "YNotify",
+  "applicationId": "com.yagay.YNotify",
+  "profile": "standard",
+  "version": "0.1.0",
+  "versionCode": 1,
+  "common": {
+    "repository": "yagay/YCommon",
+    "commit": "5f475989edc567a629c48e6bc72e134347fa4670",
+    "version": "0.13.2"
+  },
+  "migration": {
+    "source": "apps/YNotify/feature",
+    "module": ":ynotify-feature",
+    "entry": "com.yagay.YNotify.ui.MainActivity",
+    "runtime": "com.yagay.YNotify.YNotifyRuntime",
+    "description": "Notification, Toast, and heads-up history",
+    "capabilities": [
+      "LSPOSED",
+      "ACCESSIBILITY",
+      "NOTIFICATION_LISTENER"
+    ],
+    "hooks": [
+      "com.yagay.YNotify.xposed.YNotifyModule"
+    ],
+    "scopes": []
+  }
+}

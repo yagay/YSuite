@@ -247,12 +247,12 @@ fun YTopBar(
     when (LocalYPageRole.current.template().topBarStyle) {
         YTopBarStyle.PROMINENT -> MediumTopAppBar(
             title = { YTopBarCopy(title, subtitle) },
-            actions = actions,
+            actions = { actions(); YCommonAction() },
             colors = yTopBarColors(),
         )
         YTopBarStyle.COMPACT -> TopAppBar(
             title = { YTopBarCopy(title, subtitle) },
-            actions = actions,
+            actions = { actions(); YCommonAction() },
             colors = yTopBarColors(),
         )
     }
@@ -268,7 +268,7 @@ fun YCustomTopBar(
     TopAppBar(
         title = title,
         navigationIcon = navigationIcon,
-        actions = actions,
+        actions = { actions(); YCommonAction() },
         colors = yTopBarColors(),
     )
 }

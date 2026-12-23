@@ -1,0 +1,14 @@
+pluginManagement {
+    repositories {
+        maven { url = uri(providers.gradleProperty('ycommonRepository').getOrElse('.sdk-repository')) }
+        google(); mavenCentral(); gradlePluginPortal()
+    }
+    plugins {
+        id 'com.android.library' version '9.2.1'
+        id 'org.jetbrains.kotlin.plugin.compose' version '2.1.20'
+        id 'org.jetbrains.kotlin.plugin.serialization' version '2.1.20'
+        id 'org.jetbrains.kotlin.jvm' version '2.1.20'
+        id 'io.github.takahirom.roborazzi' version '1.75.0'
+    }
+}
+apply from: '../feature-build/settings.gradle'
