@@ -13,7 +13,7 @@ import android.util.Log;
 import io.github.libxposed.api.XposedInterface;
 import io.github.libxposed.api.XposedModule;
 
-/** Runs only on the two inert, first-party fixture packages. */
+/** One entry for fixtures and explicitly scoped, expiring user-app trials. */
 public final class PilotHook extends XposedModule {
     private static final String ALPHA="com.yagay.ysuite.capabilityfixture.alpha";
     private static final String BETA="com.yagay.ysuite.capabilityfixture.beta";
@@ -26,6 +26,9 @@ public final class PilotHook extends XposedModule {
     private volatile ScopedDisplayLease liveLease;
     private volatile int boot=-1;
     private SharedPreferences.OnSharedPreferenceChangeListener liveListener;
+    private SharedPreferences.OnSharedPreferenceChangeListener diagListener;
+    private volatile YDiagResumeLease resumeLease;
+    private final YDiagResumeLease.Evidence resumeEvidence=new YDiagResumeLease.Evidence();
     private final java.util.concurrent.atomic.AtomicBoolean liveEvidence=new java.util.concurrent.atomic.AtomicBoolean();
 
     @Override public void onModuleLoaded(ModuleLoadedParam param){processName=param.getProcessName();}
@@ -64,22 +67,44 @@ public final class PilotHook extends XposedModule {
 
     private synchronized void setupLiveDisplay(String pkg){
         if(liveBootstrap)return;
-        try{
+        try {
             SharedPreferences prefs=getRemotePreferences(ScopedDisplayLease.PREFS);
             var initial=ScopedDisplayLease.decode(prefs.getString(ScopedDisplayLease.KEY,null));
-            if(initial==null||!initial.target().equals(pkg)||SystemClock.elapsedRealtime()>=initial.expires())return;
-            liveLease=initial;
-            liveListener=(updated,key)->{
-                if(key==null||ScopedDisplayLease.KEY.equals(key)){
-                    try{liveLease=ScopedDisplayLease.decode(updated.getString(ScopedDisplayLease.KEY,null));}
-                    catch(RuntimeException e){liveLease=null;}
-                }
-            };
-            prefs.registerOnSharedPreferenceChangeListener(liveListener);
+            if(initial!=null&&initial.target().equals(pkg)&&SystemClock.elapsedRealtime()<initial.expires()){
+                liveLease=initial;
+                liveListener=(updated,key)->{
+                    if(key==null||ScopedDisplayLease.KEY.equals(key)){
+                        try{liveLease=ScopedDisplayLease.decode(updated.getString(ScopedDisplayLease.KEY,null));}
+                        catch(RuntimeException e){liveLease=null;}
+                    }
+                };
+                prefs.registerOnSharedPreferenceChangeListener(liveListener);
+                liveListener.onSharedPreferenceChanged(prefs,ScopedDisplayLease.KEY);
+            }
+        } catch(RuntimeException unavailable){liveLease=null;}
+        try {
+            SharedPreferences prefs=getRemotePreferences(YDiagResumeLease.PREFS);
+            var initial=YDiagResumeLease.decode(prefs.getString(YDiagResumeLease.KEY,null));
+            if(initial!=null&&initial.target().equals(pkg)&&SystemClock.elapsedRealtime()<initial.expires()){
+                resumeLease=initial;
+                diagListener=(updated,key)->{
+                    if(key==null||YDiagResumeLease.KEY.equals(key)){
+                        try{resumeLease=YDiagResumeLease.decode(updated.getString(YDiagResumeLease.KEY,null));}
+                        catch(RuntimeException e){resumeLease=null;}
+                    }
+                };
+                prefs.registerOnSharedPreferenceChangeListener(diagListener);
+                diagListener.onSharedPreferenceChanged(prefs,YDiagResumeLease.KEY);
+            }
+        } catch(RuntimeException unavailable){resumeLease=null;}
+        if(liveLease==null&&resumeLease==null)return;
+        try{
             hook(Instrumentation.class.getDeclaredMethod("callActivityOnResume",Activity.class)).intercept(chain->{
                 var a=(Activity)chain.getArg(0);
-                if(a!=null&&pkg.equals(a.getPackageName())&&(a.getApplicationInfo().flags&
-                    (ApplicationInfo.FLAG_SYSTEM|ApplicationInfo.FLAG_UPDATED_SYSTEM_APP))==0){
+                boolean intended=a!=null&&pkg.equals(a.getPackageName())&&(a.getApplicationInfo().flags&
+                        (ApplicationInfo.FLAG_SYSTEM|ApplicationInfo.FLAG_UPDATED_SYSTEM_APP))==0;
+                var observationRule=resumeLease;
+                if(intended){
                     try {
                         boot=Settings.Global.getInt(a.getContentResolver(),"boot_count",-1);
                         var rule=liveLease;
@@ -88,12 +113,22 @@ public final class PilotHook extends XposedModule {
                         log(Log.WARN,"YSuite.CapabilityPilot","Live display unavailable",refused);
                     }
                 } else boot=-1;
-                return chain.proceed();
+                Object result=chain.proceed();
+                long now=SystemClock.elapsedRealtime();
+                if(intended&&observationRule!=null&&observationRule.equals(resumeLease)&&observationRule.active(pkg,boot,now)){
+                    int sample=resumeEvidence.mark(observationRule,now);
+                    if(sample>0) {
+                        try { log(Log.INFO,"YSuite.YDiag","Activity resume observed; sample "+sample); }
+                        catch(RuntimeException unavailable){ /* Observation must not affect the app. */ }
+                    }
+                }
+                return result;
             });
             liveBootstrap=true;
         }catch(ReflectiveOperationException|RuntimeException unavailable){
             liveLease=null;
-            log(Log.WARN,"YSuite.CapabilityPilot","No live display bootstrap",unavailable);
+            resumeLease=null;
+            log(Log.WARN,"YSuite.CapabilityPilot","No live activity bootstrap",unavailable);
         }
     }
 

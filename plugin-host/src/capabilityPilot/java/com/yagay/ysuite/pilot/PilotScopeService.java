@@ -10,6 +10,7 @@ import android.content.pm.PackageManager;
 import android.os.SystemClock;
 import android.provider.Settings;
 import io.github.libxposed.service.XposedService;
+import com.yagay.common.sdk.plugin.YCapabilityGrantPolicy.Revision;
 import io.github.libxposed.service.XposedServiceHelper;
 import java.util.TreeSet;
 import java.util.List;
@@ -21,7 +22,8 @@ final class PilotScopeService implements XposedServiceHelper.OnServiceListener {
     private boolean started;
     private final BroadcastReceiver changes=new BroadcastReceiver(){
         @Override public void onReceive(Context ctx,Intent intent){
-            invalidate(); // Process-level receiver; UI can be in the background.
+            invalidate();
+            invalidateDiag(); // Process-level receiver; UI can be in the background.
         }
     };
     static PilotScopeService get(){return INSTANCE;}
@@ -38,13 +40,32 @@ final class PilotScopeService implements XposedServiceHelper.OnServiceListener {
         started=true;
         XposedServiceHelper.registerListener(this);
     }
-    @Override public synchronized void onServiceBind(XposedService service) { current=service; invalidate(); }
+    @Override public synchronized void onServiceBind(XposedService service) { current=service; invalidate(); invalidateDiag(); }
     @Override public synchronized void onServiceDied(XposedService service) { if(current==service)current=null; }
     synchronized void invalidate() {
         var service=current;
         if(service==null)return;
         try{ service.getRemotePreferences(ScopedDisplayLease.PREFS).edit().remove(ScopedDisplayLease.KEY).commit(); }
         catch(RuntimeException unavailable){ /* Existing bounded lease expires on its own. */ }
+    }
+
+    synchronized void invalidateDiag() {
+        var service=current;
+        if(service==null)return;
+        try { service.getRemotePreferences(YDiagResumeLease.PREFS).edit().remove(YDiagResumeLease.KEY).commit(); }
+        catch(RuntimeException unavailable){ /* Existing bounded lease expires on its own. */ }
+    }
+
+    synchronized boolean publishResume(Context host,Revision expected,String chosen) {
+        var service=current;
+        if(service==null||!eligible(host,YDiagSnapshot.LEGACY).contains(chosen))return false;
+        try {
+            if(!new PilotCatalog(host).diagAllowed(expected,PilotCatalog.YDIAG_RESUME))return false;
+            int boot=Settings.Global.getInt(host.getContentResolver(),"boot_count",-1);
+            var lease=YDiagResumeLease.issue(chosen,boot,SystemClock.elapsedRealtime());
+            return lease!=null&&current==service&&service.getRemotePreferences(YDiagResumeLease.PREFS)
+                    .edit().putString(YDiagResumeLease.KEY,lease.encode()).commit();
+        }catch(RuntimeException unavailable){return false;}
     }
 
     List<String> eligible(Context host) {

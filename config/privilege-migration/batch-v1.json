@@ -11,7 +11,8 @@
       "scopeHints": [],
       "hook": {
         "status": "not_routed",
-        "parity": "host-owned observation sink; per-target display, scope and process evidence"
+        "parity": "host-owned observation sink; per-target display, scope and process evidence",
+        "trial": "Completed Activity resume observations only, with a two-minute expiry and a scoped user app."
       },
       "root": {
         "status": "not_routed",

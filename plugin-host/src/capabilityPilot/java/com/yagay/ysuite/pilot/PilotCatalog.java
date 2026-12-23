@@ -26,7 +26,8 @@ final class PilotCatalog {
     static final Token ROOT_PROBE = YCapabilityProtocol.parseToken("root:pilot.identity@1");
     static final Token YPARAM_TEXT=YCapabilityProtocol.parseToken(YParamTextScale.CAPABILITY);
     static final Token YDIAG_SUMMARY=YCapabilityProtocol.parseToken(YDiagSnapshot.CAPABILITY);
-    private static final Set<Token> SUPPORTED = Set.of(OBSERVE, ROOT_PROBE, YPARAM_TEXT, YDIAG_SUMMARY);
+    static final Token YDIAG_RESUME=YCapabilityProtocol.parseToken(YDiagResumeLease.CAPABILITY);
+    private static final Set<Token> SUPPORTED = Set.of(OBSERVE, ROOT_PROBE, YPARAM_TEXT, YDIAG_SUMMARY, YDIAG_RESUME);
     private static final Map<Token,YCapabilityRoutePlan.Adapter> YPARAM_ADAPTERS=Map.of(
             YPARAM_TEXT,new YCapabilityRoutePlan.Adapter(YParamTextScale.RESOURCE,YCapabilityRoutePlan.Access.MUTATE));
     private static final String FIXTURE_SAMPLE = "fixture.sample";
@@ -101,7 +102,10 @@ final class PilotCatalog {
     private Set<Token> eligible(Plugin p) {
         var out=new HashSet<>(p.declares());
         out.retainAll(SUPPORTED);
-        if (!YDiagSnapshot.PKG.equals(p.pkg())) out.remove(YDIAG_SUMMARY);
+        if (!YDiagSnapshot.PKG.equals(p.pkg())) {
+            out.remove(YDIAG_SUMMARY);
+            out.remove(YDIAG_RESUME);
+        }
         return out;
     }
     private Decision reconcile(Plugin p) {
@@ -129,9 +133,13 @@ final class PilotCatalog {
         return installed().stream().anyMatch(p->p.revision().equals(expected) && selection(p).enabled().contains(ROOT_PROBE));
     }
     boolean diagAllowed(Revision expected) {
-        return YDiagSnapshot.PKG.equals(expected.identity().packageName()) &&
+        return diagAllowed(expected,YDIAG_SUMMARY);
+    }
+    boolean diagAllowed(Revision expected,Token token) {
+        return (YDIAG_SUMMARY.equals(token) || YDIAG_RESUME.equals(token)) &&
+                YDiagSnapshot.PKG.equals(expected.identity().packageName()) &&
                 installed().stream().anyMatch(p -> p.revision().equals(expected)
-                        && selection(p).enabled().contains(YDIAG_SUMMARY));
+                        && selection(p).enabled().contains(token));
     }
     private YCapabilityRoutePlan.Route fontRoute(List<Plugin> plugins) {
         var leases=new ArrayList<YCapabilityRoutePlan.Lease>();

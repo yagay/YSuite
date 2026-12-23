@@ -65,6 +65,8 @@ jobs:
           if [ -f ysuite/plugin-host/src/test/java/com/yagay/ysuite/pilot/YDiagSnapshotTest.java ]; then
             javac -d /tmp/ysuite-hub-tests ysuite/plugin-host/src/capabilityPilot/java/com/yagay/ysuite/pilot/YDiagSnapshot.java ysuite/plugin-host/src/test/java/com/yagay/ysuite/pilot/YDiagSnapshotTest.java
             java -cp /tmp/ysuite-hub-tests com.yagay.ysuite.pilot.YDiagSnapshotTest
+            javac -cp /tmp/ysuite-hub-tests -d /tmp/ysuite-hub-tests ysuite/plugin-host/src/capabilityPilot/java/com/yagay/ysuite/pilot/YDiagResumeLease.java ysuite/plugin-host/src/test/java/com/yagay/ysuite/pilot/YDiagResumeLeaseTest.java
+            java -cp /tmp/ysuite-hub-tests com.yagay.ysuite.pilot.YDiagResumeLeaseTest
           fi
       - uses: gradle/actions/setup-gradle@v4
         with:
@@ -82,7 +84,7 @@ jobs:
           assert subprocess.check_output(["git","-C","ycommon","rev-parse","HEAD"],text=True).strip()==lock["commit"]
           assert json.load(open("ycommon/common-version.json"))["version"]==lock["version"]
           PY
-          gradle -p ycommon/common-build :core:publishAllPublicationsToSdkLocalRepository :ui:publishAllPublicationsToSdkLocalRepository :services:publishAllPublicationsToSdkLocalRepository :bom:publishAllPublicationsToSdkLocalRepository --stacktrace
+          bash ysuite/tools/retry_ci_dependency.sh gradle -p ycommon/common-build :core:publishAllPublicationsToSdkLocalRepository :ui:publishAllPublicationsToSdkLocalRepository :services:publishAllPublicationsToSdkLocalRepository :bom:publishAllPublicationsToSdkLocalRepository --stacktrace
       - name: Prove private web configuration is disabled in CI
         run: |
           if YSUITE_PRIVATE_GITHUB_WEB_LOGIN=1 gradle -p ysuite/plugin-host help >/tmp/private-gate.log 2>&1; then
@@ -93,7 +95,7 @@ jobs:
         env:
           YAGAY_GITHUB_CLIENT_ID: ${{ vars.YAGAY_GITHUB_CLIENT_ID }}
         run: |
-          gradle -p ysuite/plugin-host -PycommonRepository="$PWD/ycommon/common-build/build/sdk-repository" assembleDebug --stacktrace
+          bash ysuite/tools/retry_ci_dependency.sh gradle -p ysuite/plugin-host -PycommonRepository="$PWD/ycommon/common-build/build/sdk-repository" assembleDebug --stacktrace
           APK=$(find ysuite/plugin-host/build/outputs/apk/debug -name '*.apk' -type f | head -n1)
           test -s "$APK"
           python3 - "$APK" <<'PY'
@@ -129,12 +131,12 @@ jobs:
       - name: Assemble isolated capability pilot and extension APKs
         if: (github.ref == 'refs/heads/hardening/extension-capability-pilot' || github.ref == 'refs/heads/hardening/all-extension-migration') && inputs.candidate == ''
         run: |
-          gradle -p ysuite/plugin-host -PcapabilityPilot=true -PycommonRepository="$PWD/ycommon/common-build/build/sdk-repository" :assembleDebug :pilot-fixture:assembleDebug --stacktrace
+          bash ysuite/tools/retry_ci_dependency.sh gradle -p ysuite/plugin-host -PcapabilityPilot=true -PycommonRepository="$PWD/ycommon/common-build/build/sdk-repository" :assembleDebug :pilot-fixture:assembleDebug --stacktrace
           mkdir -p pilot-artifacts
           cp "$(find ysuite/plugin-host/build/outputs/apk/debug -name '*.apk' -type f | head -n1)" pilot-artifacts/YSuite-capability-pilot.apk
           cp "$(find ysuite/plugin-host/pilot-fixture/build/outputs/apk/alpha/debug -name '*.apk' -type f | head -n1)" pilot-artifacts/Extension-Alpha.apk
           cp "$(find ysuite/plugin-host/pilot-fixture/build/outputs/apk/beta/debug -name '*.apk' -type f | head -n1)" pilot-artifacts/Extension-Beta.apk
-          gradle -p ysuite/plugin-host -PcapabilityPilot=true -PpilotFixtureVersion=2 -PpilotDropRoot=true :pilot-fixture:assembleAlphaDebug --stacktrace
+          bash ysuite/tools/retry_ci_dependency.sh gradle -p ysuite/plugin-host -PcapabilityPilot=true -PpilotFixtureVersion=2 -PpilotDropRoot=true :pilot-fixture:assembleAlphaDebug --stacktrace
           cp "$(find ysuite/plugin-host/pilot-fixture/build/outputs/apk/alpha/debug -name '*.apk' -type f | head -n1)" pilot-artifacts/Extension-Alpha-Update.apk
           verify_args=()
           if [ "$GITHUB_REF" = refs/heads/hardening/all-extension-migration ]; then

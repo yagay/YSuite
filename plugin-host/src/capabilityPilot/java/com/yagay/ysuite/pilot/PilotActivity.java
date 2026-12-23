@@ -89,6 +89,7 @@ public final class PilotActivity extends Activity {
                 box.setFilterTouchesWhenObscured(true);
                 box.setOnClickListener(v->{catalog.grant(plugin.revision(),cap,box.isChecked());
                     if(PilotCatalog.YPARAM_TEXT.equals(cap))PilotScopeService.get().invalidate();
+                    if(PilotCatalog.YDIAG_RESUME.equals(cap))PilotScopeService.get().invalidateDiag();
                     render();});
                 body.addView(box);
             }
@@ -104,6 +105,10 @@ public final class PilotActivity extends Activity {
                 button(t("运行只读 Root 探测","Run read-only Root probe"),()->confirmProbe(plugin));
             if(!probing&&selected.enabled().contains(PilotCatalog.YDIAG_SUMMARY))
                 button(t("YDiag：读取应用运行状态","YDiag: read app process status"),()->pickDiagTarget(plugin));
+            if(selected.enabled().contains(PilotCatalog.YDIAG_RESUME)) {
+                button(t("YDiag：观察应用回到前台","YDiag: observe app resumes"),()->pickDiagResume(plugin));
+                button(t("停止前台观察","Stop observing app resumes"),()-> {PilotScopeService.get().invalidateDiag();render();});
+            }
         }
     }
 
@@ -126,6 +131,30 @@ public final class PilotActivity extends Activity {
                                     t("未发布：检查 YParam 请求、宿主授权、作用域或写入冲突。","Not published: check the YParam request, host grant, scope, or conflict.")))
                             .show();
                     confirm.getButton(AlertDialog.BUTTON_POSITIVE).setFilterTouchesWhenObscured(true);
+                }).show();
+    }
+
+    private void pickDiagResume(PilotCatalog.Plugin plugin) {
+        var scope=PilotScopeService.get();
+        var targets=scope.eligible(this,YDiagSnapshot.LEGACY);
+        if(targets.isEmpty()) {
+            info(t("没有已授权的普通应用，或旧版 YDiag 仍在安装。没有更改任何授权。",
+                    "No scoped user apps, or legacy YDiag is installed. No grants were changed."));
+            return;
+        }
+        new AlertDialog.Builder(this).setTitle(t("选择要观察的应用","Select an app to observe"))
+                .setItems(targets.toArray(new String[0]),(chooser,index)->{
+                    String pkg=targets.get(index);
+                    var d=new AlertDialog.Builder(this).setTitle(pkg)
+                            .setMessage(t("两分钟内观察 Activity 恢复，每个进程最多记录十次。不记录界面内容；首次使用需重开目标应用进程。",
+                                    "For two minutes, record up to ten successful Activity resumes per process, without content. Restart the target process on first use."))
+                            .setNegativeButton(android.R.string.cancel,null)
+                            .setPositiveButton(android.R.string.ok,(dialog,which)->info(scope.publishResume(this,plugin.revision(),pkg)?
+                                    t("已发布。重开目标应用进程后，可在 LSPosed 日志查看观察记录。",
+                                            "Published. Restart the target process, then see the observation in LSPosed logs."):
+                                    t("未发布：授权、目标或 LSPosed 连接已变更。",
+                                            "Not published: check the grant, target, or LSPosed connection."))).show();
+                    d.getButton(AlertDialog.BUTTON_POSITIVE).setFilterTouchesWhenObscured(true);
                 }).show();
     }
 
