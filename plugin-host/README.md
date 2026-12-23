@@ -36,6 +36,7 @@ from the newest usable artifact. All targets search by exact artifact name inste
 then confirm the run belongs to the selected workflow and branch and re-check the artifact in that run.
 An incomplete lookup is reported separately from an exhausted search.
 For external workflows or new installs, add a target with the expected package, workflow, branch, and exact artifact name.
+
 No private credentials, browser cookies or projects are read until the user authorises GitHub. Device flow uses a
 GitHub App Client ID (no embedded client secret); a fine-grained read-only token can also be entered locally.
 
@@ -100,6 +101,16 @@ CI refuses these settings and builds the normal APK with the private callback di
 Use **Settings → Sign in with GitHub**. If your browser blocks the automatic return,
 close the GitHub tab to return to YSuite. The OS still enforces signing compatibility on updates.
 
+
+### Legacy standalone APKs
+
+All entries in the existing [standalone catalog](../config/generated/standalone-features.tsv) use
+the same declared launcher and are discovered only after installing their separate APKs.
+Each installed package opens its own GitHub project detail, targeting the exact legacy
+`standalone.yml` artifact. Rebuilt APKs declare the artifact and CI branch; earlier standalone APKs
+with the matching feature marker and canonical label default to main. Saved per-package overrides
+still take precedence. These are Debug Actions builds, not stable release tags. The legacy embedded
+suite is not a substitute for installing the standalone APKs, and duplicate Hook scopes should not be enabled.
 
 ## Migration acceptance checklist (real device)
 

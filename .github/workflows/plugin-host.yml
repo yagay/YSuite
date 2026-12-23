@@ -2,10 +2,10 @@ name: Build YSuite manager (ARM64 Debug)
 on:
   push:
     branches: [main, "hardening/**"]
-    paths: ['plugin-host/**', 'tools/verify_plugin_host.py', 'tools/track_manager_common.py', '.github/workflows/plugin-host.yml']
+    paths: ['plugin-host/**', 'config/generated/standalone-features.tsv', 'tools/verify_plugin_host.py', 'tools/track_manager_common.py', '.github/workflows/plugin-host.yml']
   pull_request:
     branches: [main]
-    paths: ['plugin-host/**', 'tools/verify_plugin_host.py', 'tools/track_manager_common.py', '.github/workflows/plugin-host.yml']
+    paths: ['plugin-host/**', 'config/generated/standalone-features.tsv', 'tools/verify_plugin_host.py', 'tools/track_manager_common.py', '.github/workflows/plugin-host.yml']
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -51,6 +51,8 @@ jobs:
           mkdir -p /tmp/ysuite-hub-tests
           javac -d /tmp/ysuite-hub-tests ysuite/plugin-host/src/main/java/com/yagay/ysuite/plugins/hub/HubRules.java ysuite/plugin-host/src/test/java/com/yagay/ysuite/plugins/hub/HubRulesTest.java
           java -cp /tmp/ysuite-hub-tests com.yagay.ysuite.plugins.hub.HubRulesTest
+          javac -cp /tmp/ysuite-hub-tests -d /tmp/ysuite-hub-tests ysuite/plugin-host/src/test/java/com/yagay/ysuite/plugins/hub/HubStandaloneBuildTest.java
+          java -cp /tmp/ysuite-hub-tests com.yagay.ysuite.plugins.hub.HubStandaloneBuildTest ysuite/config/generated/standalone-features.tsv
           javac -d /tmp/ysuite-hub-tests ysuite/plugin-host/src/main/java/com/yagay/ysuite/plugins/hub/HubWebLogin.java ysuite/plugin-host/src/test/java/com/yagay/ysuite/plugins/hub/HubWebLoginTest.java
           java -cp /tmp/ysuite-hub-tests com.yagay.ysuite.plugins.hub.HubWebLoginTest
       - uses: gradle/actions/setup-gradle@v4

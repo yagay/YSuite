@@ -24,6 +24,9 @@
             android:name="com.yagay.ysuite.standalone.ENTRY_ACTIVITY"
             android:value="${standaloneEntryActivity}" />
 
+        <meta-data android:name="com.yagay.ysuite.standalone.ACTIONS_ARTIFACT" android:value="${standaloneActionsArtifact}" />
+        <meta-data android:name="com.yagay.ysuite.standalone.ACTIONS_BRANCH" android:value="${standaloneActionsBranch}" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

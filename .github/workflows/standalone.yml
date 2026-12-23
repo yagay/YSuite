@@ -2,6 +2,16 @@ name: Legacy standalone features (manual)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [hardening/native-project-manager]
+    paths:
+      - .github/workflows/standalone.yml
+      - standalone/host/**
+      - apps/**
+      - libs/**
+      - next/**
+      - config/**
+      - tools/verify_standalone_integration.py
 
 permissions:
   contents: read
@@ -39,7 +49,7 @@ jobs:
           HEAD_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" || -z "${BASE_SHA:-}" || "${BASE_SHA}" =~ ^0+$ ]]; then
+          if [[ "${GITHUB_REF}" == "refs/heads/hardening/native-project-manager" || "${GITHUB_EVENT_NAME}" == "workflow_dispatch" || -z "${BASE_SHA:-}" || "${BASE_SHA}" =~ ^0+$ ]]; then
             python3 tools/plan_standalone_ci.py --all >> "$GITHUB_OUTPUT"
           else
             python3 tools/plan_standalone_ci.py --base "$BASE_SHA" --head "$HEAD_SHA" >> "$GITHUB_OUTPUT"
@@ -97,6 +107,7 @@ jobs:
           set -euo pipefail
           gradle --no-daemon --stacktrace \
             -PciArm64Only=true \
+            -PySuiteStandaloneBuildBranch="${GITHUB_REF_NAME}" \
             -PySuiteStandaloneFeature="${APP}" \
             buildFeatureDebug
 
@@ -135,6 +146,17 @@ jobs:
           shutil.copy2(apk, target)
           print(f"{app}: {apk} -> {target}; ABIs={sorted(abis) if abis else ['no-native-libs']}")
           PY
+
+      - name: Verify built plugin discovery, Actions routing and APK signature
+        env:
+          APP: ${{ matrix.app }}
+          BUILD_TOOLS: ${{ steps.versions.outputs.build_tools }}
+        run: |
+          python3 tools/verify_standalone_integration.py \
+            --apk "artifacts/${APP}-debug-arm64-v8a.apk" \
+            --feature "$APP" --branch "$GITHUB_REF_NAME" \
+            --apkanalyzer "$ANDROID_HOME/cmdline-tools/23.0/bin/apkanalyzer" \
+            --apksigner "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner"
 
       - name: Upload ${{ matrix.app }} debug APK
         uses: actions/upload-artifact@v4

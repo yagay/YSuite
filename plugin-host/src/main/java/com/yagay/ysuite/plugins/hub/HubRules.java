@@ -42,6 +42,21 @@ public final class HubRules {
             key.append(field.length()).append(':').append(field);
         return key.toString();
     }
+    public record StandaloneBuild(String repo, String workflow, String branch, String artifact) {}
+    public static StandaloneBuild standaloneBuild(String entryClass, String id, String featureId, String artifact,
+                                                  String label, String branch) {
+        if (!"com.yagay.ysuite.standalone.StandaloneLauncherActivity".equals(entryClass)
+                || id == null || !id.matches("[a-z][a-z0-9-]{0,63}") || !id.equals(featureId)) return null;
+        String suffix = "-debug-arm64-v8a";
+        if (artifact == null) artifact = label == null ? "" : label + suffix;
+        if (!artifact.endsWith(suffix)
+                || !artifact.substring(0, artifact.length() - suffix.length()).equalsIgnoreCase(id)
+                || !ARTIFACT.matcher(artifact).matches()) return null;
+        if (branch == null) branch = "main";
+        if (!branch.matches("[A-Za-z0-9][A-Za-z0-9._/-]{0,179}") || branch.contains("..")) return null;
+        // Routing only; APK identity and signing are still verified at download/install.
+        return new StandaloneBuild("yagay/ysuite", "standalone.yml", branch, artifact);
+    }
     public static String repo(String raw) {
         if (raw == null || !REPO.matcher(raw).matches()) return null;
         String name = raw.substring(raw.indexOf('/') + 1);

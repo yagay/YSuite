@@ -27,6 +27,8 @@ import org.json.JSONObject
 import java.util.Locale
 import java.util.concurrent.Executors
 
+internal data class HubProjectPlugin(val label: String,val pkg: String,val repo: String,val preset: HubTarget?)
+
 internal class HubPages(private val host: Activity,private val theme: UiTheme,private val ui: CommonUiComponents,
     private val redraw: () -> Unit) {
     companion object { const val IMPORT=521; const val DIRECTORY=522 }
@@ -100,7 +102,7 @@ internal class HubPages(private val host: Activity,private val theme: UiTheme,pr
         cancelWeb()
         generation++; loading=false; loaded=false; projects=emptyList(); error=null
     }
-    fun list(parent: LinearLayout, query: String, installed: Map<String,List<Triple<String,String,String>>>) {
+    fun list(parent: LinearLayout, query: String, installed: Map<String,List<HubProjectPlugin>>) {
         val desc = store.prefs.getString("project_sort","asc") == "desc"
         val controls = ui.card(parent)
         row(controls,R.string.hub_refresh,if(loading)s(R.string.hub_working) else s(R.string.hub_project_count,projects.size),"refresh") {
@@ -113,23 +115,25 @@ internal class HubPages(private val host: Activity,private val theme: UiTheme,pr
         val candidates = projects.associateBy { it.key }.toMutableMap()
         installed.keys.forEach { key -> candidates.putIfAbsent(key,HubRepo(key,false)) }
         val sorted = candidates.values.sortedBy { it.key }.let { if(desc) it.asReversed() else it }
-        sorted.filter { p -> p.key.contains(query,true) || installed[p.key].orEmpty().any { it.first.contains(query,true) || it.second.contains(query,true) } }
+        sorted.filter { p -> p.key.contains(query,true) || installed[p.key].orEmpty().any { it.label.contains(query,true) || it.pkg.contains(query,true) } }
             .forEach { repo ->
                 val card=ui.card(parent)
                 card.addView(ui.actionRow(repo.key,when {
-                    installed.containsKey(repo.key)->installed.getValue(repo.key).joinToString(", ") { it.first }
+                    installed.containsKey(repo.key)->installed.getValue(repo.key).joinToString(", ") { it.label }
                     repo.privateRepo-> s(R.string.hub_private)
                     else -> s(R.string.hub_repo_only)
                 },"apps",click={
                     val entries=installed[repo.key].orEmpty()
-                    if(entries.size == 1) entries.first().let { details(repo.key,it.second,it.third) }
+                    if(entries.size == 1) details(entries.first())
                     else details(repo.key, choices=entries)
                 }))
             }
     }
-    fun details(raw: String,pkg: String?=null,sharedId: String?=null,choices: List<Triple<String,String,String>> = emptyList()) {
+    fun details(plugin: HubProjectPlugin) = details(plugin.repo,plugin.pkg,plugin.preset)
+
+    private fun details(raw: String,pkg: String?=null,preset: HubTarget?=null,choices: List<HubProjectPlugin> = emptyList()) {
         val repo = HubRules.repo(raw) ?: return
-        val resolved = pkg?.let { store.target(repo,it) ?: auto(repo,it,sharedId.orEmpty()) }
+        val resolved = pkg?.let { store.target(repo,it) ?: preset }
         val body=theme.column()
         val scroll=ScrollView(host).apply { addView(body) }
         val dialog=AlertDialog.Builder(host).setTitle(repo).setView(scroll).setNegativeButton(android.R.string.cancel,null).create()
@@ -141,16 +145,16 @@ internal class HubPages(private val host: Activity,private val theme: UiTheme,pr
             if (own != null) card.addView(theme.pageSummary(s(R.string.hub_installed,"${own.versionName.orEmpty()} (${own.longVersionCode})",
                 java.text.DateFormat.getDateTimeInstance().format(java.util.Date(own.lastUpdateTime)))))
         }
-        choices.forEach { (label,packageName,id) ->
-            card.addView(ui.actionRow(label,packageName,"apps",click={ dialog.dismiss();details(repo,packageName,id) }))
+        choices.forEach { plugin ->
+            card.addView(ui.actionRow(plugin.label,plugin.pkg,"apps",click={ dialog.dismiss();details(plugin) }))
         }
         val targets = if(pkg==null && choices.isEmpty()) store.targets(repo) else listOfNotNull(resolved)
         targets.forEach { target ->
-            card.addView(ui.actionRow(s(R.string.hub_check_build),"${target.pkg} · ${target.artifact}","download",click={ build(target) }))
+            card.addView(ui.actionRow(s(R.string.hub_check_build),"${target.artifact} · ${target.branch}","download",click={ build(target) }))
             if (store.verified(target) != null) row(card,R.string.hub_install,target.pkg,"download") { install(target) }
         }
         row(card,R.string.hub_configure,s(R.string.hub_configure_note),"tune") {
-            chooseTarget(repo,pkg,resolved,targets) { dialog.dismiss();details(repo,pkg,sharedId,choices) }
+            chooseTarget(repo,pkg,resolved,targets) { dialog.dismiss();details(repo,pkg,preset,choices) }
         }
         val chats = ui.card(body)
         row(chats,R.string.hub_bind_chat,s(R.string.hub_bind_note),"apps") {
@@ -160,7 +164,7 @@ internal class HubPages(private val host: Activity,private val theme: UiTheme,pr
             AlertDialog.Builder(host).setTitle(R.string.hub_bind_chat).setView(fields).setNegativeButton(android.R.string.cancel,null)
                 .setPositiveButton(android.R.string.ok) { _,_ ->
                     runCatching { store.add(HubChat(repo,title.text.toString(),url.text.toString().trim())) }.onSuccess {
-                        dialog.dismiss(); details(repo,pkg,sharedId,choices)
+                        dialog.dismiss(); details(repo,pkg,preset,choices)
                     }.onFailure { toast(s(R.string.hub_invalid_chat)) }
                 }.show()
         }
@@ -172,16 +176,12 @@ internal class HubPages(private val host: Activity,private val theme: UiTheme,pr
                     .setNeutralButton(R.string.hub_unbind) { _,_ ->
                         AlertDialog.Builder(host).setMessage(R.string.hub_unbind_confirm)
                             .setNegativeButton(android.R.string.cancel,null).setPositiveButton(R.string.hub_unbind) { _,_ ->
-                                runCatching { store.remove(chat) }.onSuccess { dialog.dismiss();details(repo,pkg,sharedId,choices) }.onFailure(::showError)
+                                runCatching { store.remove(chat) }.onSuccess { dialog.dismiss();details(repo,pkg,preset,choices) }.onFailure(::showError)
                             }.show()
                     }.setNegativeButton(android.R.string.cancel,null).show()
             }))
         }
         dialog.show()
-    }
-    private fun auto(repo: String,pkg: String,id: String): HubTarget? {
-        if (repo != "yagay/ysuite" || !id.matches(Regex("[a-z][a-z0-9-]{0,63}"))) return null
-        return HubTarget(repo,pkg,"plugins-ci.yml","main","$id-arm64-debug")
     }
     private fun chooseTarget(repo: String, fixedPkg: String?, candidate: HubTarget?, known: List<HubTarget>, done: () -> Unit) {
         if (fixedPkg != null || known.isEmpty()) { editTarget(repo,fixedPkg,candidate,done); return }

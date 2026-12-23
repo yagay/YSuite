@@ -40,6 +40,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import com.yagay.ysuite.plugins.hub.HubPages
 import com.yagay.ysuite.plugins.hub.HubRules
+import com.yagay.ysuite.plugins.hub.HubProjectPlugin
+import com.yagay.ysuite.plugins.hub.HubTarget
 import com.yagay.ysuite.plugins.hub.HubStore
 
 class PluginHostActivity : Activity() {
@@ -50,11 +52,12 @@ class PluginHostActivity : Activity() {
     private lateinit var content: LinearLayout
     private var safeRoot: View? = null
     private var repositories = emptyMap<String,YPluginRegistry.Repository>()
+    private var projectPlugins = emptyMap<String,HubProjectPlugin>()
     private var plan: YPluginPlan.Result? = null
     private val processObservations = mutableMapOf<String,YProcessStatusJournal.Summary>()
     private var updateRunning = false
     private data class Discovery(val plugins:List<YPluginRegistry.Plugin>,val descriptors:Map<String,YPluginProtocol.Descriptor>,
-        val repositories:Map<String,YPluginRegistry.Repository>,val plan:YPluginPlan.Result)
+        val repositories:Map<String,YPluginRegistry.Repository>,val projects:Map<String,HubProjectPlugin>,val plan:YPluginPlan.Result)
     private var plugins = emptyList<YPluginRegistry.Plugin>()
     private var descriptors = emptyMap<String,YPluginProtocol.Descriptor>()
     private var scanRunning = false
@@ -141,7 +144,10 @@ class PluginHostActivity : Activity() {
                 val discovered=reader.discoverDeclared().filter { it.installed() }.sortedBy { it.candidate().label().lowercase(Locale.ROOT) }
                 val declared=discovered.associate { it.candidate().packageName() to reader.describe(it) }
                 val repos=discovered.mapNotNull { plugin -> reader.repository(plugin)?.let { plugin.candidate().packageName() to it } }.toMap()
-                Discovery(discovered,declared,repos,reader.planDiscovered(discovered))
+                val app = ref.get()?.applicationContext ?: return@execute
+                val projects = discovered.mapNotNull { plugin -> projectFor(app,plugin,repos[plugin.candidate().packageName()]) }
+                    .associateBy { it.pkg }
+                Discovery(discovered,declared,repos,projects,reader.planDiscovered(discovered))
             }
             val activity = ref.get() ?: return@execute
             activity.runOnUiThread {
@@ -151,6 +157,7 @@ class PluginHostActivity : Activity() {
                     val next=discovery.plugins
                     activity.descriptors=discovery.descriptors
                     activity.repositories=discovery.repositories
+                    activity.projectPlugins=discovery.projects
                     activity.plan=discovery.plan
                     val current=next.map { it.candidate().packageName() }.toSet()
                     activity.observations.keys.retainAll(current)
@@ -170,6 +177,35 @@ class PluginHostActivity : Activity() {
                 }.onFailure { activity.toast(activity.getString(R.string.scan_failed,it.javaClass.simpleName)) }
             }
         }
+    }
+
+    private fun projectFor(context: Context,plugin: YPluginRegistry.Plugin,repo: YPluginRegistry.Repository?): HubProjectPlugin? {
+        val candidate = plugin.candidate()
+        val pkg = candidate.packageName()
+        val key = repo?.let { HubRules.repo(it.owner()+"/"+it.name()) }
+        val entry = plugin.entry()
+        if (repo == null && plugin.support() == YPluginProtocol.Support.COMPATIBLE &&
+            entry?.className == "com.yagay.ysuite.standalone.StandaloneLauncherActivity" && entry.packageName == pkg) {
+            val route = runCatching {
+                val app = context.packageManager.getApplicationInfo(pkg,android.content.pm.PackageManager.GET_META_DATA)
+                val metadata = app.metaData ?: return@runCatching null
+                HubRules.standaloneBuild(entry.className,candidate.id(),
+                    metadata.getString("com.yagay.ysuite.standalone.FEATURE_ID"),
+                    metadata.getString("com.yagay.ysuite.standalone.ACTIONS_ARTIFACT"),
+                    app.loadLabel(context.packageManager).toString(),
+                    metadata.getString("com.yagay.ysuite.standalone.ACTIONS_BRANCH"))
+            }.getOrNull()
+            if (route != null && HubRules.target(pkg,route.workflow(),route.branch(),route.artifact())) {
+                return HubProjectPlugin(candidate.label(),pkg,route.repo(),
+                    HubTarget(route.repo(),pkg,route.workflow(),route.branch(),route.artifact()))
+            }
+        }
+        if (repo == null || key == null) return null
+        val id = candidate.id()
+        val preset = if (key == "yagay/ysuite" && id.matches(Regex("[a-z][a-z0-9-]{0,63}")) &&
+            PluginReleaseSource.prefix(context,plugin,repo) != null)
+            HubTarget(key,pkg,"plugins-ci.yml","main","$id-arm64-debug") else null
+        return HubProjectPlugin(candidate.label(),pkg,key,preset)
     }
 
     private fun render() {
@@ -199,14 +235,7 @@ class PluginHostActivity : Activity() {
                 fun filter() {
                     list.removeAllViews()
                     if (githubMode) {
-                        val index=plugins.mapNotNull { p ->
-                            val c=p.candidate()
-                            val repo=repositories[c.packageName()] ?: return@mapNotNull null
-                            val key=HubRules.repo(repo.owner()+"/"+repo.name()) ?: return@mapNotNull null
-                            val id=if(PluginReleaseSource.prefix(this,p,repo)!=null)c.id() else ""
-                            key to Triple(c.label(),c.packageName(),id)
-                        }.groupBy({it.first},{it.second})
-                        hub.list(list,query,index)
+                        hub.list(list,query,projectPlugins.values.groupBy { it.repo })
                     } else plugins.filter { query.isBlank() || it.candidate().label().contains(query,true) ||
                         it.candidate().packageName().contains(query,true) }.forEach { row(list,it,true) }
                 }
@@ -315,11 +344,10 @@ class PluginHostActivity : Activity() {
                     runCatching { startActivity(registry.integrationSettings(plugin)) }.onFailure { toast(getString(R.string.settings_failed)) }
                 }))
             }
+            projectPlugins[c.packageName()]?.let { project ->
+                card.addView(ui.actionRow(getString(R.string.hub_project),project.repo,"apps",click={hub.details(project)}))
+            }
             repositories[c.packageName()]?.let { repo ->
-                val id=if(PluginReleaseSource.prefix(this,plugin,repo)!=null)c.id() else ""
-                card.addView(ui.actionRow(getString(R.string.hub_project),repo.owner()+"/"+repo.name(),"apps",click={
-                    hub.details(repo.owner()+"/"+repo.name(),c.packageName(),id)
-                }))
                 card.addView(ui.actionRow(getString(R.string.check_updates),repo.owner()+"/"+repo.name(),"download",click={checkUpdate(plugin,repo)}))
             }
         }

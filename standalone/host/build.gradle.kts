@@ -117,6 +117,11 @@ val generateStandaloneXposedResources = tasks.register("generateStandaloneXposed
     }
 }
 
+val standaloneBuildBranch = providers.gradleProperty("ySuiteStandaloneBuildBranch").getOrElse("main")
+require(standaloneBuildBranch.matches(Regex("[A-Za-z0-9][A-Za-z0-9._/-]{0,179}")) && !standaloneBuildBranch.contains("..")) {
+    "Invalid standalone Actions branch"
+}
+
 android {
     namespace = "com.yagay.ysuite.standalone"
     compileSdk = libs.versions.compileSdk.get().toInt()
@@ -131,6 +136,8 @@ android {
         resValue("string", "standalone_app_name", selected.name)
         resValue("string", "standalone_app_description", selected.description)
         manifestPlaceholders["standaloneFeatureId"] = selected.id
+        manifestPlaceholders["standaloneActionsArtifact"] = "${selected.name}-debug-arm64-v8a"
+        manifestPlaceholders["standaloneActionsBranch"] = standaloneBuildBranch
         manifestPlaceholders["standaloneEntryActivity"] = selected.entryActivity
         manifestPlaceholders["standaloneLabel"] = "@string/standalone_app_name"
         manifestPlaceholders["standaloneDescription"] = "@string/standalone_app_description"
