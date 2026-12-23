@@ -4,9 +4,13 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        maven {
-            url = uri(providers.gradleProperty("ycommonRepository").getOrElse("../../ycommon-plugin/common-build/build/sdk-repository"))
-            content { includeGroup("com.yagay.ycommon") }
+        exclusiveContent {
+            forRepository {
+                maven {
+                    url = uri(providers.gradleProperty("ycommonRepository").getOrElse("../../ycommon-plugin/common-build/build/sdk-repository"))
+                }
+            }
+            filter { includeGroup("com.yagay.ycommon") }
         }
     }
 }

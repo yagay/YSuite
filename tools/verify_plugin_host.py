@@ -36,6 +36,8 @@ assert any(a.get(ns+"name")=="com.yagay.ycommon.PLUGIN_ENTRY" for entry in entri
 assert not list((host / "src/main").rglob("java_init.list"))
 gradle = (host / "build.gradle.kts").read_text()
 assert "project(" not in gradle and "libxposed" not in gradle
+settings_gradle = (host / "settings.gradle.kts").read_text()
+assert re.search(r'exclusiveContent\s*\{.*?filter\s*\{\s*includeGroup\("com\.yagay\.ycommon"\)', settings_gradle, re.S), "Pinned YCommon must resolve only from the SDK repository"
 lock = json.loads((host / "ycommon.lock.json").read_text())
 assert re.fullmatch("[0-9a-f]{40}",lock["commit"])
 assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", lock["version"])
