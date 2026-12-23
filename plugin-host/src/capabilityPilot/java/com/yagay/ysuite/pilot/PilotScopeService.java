@@ -22,8 +22,9 @@ final class PilotScopeService implements XposedServiceHelper.OnServiceListener {
     private boolean started;
     private final BroadcastReceiver changes=new BroadcastReceiver(){
         @Override public void onReceive(Context ctx,Intent intent){
-            invalidate();
-            invalidateDiag(); // Process-level receiver; UI can be in the background.
+            // Process-level receiver; updates/uninstalls of one extension must not stop the other.
+            var data=intent.getData();
+            invalidateChanged(data==null?null:data.getSchemeSpecificPart());
         }
     };
     static PilotScopeService get(){return INSTANCE;}
@@ -66,6 +67,24 @@ final class PilotScopeService implements XposedServiceHelper.OnServiceListener {
             return lease!=null&&current==service&&service.getRemotePreferences(YDiagResumeLease.PREFS)
                     .edit().putString(YDiagResumeLease.KEY,lease.encode()).commit();
         }catch(RuntimeException unavailable){return false;}
+    }
+
+    private synchronized void invalidateChanged(String changed) {
+        var service=current;
+        if(service==null)return;
+        try {
+            var prefs=service.getRemotePreferences(ScopedDisplayLease.PREFS);
+            var lease=ScopedDisplayLease.decode(prefs.getString(ScopedDisplayLease.KEY,null));
+            if(lease!=null&&(PilotProvider.ALPHA.equals(changed)||PilotProvider.BETA.equals(changed)
+                    ||ScopedResumeGate.cancelOnChange(changed,lease.target(),PilotProvider.YPARAM,"com.yagay.yparam")))
+                prefs.edit().remove(ScopedDisplayLease.KEY).commit();
+        }catch(RuntimeException unavailable){ /* Existing bounded lease expires on its own. */ }
+        try {
+            var prefs=service.getRemotePreferences(YDiagResumeLease.PREFS);
+            var lease=YDiagResumeLease.decode(prefs.getString(YDiagResumeLease.KEY,null));
+            if(lease!=null&&ScopedResumeGate.cancelOnChange(changed,lease.target(),YDiagSnapshot.PKG,YDiagSnapshot.LEGACY))
+                prefs.edit().remove(YDiagResumeLease.KEY).commit();
+        }catch(RuntimeException unavailable){ /* Existing bounded lease expires on its own. */ }
     }
 
     List<String> eligible(Context host) {

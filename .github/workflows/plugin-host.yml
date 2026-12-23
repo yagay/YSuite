@@ -67,6 +67,8 @@ jobs:
             java -cp /tmp/ysuite-hub-tests com.yagay.ysuite.pilot.YDiagSnapshotTest
             javac -cp /tmp/ysuite-hub-tests -d /tmp/ysuite-hub-tests ysuite/plugin-host/src/capabilityPilot/java/com/yagay/ysuite/pilot/YDiagResumeLease.java ysuite/plugin-host/src/test/java/com/yagay/ysuite/pilot/YDiagResumeLeaseTest.java
             java -cp /tmp/ysuite-hub-tests com.yagay.ysuite.pilot.YDiagResumeLeaseTest
+            javac -cp /tmp/ysuite-hub-tests -d /tmp/ysuite-hub-tests ysuite/plugin-host/src/capabilityPilot/java/com/yagay/ysuite/pilot/ScopedResumeGate.java ysuite/plugin-host/src/test/java/com/yagay/ysuite/pilot/ScopedResumeGateTest.java
+            java -cp /tmp/ysuite-hub-tests com.yagay.ysuite.pilot.ScopedResumeGateTest
           fi
       - uses: gradle/actions/setup-gradle@v4
         with:

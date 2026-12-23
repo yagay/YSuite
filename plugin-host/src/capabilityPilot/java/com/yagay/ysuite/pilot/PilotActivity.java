@@ -127,7 +127,7 @@ public final class PilotActivity extends Activity {
                                     "Apply font scale only for two minutes. Reopen the target if needed. No additional scope is requested."))
                             .setNegativeButton(android.R.string.cancel,null)
                             .setPositiveButton(android.R.string.ok,(dlg,which)->info(PilotScopeService.get().publish(this,pkg)?
-                                    t("已发布规则；请重开目标应用确认。","Rule published; reopen the target and verify.") :
+                                    t("已发布规则；请返回目标应用确认。如尚未载入模块，再重开进程。","Rule published. Return to the target; restart its process if the module is not loaded.") :
                                     t("未发布：检查 YParam 请求、宿主授权、作用域或写入冲突。","Not published: check the YParam request, host grant, scope, or conflict.")))
                             .show();
                     confirm.getButton(AlertDialog.BUTTON_POSITIVE).setFilterTouchesWhenObscured(true);
@@ -146,12 +146,12 @@ public final class PilotActivity extends Activity {
                 .setItems(targets.toArray(new String[0]),(chooser,index)->{
                     String pkg=targets.get(index);
                     var d=new AlertDialog.Builder(this).setTitle(pkg)
-                            .setMessage(t("两分钟内观察 Activity 恢复，每个进程最多记录十次。不记录界面内容；首次使用需重开目标应用进程。",
-                                    "For two minutes, record up to ten successful Activity resumes per process, without content. Restart the target process on first use."))
+                            .setMessage(t("两分钟内观察 Activity 恢复，每个进程最多记录十次。不记录界面内容；目标进程须已载入 YSuite 模块。",
+                                    "For two minutes, record up to ten successful Activity resumes per process, without content. The target process must have loaded the YSuite module."))
                             .setNegativeButton(android.R.string.cancel,null)
                             .setPositiveButton(android.R.string.ok,(dialog,which)->info(scope.publishResume(this,plugin.revision(),pkg)?
-                                    t("已发布。重开目标应用进程后，可在 LSPosed 日志查看观察记录。",
-                                            "Published. Restart the target process, then see the observation in LSPosed logs."):
+                                    t("已发布。返回目标应用后，可在 LSPosed 日志查看观察记录；若模块未载入，再重开进程。",
+                                            "Published. Return to the target and see LSPosed logs. Restart its process if the module has not loaded."):
                                     t("未发布：授权、目标或 LSPosed 连接已变更。",
                                             "Not published: check the grant, target, or LSPosed connection."))).show();
                     d.getButton(AlertDialog.BUTTON_POSITIVE).setFilterTouchesWhenObscured(true);

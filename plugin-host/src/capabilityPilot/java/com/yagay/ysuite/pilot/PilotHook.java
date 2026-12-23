@@ -5,6 +5,8 @@ import android.app.Instrumentation;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.os.SystemClock;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.content.res.Resources;
 import android.content.res.Configuration;
@@ -20,6 +22,7 @@ public final class PilotHook extends XposedModule {
     private static final Uri HOST=Uri.parse("content://com.yagay.YSuite.capabilitypilot.extension.pilot");
     private XposedInterface.HookHandle observation;
     private boolean bootstrapped;
+    private boolean leaseListenersReady;
     private boolean liveBootstrap;
     private boolean liveConfigurationHook;
     private String processName="";
@@ -36,7 +39,7 @@ public final class PilotHook extends XposedModule {
     @Override public synchronized void onPackageReady(PackageReadyParam param) {
         var pkg=param.getPackageName();
         if(!ALPHA.equals(pkg)&&!BETA.equals(pkg)){
-            if(param.isFirstPackage()&&ScopedDisplayLease.validTarget(pkg)&&pkg.equals(processName))setupLiveDisplay(pkg);
+            if(param.isFirstPackage()&&ScopedDisplayLease.validTarget(pkg)&&pkg.equals(processName))listenForLeases(pkg);
             return;
         }
         if(bootstrapped)return;
@@ -65,46 +68,49 @@ public final class PilotHook extends XposedModule {
         }
     }
 
-    private synchronized void setupLiveDisplay(String pkg){
-        if(liveBootstrap)return;
+    private synchronized void listenForLeases(String pkg){
+        if(leaseListenersReady)return;
+        leaseListenersReady=true;
+        var handler=new Handler(Looper.getMainLooper());
+        // Listen even with no initial rule. The framework, not the plugin, chooses which apps load this module.
         try {
             SharedPreferences prefs=getRemotePreferences(ScopedDisplayLease.PREFS);
-            var initial=ScopedDisplayLease.decode(prefs.getString(ScopedDisplayLease.KEY,null));
-            if(initial!=null&&initial.target().equals(pkg)&&SystemClock.elapsedRealtime()<initial.expires()){
-                liveLease=initial;
-                liveListener=(updated,key)->{
-                    if(key==null||ScopedDisplayLease.KEY.equals(key)){
-                        try{liveLease=ScopedDisplayLease.decode(updated.getString(ScopedDisplayLease.KEY,null));}
-                        catch(RuntimeException e){liveLease=null;}
-                    }
-                };
-                prefs.registerOnSharedPreferenceChangeListener(liveListener);
-                liveListener.onSharedPreferenceChanged(prefs,ScopedDisplayLease.KEY);
-            }
+            liveListener=(updated,key)->{
+                if(key==null||ScopedDisplayLease.KEY.equals(key)){
+                    try{liveLease=ScopedDisplayLease.decode(updated.getString(ScopedDisplayLease.KEY,null));}
+                    catch(RuntimeException e){liveLease=null;}
+                    if(ScopedResumeGate.wanted(pkg,SystemClock.elapsedRealtime(),liveLease,resumeLease))
+                        handler.post(()->ensureLiveResumeHook(pkg));
+                }
+            };
+            prefs.registerOnSharedPreferenceChangeListener(liveListener);
+            liveListener.onSharedPreferenceChanged(prefs,ScopedDisplayLease.KEY);
         } catch(RuntimeException unavailable){liveLease=null;}
         try {
             SharedPreferences prefs=getRemotePreferences(YDiagResumeLease.PREFS);
-            var initial=YDiagResumeLease.decode(prefs.getString(YDiagResumeLease.KEY,null));
-            if(initial!=null&&initial.target().equals(pkg)&&SystemClock.elapsedRealtime()<initial.expires()){
-                resumeLease=initial;
-                diagListener=(updated,key)->{
-                    if(key==null||YDiagResumeLease.KEY.equals(key)){
-                        try{resumeLease=YDiagResumeLease.decode(updated.getString(YDiagResumeLease.KEY,null));}
-                        catch(RuntimeException e){resumeLease=null;}
-                    }
-                };
-                prefs.registerOnSharedPreferenceChangeListener(diagListener);
-                diagListener.onSharedPreferenceChanged(prefs,YDiagResumeLease.KEY);
-            }
+            diagListener=(updated,key)->{
+                if(key==null||YDiagResumeLease.KEY.equals(key)){
+                    try{resumeLease=YDiagResumeLease.decode(updated.getString(YDiagResumeLease.KEY,null));}
+                    catch(RuntimeException e){resumeLease=null;}
+                    if(ScopedResumeGate.wanted(pkg,SystemClock.elapsedRealtime(),liveLease,resumeLease))
+                        handler.post(()->ensureLiveResumeHook(pkg));
+                }
+            };
+            prefs.registerOnSharedPreferenceChangeListener(diagListener);
+            diagListener.onSharedPreferenceChanged(prefs,YDiagResumeLease.KEY);
         } catch(RuntimeException unavailable){resumeLease=null;}
-        if(liveLease==null&&resumeLease==null)return;
+        ensureLiveResumeHook(pkg);
+    }
+
+    private synchronized void ensureLiveResumeHook(String pkg){
+        if(liveBootstrap||!ScopedResumeGate.wanted(pkg,SystemClock.elapsedRealtime(),liveLease,resumeLease))return;
         try{
             hook(Instrumentation.class.getDeclaredMethod("callActivityOnResume",Activity.class)).intercept(chain->{
                 var a=(Activity)chain.getArg(0);
                 boolean intended=a!=null&&pkg.equals(a.getPackageName())&&(a.getApplicationInfo().flags&
                         (ApplicationInfo.FLAG_SYSTEM|ApplicationInfo.FLAG_UPDATED_SYSTEM_APP))==0;
                 var observationRule=resumeLease;
-                if(intended){
+                if(intended&&ScopedResumeGate.wanted(pkg,SystemClock.elapsedRealtime(),liveLease,resumeLease)){
                     try {
                         boot=Settings.Global.getInt(a.getContentResolver(),"boot_count",-1);
                         var rule=liveLease;
