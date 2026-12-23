@@ -35,7 +35,6 @@ require(!privateWebLogin || (privatePort != null && (privatePort == 0 || private
 
 android {
     buildFeatures { buildConfig = true }
-    sourceSets.getByName("main").java.srcDir("../plugins/feature-build/launcher/src/main/java")
     namespace = "com.yagay.ysuite.plugins"
     compileSdk = 37
     defaultConfig {

@@ -3,10 +3,11 @@ id = "yminiguard"
 profile = "standard"
 
 [sdk]
-version = "0.13.2"
+version = "0.13.3"
 
 [plugin]
 entry = "com.yagay.YMiniGuard.MainActivity"
 generateManifest = true
 autoHost = true
 repository = "yagay/YSuite"
+launcherIcons = true

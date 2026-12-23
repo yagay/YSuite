@@ -21,7 +21,10 @@ class MigratedPluginTest(unittest.TestCase):
             with self.subTest(plugin=key):
                 path = root / "plugins" / key
                 plugin = manager.check(path)
-                self.assertEqual(plugin["common"]["version"], "0.13.2")
+                common = tomllib.loads((path / "ycommon.toml").read_text())
+                self.assertEqual(common["sdk"]["version"], plugin["common"]["version"])
+                self.assertTrue(common["plugin"]["launcherIcons"])
+                self.assertTrue(common["plugin"]["generateManifest"])
                 self.assertEqual(plugin["applicationId"], original["standalone_package"])
                 self.assertEqual(plugin["migration"]["entry"], original["entry_activity"])
                 self.assertEqual(plugin["migration"]["source"], original["project_dir"])
@@ -32,19 +35,9 @@ class MigratedPluginTest(unittest.TestCase):
                 manifest = ET.parse(path / "app/src/main/AndroidManifest.xml").getroot()
                 app = manifest.find("application")
                 self.assertEqual(app.get(A+"name"), "com.yagay.ysuite.plugin.CommonPluginApplication")
-                self.assertIsNotNone(app.find("activity-alias"))
-                self.assertEqual(app.find("activity-alias").get(A+"targetActivity"), original["entry_activity"])
-                self.assertEqual(app.find("activity-alias").get(A+"enabled"), "false",
-                                 "The desktop alias must be opt-in, without disabling the feature activity")
-                self.assertEqual(app.find("activity-alias/intent-filter/category").get(A+"name"),
-                                 "android.intent.category.LAUNCHER")
+                self.assertIsNone(app.find("activity-alias"), "Common owns both aliases")
+                self.assertEqual(app.find("activity").get(A+"name"), original["entry_activity"])
                 self.assertNotEqual(app.find("activity").get(A+"enabled"), "false")
-                portal = [a for a in app.findall("activity") if a.get(A+"name") ==
-                          "com.yagay.ysuite.plugin.LauncherVisibilityActivity"]
-                self.assertEqual(len(portal), 1, "YSuite needs an explicit component, never a broadcast receiver")
-                self.assertEqual(portal[0].get(A+"exported"), "true")
-                self.assertIsNone(portal[0].find("intent-filter"), "The control must not be implicitly discoverable")
-
-
+                self.assertNotIn("LauncherVisibilityActivity", ET.tostring(app, encoding="unicode"))
                 self.assertNotIn("StandaloneLauncher", ET.tostring(app, encoding="unicode"))
                 self.assertNotIn("PLUGIN_ENTRY", ET.tostring(app, encoding="unicode"), "Common generates the one protocol entry")

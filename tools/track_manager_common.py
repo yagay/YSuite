@@ -50,18 +50,28 @@ def overlay(root, sha, ver):
         path.write_text(json.dumps(dict(lock, version=ver, commit=sha), indent=2) + "\n")
 
 
-def resolve(root, sdk, output):
+def resolve(root, sdk, output, allow_pending=False):
     base = git(root, "rev-parse", "HEAD")
     ref = git(sdk, "rev-parse", "HEAD")
     candidate = json.loads(git(sdk, "show", f"{ref}:common-version.json"))
     pins = [read_lock(root / rel) for rel in LOCKS]
+    pending = False
     for pin in pins:
         previous = json.loads(git(sdk, "show", f"{pin['commit']}:common-version.json"))
-        compatible(previous, candidate, pin["version"])
-        git(sdk, "merge-base", "--is-ancestor", pin["commit"], ref)
+        if allow_pending and version(previous["version"]) > version(candidate["version"]):
+            if previous["version"] != pin["version"]:
+                raise ValueError("Pinned candidate does not match its metadata")
+            compatible(candidate, previous, candidate["version"])
+            git(sdk, "merge-base", "--is-ancestor", ref, pin["commit"])
+            pending = True
+        else:
+            compatible(previous, candidate, pin["version"])
+            git(sdk, "merge-base", "--is-ancestor", pin["commit"], ref)
+    if pending:
+        print("The preview branch already pins a verified newer Common candidate; not proposing a downgrade.")
     with output.open("a") as stream:
         for key, value in dict(base=base, sdk=ref, version=candidate["version"],
-                               update=str(any(pin["commit"] != ref for pin in pins)).lower()).items():
+                               update=str(not pending and any(pin["commit"] != ref for pin in pins)).lower()).items():
             print(f"{key}={value}", file=stream)
 
 
@@ -72,11 +82,12 @@ if __name__ == "__main__":
     plan = sub.add_parser("resolve")
     plan.add_argument("sdk", type=Path)
     plan.add_argument("output", type=Path)
+    plan.add_argument("--allow-pending", action="store_true")
     edit = sub.add_parser("overlay")
     edit.add_argument("sha")
     edit.add_argument("version")
     args = parser.parse_args()
     if args.command == "resolve":
-        resolve(args.root, args.sdk, args.output)
+        resolve(args.root, args.sdk, args.output, args.allow_pending)
     else:
         overlay(args.root, args.sha, args.version)

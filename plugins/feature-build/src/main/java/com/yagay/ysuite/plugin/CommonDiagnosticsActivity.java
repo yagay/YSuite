@@ -18,7 +18,6 @@ import com.yagay.common.sdk.plugin.YPluginRuntime;
 import com.yagay.common.sdk.plugin.YPluginSettingsActivity;
 import com.yagay.common.sdk.window.YSafeActivity;
 import com.yagay.yui.YUiCommonBridge;
-import com.yagay.ysuite.launcher.LauncherIcon;
 
 /** One local entry for all migrated plugins; language and diagnostic storage belong to YCommon. */
 public final class CommonDiagnosticsActivity extends YSafeActivity {
@@ -35,19 +34,12 @@ public final class CommonDiagnosticsActivity extends YSafeActivity {
         } else {
             var activity = YUiCommonBridge.activity(context);
             if (activity == null || activity.isFinishing()) return;
-            Boolean shown = LauncherIcon.current(activity,activity.getPackageName());
-            String language = activity.getString(R.string.ysp_common_language);
+            String settings = activity.getString(R.string.ysp_common_settings);
             String export = activity.getString(R.string.ysp_common_export);
-            String[] options = shown == null ? new String[]{language,export}
-                    : new String[]{language,export,activity.getString(shown
-                        ? R.string.ysp_common_hide_icon : R.string.ysp_common_show_icon)};
             new AlertDialog.Builder(activity).setTitle("YCommon")
-                    .setItems(options,(dlg,n) -> {
-                        if (n == 0) open(activity,YUiCommonBridge.LANGUAGE);
-                        else if (n == 1) open(activity,YUiCommonBridge.DIAGNOSTICS);
-                        else if (shown != null && !LauncherIcon.setLocal(activity,!shown))
-                            Toast.makeText(activity,R.string.ysp_common_icon_failed,Toast.LENGTH_LONG).show();
-                    }).setNegativeButton(android.R.string.cancel,null).show();
+                    .setItems(new String[]{settings,export},(dlg,n) ->
+                        open(activity,n == 0 ? YUiCommonBridge.LANGUAGE : YUiCommonBridge.DIAGNOSTICS))
+                    .setNegativeButton(android.R.string.cancel,null).show();
         }
     }
     private static void launch(Context context,Intent intent) {

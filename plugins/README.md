@@ -3,6 +3,10 @@
 YSuite 负责管理；YCommon 提供公共 SDK。这里的每个子目录都是独立 Gradle 工程、独立应用 ID、
 独立 APK、独立版本及签名，不加入旧根工程 settings.gradle，也不编入 plugin-host。
 手机端通过 Common manifest 自动发现已安装插件，不从此目录、固定配置名单或网络名单加载。
+从这里创建的插件默认启用 YCommon 的 `[plugin] launcherIcons = true`：生成默认隐藏的桌面别名，
+可从 YSuite 切换，或在插件内的 Common 设置恢复。不要另外声明一个 MAIN/LAUNCHER。
+普通 YCommon 应用不启用此项就保持原有桌面入口；YSuite 仓库不再内置另一套图标协议。
+
 
 ## 创建及构建
 

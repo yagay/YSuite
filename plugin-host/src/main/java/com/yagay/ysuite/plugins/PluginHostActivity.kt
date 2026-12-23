@@ -44,7 +44,7 @@ import com.yagay.ysuite.plugins.hub.HubRules
 import com.yagay.ysuite.plugins.hub.HubProjectPlugin
 import com.yagay.ysuite.plugins.hub.HubTarget
 import com.yagay.ysuite.plugins.hub.HubStore
-import com.yagay.ysuite.launcher.LauncherIcon
+import com.yagay.common.sdk.plugin.YPluginLauncherIcons
 
 class PluginHostActivity : Activity() {
     private val worker = Executors.newFixedThreadPool(2)
@@ -156,7 +156,7 @@ class PluginHostActivity : Activity() {
                     .associateBy { it.pkg }
                 val icons = discovered.mapNotNull { plugin ->
                     val pkg = plugin.candidate().packageName()
-                    LauncherIcon.manageable(app,pkg)?.let { pkg to it }
+                    YPluginLauncherIcons.manageable(app,pkg)?.let { pkg to it }
                 }.toMap()
                 Discovery(discovered,declared,repos,projects,icons,reader.planDiscovered(discovered))
             }
@@ -369,13 +369,13 @@ class PluginHostActivity : Activity() {
                     setOnClickListener {
                         val requested = isChecked
                         isChecked = shown // never replace the observed state with an unconfirmed request
-                        if (LauncherIcon.manageable(this@PluginHostActivity,c.packageName()) == null || iconRequestPending) {
+                        if (YPluginLauncherIcons.manageable(this@PluginHostActivity,c.packageName()) == null || iconRequestPending) {
                             refresh()
                             return@setOnClickListener
                         }
                         iconRequestPending = true
                         isEnabled = false
-                        runCatching { startActivityForResult(LauncherIcon.request(c.packageName(),requested),iconRequestCode) }
+                        runCatching { startActivityForResult(YPluginLauncherIcons.request(c.packageName(),requested),iconRequestCode) }
                             .onFailure {
                                 iconRequestPending = false
                                 isEnabled = true

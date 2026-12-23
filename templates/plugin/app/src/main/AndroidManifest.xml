@@ -1,11 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application android:name=".YApp" android:label="@string/app_name" android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <meta-data android:name="com.yagay.ysuite.RELEASE_TAG_PREFIX" android:value="plugin/@ID@/v"/>
-        <activity android:name=".MainActivity" android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
-            </intent-filter>
-        </activity>
+        <activity android:name=".MainActivity" android:exported="true" />
     </application>
 </manifest>

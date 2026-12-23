@@ -5,12 +5,15 @@ import re
 import subprocess
 import sys
 import zipfile
+import tomllib
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 root=Path(sys.argv[1]);variant=sys.argv[2]
 assert variant in ("debug","release")
 spec=json.loads((root/"plugin.json").read_text())
+protocol=tomllib.loads((root/"ycommon.toml").read_text())["plugin"]
+launcher_icons=protocol.get("launcherIcons",False)
 apks=list((root/"app/build/outputs/apk"/variant).glob("*.apk"))
 assert len(apks)==1,apks
 apk=apks[0]
@@ -38,32 +41,37 @@ with zipfile.ZipFile(apk) as archive:
             marker = ("L"+class_name.replace(".","/")+";").encode()
             assert any(marker in body for body in dex),f"missing {class_name}"
         assert not any(b"Lcom/yagay/ysuite/standalone/StandaloneLauncherActivity;" in body for body in dex)
-if migration:
+if migration or launcher_icons:
     sdk=Path(os.environ["ANDROID_HOME"])
     analyzer=next(p for p in sorted((sdk/"cmdline-tools").glob("*/bin/apkanalyzer"),reverse=True) if p.is_file())
-    root=ET.fromstring(subprocess.check_output([str(analyzer),"manifest","print",str(apk)]))
+    manifest=ET.fromstring(subprocess.check_output([str(analyzer),"manifest","print",str(apk)]))
     a="{http://schemas.android.com/apk/res/android}"
-    app=root.find("application")
-    entries=[x for x in app.findall("activity")+app.findall("activity-alias")
+    app=manifest.find("application")
+    entry=protocol["entry"]
+    components=app.findall("activity")+app.findall("activity-alias")
+    entries=[x for x in components
              if any(n.get(a+"name")=="com.yagay.ycommon.PLUGIN_ENTRY" for n in x.findall("intent-filter/action"))]
-    assert len(entries)==1 and entries[0].get(a+"targetActivity")==migration["entry"]
+    assert len(entries)==1 and entries[0].get(a+"targetActivity")==entry
     assert entries[0].get(a+"enabled") != "false" and entries[0].get(a+"exported") == "true"
-    desktop = [x for x in app.findall("activity") + app.findall("activity-alias")
-               if any(n.get(a+"name") in {"android.intent.category.LAUNCHER", "android.intent.category.LEANBACK_LAUNCHER"}
-                      for n in x.findall("intent-filter/category"))]
-    assert len(desktop) == 1 and desktop[0].get(a+"name") == spec["applicationId"] + ".PluginLauncher"
-    assert desktop[0].get(a+"enabled") == "false" and desktop[0].get(a+"targetActivity") == migration["entry"]
-    assert any(x.get(a+"name") == migration["entry"] and x.get(a+"enabled") != "false"
-               for x in app.findall("activity"))
-
+    assert any(x.get(a+"name") == entry and x.get(a+"enabled") != "false" for x in app.findall("activity"))
     metadata={node.get(a+"name"):node.get(a+"value") for node in entries[0].findall("meta-data")}
     assert metadata["com.yagay.ycommon.SDK_VERSION"]==spec["common"]["version"] and metadata["com.yagay.ycommon.PLUGIN_ID"]==spec["id"]
-    assert app.get(a+"name")=="com.yagay.ysuite.plugin.CommonPluginApplication"
-    controls = [x for x in app.findall("activity") if x.get(a+"name") ==
-                "com.yagay.ysuite.plugin.LauncherVisibilityActivity"]
-    assert len(controls) == 1 and controls[0].get(a+"exported") == "true"
-    assert controls[0].get(a+"enabled") != "false" and not controls[0].findall("intent-filter")
+    if launcher_icons:
+        desktop = [x for x in components
+                   if any(n.get(a+"name") in {"android.intent.category.LAUNCHER", "android.intent.category.LEANBACK_LAUNCHER"}
+                          for n in x.findall("intent-filter/category"))]
+        assert len(desktop) == 1 and desktop[0].get(a+"name") == spec["applicationId"] + ".PluginLauncher"
+        assert desktop[0].get(a+"enabled") == "false" and desktop[0].get(a+"targetActivity") == entry
+        controls = [x for x in app.findall("activity") if x.get(a+"name") ==
+                    "com.yagay.common.sdk.plugin.YPluginLauncherActivity"]
+        assert len(controls) == 1 and controls[0].get(a+"exported") == "true"
+        assert controls[0].get(a+"enabled") != "false" and not controls[0].findall("intent-filter")
+        app_meta = {node.get(a+"name"): node.get(a+"value") for node in app.findall("meta-data")}
+        assert app_meta["com.yagay.ycommon.PLUGIN_LAUNCHER_ICONS"] == "true"
+    if migration:
+        assert launcher_icons, "Migrated YSuite plugins should retain the shared launcher policy"
+        assert app.get(a+"name")=="com.yagay.ysuite.plugin.CommonPluginApplication"
+        assert any(x.get(a+"name")=="com.yagay.ysuite.plugin.CommonDiagnosticsActivity" and x.get(a+"exported")=="false" for x in app.findall("activity"))
 
-    assert any(x.get(a+"name")=="com.yagay.ysuite.plugin.CommonDiagnosticsActivity" and x.get(a+"exported")=="false" for x in app.findall("activity"))
 subprocess.run([str(tools/"apksigner"),"verify",str(apk)],check=True)
 print("Verified:",apk)

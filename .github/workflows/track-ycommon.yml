@@ -45,7 +45,9 @@ jobs:
         id: plan
         run: |
           python3 -m unittest discover -s ysuite/tools/tests -p test_track_manager_common.py
-          python3 ysuite/tools/track_manager_common.py --root ysuite resolve ycommon "$GITHUB_OUTPUT"
+          options=()
+          if [ "$GITHUB_REF" != refs/heads/main ]; then options+=(--allow-pending); fi
+          python3 ysuite/tools/track_manager_common.py --root ysuite resolve ycommon "$GITHUB_OUTPUT" "${options[@]}"
   manager:
     needs: resolve
     if: needs.resolve.outputs.update == 'true'

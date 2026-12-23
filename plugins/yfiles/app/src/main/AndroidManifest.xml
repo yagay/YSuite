@@ -19,14 +19,6 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/suite_file_paths" />
         </provider>
         <activity android:name="com.yagay.yfiles.MainActivity" />
-        <activity-alias android:name="com.yagay.yfiles.PluginLauncher" android:targetActivity="com.yagay.yfiles.MainActivity" android:exported="true" android:enabled="false">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity android:name="com.yagay.ysuite.plugin.LauncherVisibilityActivity"
-            android:exported="true" android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar" />
         <activity android:name="com.yagay.ysuite.plugin.CommonDiagnosticsActivity"
             android:exported="false" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
     </application>

@@ -1,12 +1,7 @@
 <resources>
-    <string name="ysp_common_language">應用程式語言</string>
+    <string name="ysp_common_settings">通用設定</string>
     <string name="ysp_common_export">匯出應用程式診斷 ZIP</string>
     <string name="ysp_common_saved">診斷 ZIP 已儲存</string>
     <string name="ysp_common_failed">無法儲存診斷 ZIP</string>
     <string name="ysp_common_busy">正在匯出診斷</string>
-    <string name="ysp_common_show_icon">顯示桌面圖示</string>
-    <string name="ysp_common_hide_icon">隱藏桌面圖示</string>
-    <string name="ysp_common_icon_failed">無法變更桌面圖示</string>
-    <string name="ysp_common_confirm_show">允許 YSuite 顯示 %1$s 的桌面圖示嗎？</string>
-    <string name="ysp_common_confirm_hide">允許 YSuite 隱藏 %1$s 的桌面圖示嗎？</string>
 </resources>

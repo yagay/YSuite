@@ -116,7 +116,7 @@ def create(root, plugin, name, package, profile, scopes):
             (metadata/"module.prop").write_text("minApiVersion=102\ntargetApiVersion=102\nstaticScope=true\nexceptionMode=PROTECTIVE\nautoHotReload=true\n")
             java=staged/"app/src/main/java"/package.replace(".","/")/"PluginHook.java"
             java.write_text("package "+package+";\nimport io.github.libxposed.api.XposedModule;\n/** Empty entry: implement feature hooks separately. */\npublic final class PluginHook extends XposedModule {}\n")
-        (staged/"ycommon.toml").write_text(f'[project]\nid = "{plugin}"\nprofile = "{PROFILES[profile]}"\n\n[sdk]\nversion = "{lock["version"]}"\n\n[modules]\n{modules}\n[plugin]\ngenerateManifest = true\nentry = "{package}.MainActivity"\nautoHost = true\nrepository = "yagay/YSuite"\n',encoding="utf-8")
+        (staged/"ycommon.toml").write_text(f'[project]\nid = "{plugin}"\nprofile = "{PROFILES[profile]}"\n\n[sdk]\nversion = "{lock["version"]}"\n\n[modules]\n{modules}\n[plugin]\ngenerateManifest = true\nentry = "{package}.MainActivity"\nautoHost = true\nlauncherIcons = true\nrepository = "yagay/YSuite"\n',encoding="utf-8")
         check(staged)
         staged.rename(dest)
     return dest
