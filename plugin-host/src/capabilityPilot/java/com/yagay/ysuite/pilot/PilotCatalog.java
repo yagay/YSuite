@@ -24,7 +24,10 @@ final class PilotCatalog {
     static final String ENTRY = "com.yagay.ycommon.CAPABILITY_EXTENSION";
     static final Token OBSERVE = YCapabilityProtocol.parseToken("hook:pilot.observe@1");
     static final Token ROOT_PROBE = YCapabilityProtocol.parseToken("root:pilot.identity@1");
-    private static final Set<Token> SUPPORTED = Set.of(OBSERVE,ROOT_PROBE);
+    static final Token YPARAM_TEXT=YCapabilityProtocol.parseToken(YParamTextScale.CAPABILITY);
+    private static final Set<Token> SUPPORTED = Set.of(OBSERVE,ROOT_PROBE,YPARAM_TEXT);
+    private static final Map<Token,YCapabilityRoutePlan.Adapter> YPARAM_ADAPTERS=Map.of(
+            YPARAM_TEXT,new YCapabilityRoutePlan.Adapter(YParamTextScale.RESOURCE,YCapabilityRoutePlan.Access.MUTATE));
     private static final String FIXTURE_SAMPLE = "fixture.sample";
     private static final Map<Token,YCapabilityRoutePlan.Adapter> HOOK_ADAPTERS = Map.of(
             OBSERVE,new YCapabilityRoutePlan.Adapter(FIXTURE_SAMPLE,YCapabilityRoutePlan.Access.OBSERVE));
@@ -122,6 +125,46 @@ final class PilotCatalog {
     }
     boolean rootAllowed(Revision expected) {
         return installed().stream().anyMatch(p->p.revision().equals(expected) && selection(p).enabled().contains(ROOT_PROBE));
+    }
+    private YCapabilityRoutePlan.Route fontRoute(List<Plugin> plugins) {
+        var leases=new ArrayList<YCapabilityRoutePlan.Lease>();
+        for(var p:plugins)if(selection(p).enabled().contains(YPARAM_TEXT))
+            leases.add(new YCapabilityRoutePlan.Lease(p.pkg(),YPARAM_TEXT));
+        return YCapabilityRoutePlan.compile(YPARAM_ADAPTERS,leases).routes().get(YParamTextScale.RESOURCE);
+    }
+    private String fontKey(Plugin p) {
+        return key(p)+".font:"+p.revision().versionCode()+":"+p.revision().lastUpdatedMs();
+    }
+    boolean changeFontScale(String caller,int percent) {
+        if(YParamTextScale.parse(percent)<0)return false;
+        synchronized(GRANT_LOCK) {
+            var plugins=installed();
+            var route=fontRoute(plugins);
+            if(route==null||route.writer()==null||!route.writer().installation().equals(caller))return false;
+            for(var p:plugins)if(p.pkg().equals(caller)) {
+                prefs.edit().putInt(fontKey(p),percent).apply();
+                return true;
+            }
+            return false;
+        }
+    }
+    int currentFontScale() {
+        synchronized(GRANT_LOCK) {
+            var plugins=installed();
+            var route=fontRoute(plugins);
+            if(route==null||route.writer()==null)return 0;
+            for(var p:plugins)if(p.pkg().equals(route.writer().installation())) {
+                int percent=YParamTextScale.parse(prefs.getInt(fontKey(p),0));
+                return percent<0?0:percent;
+            }
+            return 0;
+        }
+    }
+    boolean hasFontConflict(){
+        synchronized(GRANT_LOCK) {
+            var route=fontRoute(installed());
+            return route!=null&&!route.blockedWriters().isEmpty();
+        }
     }
     List<String> observers() {
         var active = new ArrayList<YCapabilityRoutePlan.Lease>();

@@ -10,7 +10,7 @@ import android.os.Bundle;
 import android.os.SystemClock;
 import java.util.concurrent.atomic.AtomicLong;
 
-/** Signed fixture observation only. No Root, mutation, path arguments or external app targets. */
+/** Signed fixture observations and a typed synthetic display rule only. No Root or external targets. */
 public final class PilotProvider extends ContentProvider {
     public static final Uri URI=Uri.parse("content://com.yagay.YSuite.capabilitypilot.extension.pilot");
     static final String ALPHA="com.yagay.ysuite.capabilityfixture.alpha";
@@ -22,17 +22,30 @@ public final class PilotProvider extends ContentProvider {
 
     @Override public Bundle call(String method,String arg,Bundle extras) {
         String pkg=getCallingPackage();
-        if ((!ALPHA.equals(pkg)&&!BETA.equals(pkg))||arg!=null||extras!=null||getContext()==null||
+        if ((!ALPHA.equals(pkg)&&!BETA.equals(pkg))||arg!=null||getContext()==null||
                 getContext().getPackageManager().checkSignatures(android.os.Process.myUid(),Binder.getCallingUid())!=PackageManager.SIGNATURE_MATCH)
             throw new SecurityException("Fixture caller required");
-        if (!"active".equals(method)&&!"observed".equals(method)) throw new IllegalArgumentException("Unsupported operation");
+        boolean edit="font.scale.write".equals(method);
+        if(edit ? extras==null||extras.size()!=1||!extras.containsKey("percent") : extras!=null)
+            throw new IllegalArgumentException("Invalid argument");
         long caller=Binder.clearCallingIdentity();
         try {
-            var observers=new PilotCatalog(getContext()).observers();
+            var catalog=new PilotCatalog(getContext());
+            Bundle b=new Bundle();
+            if(edit) {
+                b.putBoolean("accepted",catalog.changeFontScale(pkg,YParamTextScale.parse(extras.get("percent"))));
+                return b;
+            }
+            if("font.scale.read".equals(method)) {
+                if(!ALPHA.equals(pkg)) throw new SecurityException("Font scale read restricted to the Alpha target");
+                b.putInt("percent",catalog.currentFontScale());
+                return b;
+            }
+            if (!"active".equals(method)&&!"observed".equals(method)) throw new IllegalArgumentException("Unsupported operation");
+            var observers=catalog.observers();
             if ("observed".equals(method)&&!observers.isEmpty()) {
                 hits.incrementAndGet(); lastObservation.set(SystemClock.elapsedRealtime());
             }
-            Bundle b=new Bundle();
             b.putInt("subscribers",observers.size());
             return b;
         } finally { Binder.restoreCallingIdentity(caller); }

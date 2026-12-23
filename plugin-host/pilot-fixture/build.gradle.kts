@@ -9,7 +9,7 @@ android {
         versionCode = providers.gradleProperty("pilotFixtureVersion").getOrElse("1").toInt()
         versionName = versionCode.toString()
         val observeOnly = providers.gradleProperty("pilotDropRoot").orNull == "true"
-        manifestPlaceholders["pilotDeclarations"] = "1;hook:pilot.observe@1" + if (observeOnly) "" else ";root:pilot.identity@1"
+        manifestPlaceholders["pilotDeclarations"] = "1;hook:pilot.observe@1;hook:yparam.textscale@1" + if (observeOnly) "" else ";root:pilot.identity@1"
     }
     flavorDimensions += "fixture"
     productFlavors {

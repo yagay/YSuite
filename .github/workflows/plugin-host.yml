@@ -56,6 +56,10 @@ jobs:
           java -cp /tmp/ysuite-hub-tests com.yagay.ysuite.plugins.hub.HubStandaloneBuildTest ysuite/config/generated/standalone-features.tsv
           javac -d /tmp/ysuite-hub-tests ysuite/plugin-host/src/main/java/com/yagay/ysuite/plugins/hub/HubWebLogin.java ysuite/plugin-host/src/test/java/com/yagay/ysuite/plugins/hub/HubWebLoginTest.java
           java -cp /tmp/ysuite-hub-tests com.yagay.ysuite.plugins.hub.HubWebLoginTest
+          if [ -f ysuite/plugin-host/src/test/java/com/yagay/ysuite/pilot/YParamTextScaleTest.java ]; then
+            javac -d /tmp/ysuite-hub-tests ysuite/plugin-host/src/capabilityPilot/java/com/yagay/ysuite/pilot/YParamTextScale.java ysuite/plugin-host/src/test/java/com/yagay/ysuite/pilot/YParamTextScaleTest.java
+            java -cp /tmp/ysuite-hub-tests com.yagay.ysuite.pilot.YParamTextScaleTest
+          fi
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.4.1'

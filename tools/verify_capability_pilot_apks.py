@@ -17,9 +17,9 @@ HOST="com.yagay.YSuite.capabilitypilot"
 PKG="com.yagay.ysuite.capabilityfixture."
 apk_names={
     "YSuite-capability-pilot.apk": (HOST,None),
-    "Extension-Alpha.apk": (PKG+"alpha","1;hook:pilot.observe@1;root:pilot.identity@1"),
-    "Extension-Beta.apk": (PKG+"beta","1;hook:pilot.observe@1;root:pilot.identity@1"),
-    "Extension-Alpha-Update.apk": (PKG+"alpha","1;hook:pilot.observe@1"),
+    "Extension-Alpha.apk": (PKG+"alpha","1;hook:pilot.observe@1;hook:yparam.textscale@1;root:pilot.identity@1"),
+    "Extension-Beta.apk": (PKG+"beta","1;hook:pilot.observe@1;hook:yparam.textscale@1;root:pilot.identity@1"),
+    "Extension-Alpha-Update.apk": (PKG+"alpha","1;hook:pilot.observe@1;hook:yparam.textscale@1"),
 }
 signers=set()
 for name,(package,declaration) in apk_names.items():

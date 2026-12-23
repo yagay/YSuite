@@ -1,6 +1,7 @@
 package com.yagay.ysuite.pilot;
 
 import android.app.Activity;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.util.Log;
 import io.github.libxposed.api.XposedInterface;
@@ -25,6 +26,17 @@ public final class PilotHook extends XposedModule {
                 refresh((Activity)chain.getThisObject(),read);
                 return result;
             });
+            if(ALPHA.equals(pkg)) {
+                hook(target.getDeclaredMethod("sampleConfiguration")).intercept(chain->{
+                    var original=(Configuration)chain.proceed();
+                    float scale=readFontScale((Activity)chain.getThisObject());
+                    if(original==null||scale==0f)return original;
+                    // YParam's fontScale behavior, on a copy so shared Resources remain unchanged.
+                    var out=new Configuration(original);
+                    out.fontScale=scale;
+                    return out;
+                });
+            }
             bootstrapped=true;
         } catch(ReflectiveOperationException | RuntimeException unavailable){
             log(Log.WARN,"YSuite.CapabilityPilot","Fixture entry unavailable",unavailable);
@@ -44,6 +56,13 @@ public final class PilotHook extends XposedModule {
 
     private synchronized void removeObservation(){
         if(observation!=null) { observation.unhook(); observation=null; }
+    }
+
+    private static float readFontScale(Activity a){
+        try {
+            var b=a.getContentResolver().call(HOST,"font.scale.read",null,null);
+            return b==null?0f:YParamTextScale.scale(b.getInt("percent",0));
+        }catch(RuntimeException unavailable){ return 0f; }
     }
 
     private static int active(Activity activity,String action) {

@@ -67,6 +67,8 @@ public final class PilotActivity extends Activity {
                 "Only the supplied fixture is hooked. Choose its scope in LSPosed separately."));
         info(t("同一目标的已批准订阅数：","Approved subscriptions for one target: ")+catalog.observers().size());
         info(t("本次宿主进程收到的测试 Hook 次数：","Fixture observations received by this host process: ")+PilotProvider.hits.get());
+        if(catalog.hasFontConflict())info(t("字体缩放冲突：只允许一个扩展写入，当前保留系统值。",
+                "Font scale conflict: approve only one writer. Keeping the system value."));
         if(!lastRoot.isEmpty())info(lastRoot);
         button(t("刷新","Refresh"),this::render);
         var plugins=catalog.installed();
