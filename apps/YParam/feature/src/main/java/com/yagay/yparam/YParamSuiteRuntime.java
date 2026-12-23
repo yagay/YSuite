@@ -3,6 +3,7 @@ package com.yagay.yparam;
 import android.content.Context;
 
 import com.yagay.suite.api.ManagedFeatureRuntime;
+import com.yagay.yparam.data.HostedFontTrial;
 
 /** Shared YSuite/standalone runtime entry. */
 public final class YParamSuiteRuntime implements ManagedFeatureRuntime {
@@ -30,7 +31,7 @@ public final class YParamSuiteRuntime implements ManagedFeatureRuntime {
 
     @Override
     public synchronized void enable() {
-        if (enabled) return;
+        if (enabled || HostedFontTrial.enabled(context)) return;
         enabled = true;
         YParamApp.initialize(context);
     }

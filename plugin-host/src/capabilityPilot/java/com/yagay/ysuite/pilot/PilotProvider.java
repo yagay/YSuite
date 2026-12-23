@@ -14,6 +14,7 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class PilotProvider extends ContentProvider {
     public static final Uri URI=Uri.parse("content://com.yagay.YSuite.capabilitypilot.extension.pilot");
     static final String ALPHA="com.yagay.ysuite.capabilityfixture.alpha";
+    static final String YPARAM="com.yagay.yparam.hostedtest";
     static final String BETA="com.yagay.ysuite.capabilityfixture.beta";
     static final AtomicLong hits=new AtomicLong();
     static final AtomicLong lastObservation=new AtomicLong();
@@ -22,10 +23,11 @@ public final class PilotProvider extends ContentProvider {
 
     @Override public Bundle call(String method,String arg,Bundle extras) {
         String pkg=getCallingPackage();
-        if ((!ALPHA.equals(pkg)&&!BETA.equals(pkg))||arg!=null||getContext()==null||
+        if ((!ALPHA.equals(pkg)&&!BETA.equals(pkg)&&!YPARAM.equals(pkg))||arg!=null||getContext()==null||
                 getContext().getPackageManager().checkSignatures(android.os.Process.myUid(),Binder.getCallingUid())!=PackageManager.SIGNATURE_MATCH)
             throw new SecurityException("Fixture caller required");
         boolean edit="font.scale.write".equals(method);
+        if(YPARAM.equals(pkg)&&!edit)throw new SecurityException("YParam only submits its typed display rule");
         if(edit ? extras==null||extras.size()!=1||!extras.containsKey("percent") : extras!=null)
             throw new IllegalArgumentException("Invalid argument");
         long caller=Binder.clearCallingIdentity();

@@ -8,7 +8,7 @@ import sys
 import xml.etree.ElementTree as ET
 import zipfile
 
-base, tools = map(Path, sys.argv[1:])
+base, tools = map(Path, sys.argv[1:3])
 a = "{http://schemas.android.com/apk/res/android}"
 sdk=Path(os.environ["ANDROID_HOME"])
 analyzer=next(p for p in sorted((sdk/"cmdline-tools").glob("*/bin/apkanalyzer"),reverse=True) if p.is_file())
@@ -21,6 +21,8 @@ apk_names={
     "Extension-Beta.apk": (PKG+"beta","1;hook:pilot.observe@1;hook:yparam.textscale@1;root:pilot.identity@1"),
     "Extension-Alpha-Update.apk": (PKG+"alpha","1;hook:pilot.observe@1;hook:yparam.textscale@1"),
 }
+if "--yparam" in sys.argv[3:]:
+    apk_names["YParam-hosted-trial.apk"]=("com.yagay.yparam.hostedtest","1;hook:yparam.textscale@1")
 signers=set()
 for name,(package,declaration) in apk_names.items():
     apk=base/name

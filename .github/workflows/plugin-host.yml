@@ -130,7 +130,14 @@ jobs:
           cp "$(find ysuite/plugin-host/pilot-fixture/build/outputs/apk/beta/debug -name '*.apk' -type f | head -n1)" pilot-artifacts/Extension-Beta.apk
           gradle -p ysuite/plugin-host -PcapabilityPilot=true -PpilotFixtureVersion=2 -PpilotDropRoot=true :pilot-fixture:assembleAlphaDebug --stacktrace
           cp "$(find ysuite/plugin-host/pilot-fixture/build/outputs/apk/alpha/debug -name '*.apk' -type f | head -n1)" pilot-artifacts/Extension-Alpha-Update.apk
-          python3 ysuite/tools/verify_capability_pilot_apks.py pilot-artifacts "$ANDROID_HOME/build-tools/36.0.0"
+          verify_args=()
+          if [ "$GITHUB_REF" = refs/heads/hardening/all-extension-migration ]; then
+            bash ysuite/tools/retry_ci_dependency.sh python3 ysuite/tools/plugin_manager.py prepare yparam --sdk-source "$PWD/ycommon"
+            bash ysuite/tools/retry_ci_dependency.sh gradle -p ysuite/plugins/yparam -PysuiteHostedYParamTrial=true -PycommonRepository="$PWD/ycommon/common-build/build/sdk-repository" :app:assembleDebug --stacktrace
+            cp "$(find ysuite/plugins/yparam/app/build/outputs/apk/debug -name '*.apk' -type f | head -n1)" pilot-artifacts/YParam-hosted-trial.apk
+            verify_args+=(--yparam)
+          fi
+          python3 ysuite/tools/verify_capability_pilot_apks.py pilot-artifacts "$ANDROID_HOME/build-tools/36.0.0" "${verify_args[@]}"
       - uses: actions/upload-artifact@v4
         if: github.ref == 'refs/heads/hardening/extension-capability-pilot' && inputs.candidate == ''
         with:

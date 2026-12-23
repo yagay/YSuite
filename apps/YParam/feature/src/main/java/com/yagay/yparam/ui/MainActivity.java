@@ -4,6 +4,9 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.widget.Button;
+import android.widget.EditText;
+import android.text.InputType;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.ViewGroup;
@@ -21,6 +24,7 @@ import com.yagay.yparam.R;
 import com.yagay.suite.api.InstalledAppCatalog;
 import com.yagay.yparam.YParamApp;
 import com.yagay.yparam.data.ConfigRepository;
+import com.yagay.yparam.data.HostedFontTrial;
 import com.yagay.yui.YViewLayout;
 import com.yagay.yui.YViewStatusTone;
 
@@ -46,6 +50,10 @@ public final class MainActivity extends YCommonAppCompatActivity implements YPar
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if(HostedFontTrial.enabled(this)){
+            buildHostedFontUi();
+            return;
+        }
         buildUi();
         YParamApp.addObserver(this);
         loadApps();
@@ -56,6 +64,42 @@ public final class MainActivity extends YCommonAppCompatActivity implements YPar
         YParamApp.removeObserver(this);
         appLoader.shutdownNow();
         super.onDestroy();
+    }
+
+    private void buildHostedFontUi(){
+        var root=YViewLayout.installFixed(this,getString(R.string.yparam_title),getString(R.string.yparam_hosted_trial));
+        var form=YViewLayout.card(root,getString(R.string.yparam_font_scale_label),getString(R.string.yparam_hosted_scope));
+        var value=new EditText(this);
+        value.setInputType(InputType.TYPE_CLASS_NUMBER);
+        value.setHint("85–160");
+        form.addView(value);
+        var notice=YViewLayout.statusLine(this,getString(R.string.yparam_hosted_scope));
+        form.addView(notice);
+        var save=new Button(this);
+        save.setText(R.string.yparam_hosted_apply);
+        save.setFilterTouchesWhenObscured(true);
+        save.setOnClickListener(v->{
+            int pct;
+            try{pct=Integer.parseInt(value.getText().toString());}
+            catch(NumberFormatException invalid){notice.setText(R.string.yparam_hosted_invalid);return;}
+            if(pct<85||pct>160){notice.setText(R.string.yparam_hosted_invalid);return;}
+            sendHostedFontScale(notice,pct);
+        });
+        form.addView(save);
+        var reset=new Button(this);
+        reset.setText(R.string.yparam_hosted_reset);
+        reset.setFilterTouchesWhenObscured(true);
+        reset.setOnClickListener(v->sendHostedFontScale(notice,0));
+        form.addView(reset);
+    }
+
+    private void sendHostedFontScale(TextView status,int percent){
+        appLoader.execute(()->{
+            boolean accepted=HostedFontTrial.save(this,percent);
+            runOnUiThread(()->{
+                if(!isDestroyed())status.setText(accepted?R.string.yparam_hosted_accepted:R.string.yparam_hosted_denied);
+            });
+        });
     }
 
     private void buildUi() {

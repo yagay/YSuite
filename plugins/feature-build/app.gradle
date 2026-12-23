@@ -1,5 +1,8 @@
 def spec = new groovy.json.JsonSlurper().parse(rootProject.file('plugin.json'))
 def migration = spec.migration
+def hostedYParamTrial = spec.id == 'yparam' && providers.gradleProperty('ysuiteHostedYParamTrial').orNull == 'true'
+if (hostedYParamTrial && gradle.startParameter.taskNames.any { it.toLowerCase(Locale.ROOT).contains('release') })
+    throw new GradleException('Hosted YParam Trial is Debug-only')
 def signing = ['YPLUGIN_KEYSTORE_PATH','YPLUGIN_KEYSTORE_PASSWORD','YPLUGIN_KEY_ALIAS','YPLUGIN_KEY_PASSWORD'].collect { System.getenv(it) }
 if (signing.any { it } && !signing.every { it }) throw new GradleException('Incomplete release signing configuration')
 def branch = providers.gradleProperty('ySuitePluginActionsBranch').getOrElse('main')
@@ -37,6 +40,11 @@ android {
     sourceSets.main.java.srcDir(new File(rootProject.projectDir, '../feature-build/src/main/java'))
     sourceSets.main.res.srcDir(new File(rootProject.projectDir, '../feature-build/src/main/res'))
     packaging { jniLibs.pickFirsts += ['**/libbytehook.so'] }
+    if (hostedYParamTrial) {
+        buildTypes.debug.applicationIdSuffix = '.hostedtest'
+        sourceSets.debug.manifest.srcFile('src/hostedTrial/AndroidManifest.xml')
+        packaging.resources.excludes += ['META-INF/xposed/**', 'assets/xposed_init']
+    }
 }
 dependencies {
     implementation project(':core')
