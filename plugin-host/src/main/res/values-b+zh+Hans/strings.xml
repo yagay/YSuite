@@ -56,5 +56,8 @@
   <string name="update_unavailable">无法检查更新，可打开项目发布页面。</string>
   <string name="update_no_release">未找到数字版本的正式发布。</string>
   <string name="update_result">%1$s · 发布版本 %2$s</string>
-    <string name="plugin_desktop_icon">桌面图标</string>
+    <string name="plugin_desktop_icon">桌面图标管理</string>
+    <string name="plugin_icon_hint">勾选显示图标，取消勾选隐藏。</string>
+    <string name="plugin_icon_empty">没有支持图标管理的已安装插件。请安装或更新到支持的版本。</string>
+    <string name="plugin_icon_unavailable">当前版本不支持图标管理。</string>
 </resources>

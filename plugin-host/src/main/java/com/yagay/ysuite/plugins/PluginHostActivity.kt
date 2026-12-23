@@ -12,7 +12,7 @@ import com.yagay.common.sdk.window.YWindowInsets
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Switch
+import android.widget.CheckBox
 import android.widget.Toast
 import android.text.Editable
 import android.text.TextWatcher
@@ -67,6 +67,8 @@ class PluginHostActivity : Activity() {
     private val iconRequestCode = 727
     private var iconRequestPending = false
     private var launcherIcons = emptyMap<String,Boolean>()
+    private var iconDialog: AlertDialog? = null
+    private var iconList: LinearLayout? = null
     private var statusRunning = false
     private var exporting = false
     private var page = 0
@@ -90,6 +92,7 @@ class PluginHostActivity : Activity() {
         page = state?.getInt("page")?.coerceIn(0,3) ?: 0
         query = state?.getString("query") ?: ""
         githubMode = state?.getBoolean("githubMode") ?: false
+        iconRequestPending = state?.getBoolean("iconRequestPending") ?: false
         if (intent.getBooleanExtra("hub_diagnostics",false)) page = 2
         registry = YPluginRegistry(applicationContext)
         theme = UiTheme(this,prefs)
@@ -114,6 +117,7 @@ class PluginHostActivity : Activity() {
         setContentView(root)
         SharedNavigation.render(nav,theme,ids[page])
         render()
+        if (page == 3 && state?.getBoolean("iconDialogOpen") == true) showLauncherIconList()
     }
 
     override fun onResume() { super.onResume(); if (page == 2) render(); refresh() }
@@ -123,6 +127,8 @@ class PluginHostActivity : Activity() {
     }
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putInt("page",page); outState.putString("query",query); outState.putBoolean("githubMode",githubMode)
+        outState.putBoolean("iconDialogOpen",iconDialog?.isShowing == true)
+        outState.putBoolean("iconRequestPending",iconRequestPending)
         super.onSaveInstanceState(outState)
     }
     override fun onWindowFocusChanged(hasFocus:Boolean) {
@@ -130,6 +136,7 @@ class PluginHostActivity : Activity() {
         if(hasFocus && ::theme.isInitialized) YWindowInsets.appearance(window,theme.dark)
     }
     override fun onDestroy() {
+        iconDialog?.dismiss()
         safeRoot?.let { YWindowInsets.unbind(it) }
         safeRoot=null
         worker.shutdownNow()
@@ -187,6 +194,7 @@ class PluginHostActivity : Activity() {
                     activity.plugins = next
                     activity.render()
                 }.onFailure { activity.toast(activity.getString(R.string.scan_failed,it.javaClass.simpleName)) }
+                activity.renderLauncherIconList()
                 if (activity.scanAgain) {
                     activity.scanAgain = false
                     activity.refresh()
@@ -303,6 +311,7 @@ class PluginHostActivity : Activity() {
             3 -> {
                 content.addView(theme.sectionTitle(getString(R.string.global_settings)))
                 val card = ui.card(content)
+                card.addView(ui.actionRow(getString(R.string.plugin_desktop_icon),getString(R.string.plugin_icon_hint),"apps",click={showLauncherIconList()}))
                 card.addView(ui.actionRow(getString(R.string.appearance),getString(R.string.appearance_note),"tune",click={
                     AlertDialog.Builder(this).setTitle(getString(R.string.appearance)).setSingleChoiceItems(
                         arrayOf(getString(R.string.system),getString(R.string.light),getString(R.string.dark),getString(R.string.black)),prefs.getInt("ui_theme",0).coerceIn(0,3)
@@ -333,6 +342,78 @@ class PluginHostActivity : Activity() {
         }
     }
 
+    private fun showLauncherIconList() {
+        if (iconDialog?.isShowing == true) return
+        val list = theme.column().apply {
+            setPadding(theme.dp(20),theme.dp(8),theme.dp(20),theme.dp(8))
+        }
+        val scroll = ScrollView(this).apply { addView(list) }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.plugin_desktop_icon)
+            .setView(scroll)
+            .setPositiveButton(android.R.string.ok,null)
+            .create()
+        iconDialog = dialog
+        iconList = list
+        dialog.setOnDismissListener {
+            if (iconDialog === dialog) {
+                iconDialog = null
+                iconList = null
+            }
+        }
+        dialog.show()
+        refresh()
+        renderLauncherIconList()
+    }
+
+    private fun renderLauncherIconList() {
+        val list = iconList ?: return
+        list.removeAllViews()
+        list.addView(theme.pageSummary(getString(R.string.plugin_icon_hint)))
+        if (launcherIcons.isEmpty()) {
+            list.addView(theme.pageSummary(getString(if (scanRunning) R.string.checking else R.string.plugin_icon_empty)))
+        }
+        for (plugin in plugins) {
+            val candidate = plugin.candidate()
+            val pkg = candidate.packageName()
+            val shown = launcherIcons[pkg]
+            if (shown == null) {
+                list.addView(ui.actionRow(candidate.label(),getString(R.string.plugin_icon_unavailable),"apps"))
+                continue
+            }
+            list.addView(CheckBox(this).apply {
+                text = candidate.label()
+                setTextColor(theme.text)
+                isChecked = shown
+                isEnabled = !iconRequestPending
+                minimumHeight = theme.dp(48)
+                filterTouchesWhenObscured = true
+                setOnClickListener {
+                    val requested = isChecked
+                    isChecked = shown // Keep observed state until the plugin confirms and we read it again.
+                    requestLauncherIcon(pkg,shown,requested)
+                }
+            }, LinearLayout.LayoutParams(-1,-2))
+        }
+    }
+
+    private fun requestLauncherIcon(pkg:String,shown:Boolean,requested:Boolean) {
+        if (iconRequestPending) return
+        if (YPluginLauncherIcons.manageable(this,pkg) != shown) {
+            refresh()
+            return
+        }
+        iconRequestPending = true
+        renderLauncherIconList()
+        runCatching { startActivityForResult(YPluginLauncherIcons.request(pkg,requested),iconRequestCode) }
+            .onFailure {
+                iconRequestPending = false
+                renderLauncherIconList()
+                toast(getString(R.string.settings_failed))
+                refresh()
+            }
+    }
+
     private fun languageLabel(choice:String):String = when(choice) {
         YLocalePolicy.INHERIT -> getString(CommonR.string.yc_inherit)
         YLocalePolicy.SYSTEM -> getString(CommonR.string.yc_system)
@@ -360,31 +441,6 @@ class PluginHostActivity : Activity() {
                 card.addView(theme.pageSummary(getString(R.string.plan_issues,issues.joinToString(", ") { it.name })))
             }
             card.addView(ui.actionRow(getString(R.string.app_management),c.packageName(),"settings",click={details(c.packageName())}))
-            launcherIcons[c.packageName()]?.let { shown ->
-                card.addView(Switch(this).apply {
-                    text = getString(R.string.plugin_desktop_icon)
-                    isChecked = shown
-                    isEnabled = !iconRequestPending
-                    minimumHeight = theme.dp(48)
-                    setOnClickListener {
-                        val requested = isChecked
-                        isChecked = shown // never replace the observed state with an unconfirmed request
-                        if (YPluginLauncherIcons.manageable(this@PluginHostActivity,c.packageName()) == null || iconRequestPending) {
-                            refresh()
-                            return@setOnClickListener
-                        }
-                        iconRequestPending = true
-                        isEnabled = false
-                        runCatching { startActivityForResult(YPluginLauncherIcons.request(c.packageName(),requested),iconRequestCode) }
-                            .onFailure {
-                                iconRequestPending = false
-                                isEnabled = true
-                                toast(getString(R.string.settings_failed))
-                                refresh()
-                            }
-                    }
-                })
-            }
             if(plugin.sameSigner() && plugin.support()==YPluginProtocol.Support.COMPATIBLE &&
                 descriptors[c.packageName()]?.capabilities()?.contains("locale")==true) {
                 card.addView(ui.actionRow("YCommon · "+getString(CommonR.string.yc_settings),getString(CommonR.string.yc_global_language),"settings",click={
@@ -472,6 +528,7 @@ class PluginHostActivity : Activity() {
         super.onActivityResult(requestCode,resultCode,data)
         if (requestCode == iconRequestCode) {
             iconRequestPending = false
+            // A cancellation or a successful request both require reading Android again.
             refresh()
             return
         }

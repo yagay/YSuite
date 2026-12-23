@@ -57,5 +57,8 @@
   <string name="update_unavailable">Impossible de vérifier les mises à jour. Ouvrez la page des versions.</string>
   <string name="update_no_release">Aucune version stable numérique trouvée.</string>
   <string name="update_result">%1$s · version %2$s</string>
-    <string name="plugin_desktop_icon">Icône d’accueil</string>
+    <string name="plugin_desktop_icon">Gérer les icônes d’accueil</string>
+    <string name="plugin_icon_hint">Cochez pour afficher une icône, décochez pour la masquer.</string>
+    <string name="plugin_icon_empty">Aucun module installé ne prend en charge cette fonction. Installez ou mettez à jour un module compatible.</string>
+    <string name="plugin_icon_unavailable">Cette version ne permet pas de gérer les icônes.</string>
 </resources>
