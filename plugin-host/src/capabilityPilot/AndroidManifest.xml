@@ -4,6 +4,7 @@
     <queries>
         <package android:name="com.yagay.yparam"/>
         <package android:name="com.yagay.ydiag"/>
+        <package android:name="com.yagay.YTaskManager"/>
         <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
         <intent><action android:name="com.yagay.ycommon.CAPABILITY_EXTENSION"/></intent>
     </queries>

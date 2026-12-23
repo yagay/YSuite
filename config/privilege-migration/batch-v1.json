@@ -195,7 +195,8 @@
       },
       "root": {
         "status": "not_routed",
-        "parity": "split process reads from destructive actions; verify target identity"
+        "parity": "split process reads from destructive actions; verify target identity",
+        "trial": "Host-confirmed RAM and swap totals only; no process controls."
       },
       "keepStandaloneRegistration": true
     }

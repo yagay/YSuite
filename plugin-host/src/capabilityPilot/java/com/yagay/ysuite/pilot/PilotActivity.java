@@ -105,6 +105,8 @@ public final class PilotActivity extends Activity {
                 button(t("运行只读 Root 探测","Run read-only Root probe"),()->confirmProbe(plugin));
             if(!probing&&selected.enabled().contains(PilotCatalog.YDIAG_SUMMARY))
                 button(t("YDiag：读取应用运行状态","YDiag: read app process status"),()->pickDiagTarget(plugin));
+            if(!probing&&selected.enabled().contains(PilotCatalog.YTASK_MEMORY))
+                button(t("YTaskManager：读取系统内存摘要","YTaskManager: read system memory summary"),()->confirmTaskMemory(plugin));
             if(selected.enabled().contains(PilotCatalog.YDIAG_RESUME)) {
                 button(t("YDiag：观察应用回到前台","YDiag: observe app resumes"),()->pickDiagResume(plugin));
                 button(t("停止前台观察","Stop observing app resumes"),()-> {PilotScopeService.get().invalidateDiag();render();});
@@ -211,6 +213,43 @@ public final class PilotActivity extends Activity {
             final String outcome=result;
             runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()){probing=false;lastRoot=outcome;render();}});
         },"ysuite-diag-process-summary").start();
+    }
+
+    private void confirmTaskMemory(PilotCatalog.Plugin plugin) {
+        if(!catalog.taskMemoryAllowed(plugin.revision())){
+            info(t("扩展授权已变更，或仍安装了旧 YTaskManager。","The grant changed, or legacy YTaskManager is installed."));
+            return;
+        }
+        var dialog=new AlertDialog.Builder(this)
+                .setTitle(t("读取系统内存摘要","Read system memory summary"))
+                .setMessage(t("YSuite 用 Root 读取一次内存和交换区总量。不读取进程内容，也不修改系统。",
+                        "YSuite uses Root once to read RAM and swap totals. No process contents or system changes."))
+                .setNegativeButton(android.R.string.cancel,null)
+                .setPositiveButton(android.R.string.ok,(d,which)->startTaskMemory(plugin)).show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setFilterTouchesWhenObscured(true);
+    }
+
+    private void startTaskMemory(PilotCatalog.Plugin plugin) {
+        if(probing)return;
+        probing=true;
+        lastRoot=t("正在读取系统内存…","Reading system memory…");
+        render();
+        new Thread(()->{
+            String result;
+            String stale=t("扩展授权已变更。","The extension grant changed.");
+            try {
+                if(!catalog.taskMemoryAllowed(plugin.revision()))result=stale;
+                else {
+                    var m=PilotDiagRoot.memory();
+                    result=catalog.taskMemoryAllowed(plugin.revision())?
+                            "RAM: "+m.ramUsedKiB()/1024+" / "+m.ramTotalKiB()/1024+" MiB\n"+
+                            t("交换区","Swap")+": "+m.swapUsedKiB()/1024+" / "+m.swapTotalKiB()/1024+" MiB":stale;
+                }
+            } catch(IOException | RuntimeException ex){result=t("未能读取系统内存。","System memory summary unavailable.");}
+            catch(InterruptedException ex){Thread.currentThread().interrupt();result=t("读取已取消。","Read cancelled.");}
+            final String outcome=result;
+            runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()){probing=false;lastRoot=outcome;render();}});
+        },"ysuite-task-memory-summary").start();
     }
 
     private void confirmProbe(PilotCatalog.Plugin plugin) {

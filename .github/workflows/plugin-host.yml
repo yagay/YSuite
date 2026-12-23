@@ -71,6 +71,8 @@ jobs:
             java -cp /tmp/ysuite-hub-tests com.yagay.ysuite.pilot.ScopedResumeGateTest
             javac -cp /tmp/ysuite-hub-tests -d /tmp/ysuite-hub-tests ysuite/plugin-host/src/capabilityPilot/java/com/yagay/ysuite/pilot/YParamFontMetricsGuard.java ysuite/plugin-host/src/test/java/com/yagay/ysuite/pilot/YParamFontMetricsGuardTest.java
             java -cp /tmp/ysuite-hub-tests com.yagay.ysuite.pilot.YParamFontMetricsGuardTest
+            javac -cp /tmp/ysuite-hub-tests -d /tmp/ysuite-hub-tests ysuite/plugin-host/src/capabilityPilot/java/com/yagay/ysuite/pilot/YTaskMemory.java ysuite/plugin-host/src/test/java/com/yagay/ysuite/pilot/YTaskMemoryTest.java
+            java -cp /tmp/ysuite-hub-tests com.yagay.ysuite.pilot.YTaskMemoryTest
           fi
       - uses: gradle/actions/setup-gradle@v4
         with:
@@ -149,7 +151,9 @@ jobs:
             cp "$(find ysuite/plugins/yparam/app/build/outputs/apk/debug -name '*.apk' -type f | head -n1)" pilot-artifacts/YParam-hosted-trial.apk
             bash ysuite/tools/retry_ci_dependency.sh gradle -p ysuite/plugins/ydiag -PysuiteHostedYDiagTrial=true -PycommonRepository="$PWD/ycommon/common-build/build/sdk-repository" :app:assembleDebug --stacktrace
             cp "$(find ysuite/plugins/ydiag/app/build/outputs/apk/debug -name '*.apk' -type f | head -n1)" pilot-artifacts/YDiag-hosted-trial.apk
-            verify_args+=(--yparam --ydiag)
+            bash ysuite/tools/retry_ci_dependency.sh gradle -p ysuite/plugins/ytaskmanager -PysuiteHostedYTaskTrial=true -PycommonRepository="$PWD/ycommon/common-build/build/sdk-repository" :app:assembleDebug --stacktrace
+            cp "$(find ysuite/plugins/ytaskmanager/app/build/outputs/apk/debug -name '*.apk' -type f | head -n1)" pilot-artifacts/YTaskManager-hosted-trial.apk
+            verify_args+=(--yparam --ydiag --ytaskmanager)
           fi
           python3 ysuite/tools/verify_capability_pilot_apks.py pilot-artifacts "$ANDROID_HOME/build-tools/36.0.0" "${verify_args[@]}"
       - uses: actions/upload-artifact@v4

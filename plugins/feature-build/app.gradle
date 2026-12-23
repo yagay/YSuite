@@ -1,8 +1,9 @@
 def spec = new groovy.json.JsonSlurper().parse(rootProject.file('plugin.json'))
 def migration = spec.migration
 def hostedYParamTrial = spec.id == 'yparam' && providers.gradleProperty('ysuiteHostedYParamTrial').orNull == 'true'
-def hostedYDiagTrial = spec.id == 'ydiag' && providers.gradleProperty('ysuiteHostedYDiagTrial').orNull == 'true'
-if ((hostedYParamTrial || hostedYDiagTrial) && gradle.startParameter.taskNames.any { it.toLowerCase(Locale.ROOT).contains('release') })
+def hostedReadOnlyTrial = (spec.id == 'ydiag' && providers.gradleProperty('ysuiteHostedYDiagTrial').orNull == 'true') ||
+        (spec.id == 'ytaskmanager' && providers.gradleProperty('ysuiteHostedYTaskTrial').orNull == 'true')
+if ((hostedYParamTrial || hostedReadOnlyTrial) && gradle.startParameter.taskNames.any { it.toLowerCase(Locale.ROOT).contains('release') })
     throw new GradleException('Hosted extension trials are Debug-only')
 def signing = ['YPLUGIN_KEYSTORE_PATH','YPLUGIN_KEYSTORE_PASSWORD','YPLUGIN_KEY_ALIAS','YPLUGIN_KEY_PASSWORD'].collect { System.getenv(it) }
 if (signing.any { it } && !signing.every { it }) throw new GradleException('Incomplete release signing configuration')
@@ -38,7 +39,7 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    if (hostedYDiagTrial) {
+    if (hostedReadOnlyTrial) {
         sourceSets.main.manifest.srcFile('src/hostedTrial/AndroidManifest.xml')
         sourceSets.main.java.setSrcDirs(['src/hostedTrial/java'])
     } else {
@@ -46,19 +47,19 @@ android {
         sourceSets.main.res.srcDir(new File(rootProject.projectDir, '../feature-build/src/main/res'))
     }
     packaging { jniLibs.pickFirsts += ['**/libbytehook.so'] }
-    if (hostedYParamTrial || hostedYDiagTrial) {
+    if (hostedYParamTrial || hostedReadOnlyTrial) {
         buildTypes.debug.applicationIdSuffix = '.hostedtest'
         if (hostedYParamTrial) sourceSets.debug.manifest.srcFile('src/hostedTrial/AndroidManifest.xml')
         packaging.resources.excludes += ['META-INF/xposed/**', 'assets/xposed_init']
     }
 }
-if (hostedYDiagTrial || hostedYParamTrial) {
+if (hostedReadOnlyTrial || hostedYParamTrial) {
     androidComponents.beforeVariants(androidComponents.selector().withBuildType('release')) { variant ->
         variant.enable = false
     }
 }
 dependencies {
-    if (!hostedYDiagTrial) {
+    if (!hostedReadOnlyTrial) {
         implementation project(':core')
         implementation project(':ui')
         implementation project(migration.module)

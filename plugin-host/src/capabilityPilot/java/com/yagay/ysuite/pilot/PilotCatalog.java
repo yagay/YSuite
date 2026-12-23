@@ -27,7 +27,8 @@ final class PilotCatalog {
     static final Token YPARAM_TEXT=YCapabilityProtocol.parseToken(YParamTextScale.CAPABILITY);
     static final Token YDIAG_SUMMARY=YCapabilityProtocol.parseToken(YDiagSnapshot.CAPABILITY);
     static final Token YDIAG_RESUME=YCapabilityProtocol.parseToken(YDiagResumeLease.CAPABILITY);
-    private static final Set<Token> SUPPORTED = Set.of(OBSERVE, ROOT_PROBE, YPARAM_TEXT, YDIAG_SUMMARY, YDIAG_RESUME);
+    static final Token YTASK_MEMORY=YCapabilityProtocol.parseToken(YTaskMemory.CAPABILITY);
+    private static final Set<Token> SUPPORTED = Set.of(OBSERVE, ROOT_PROBE, YPARAM_TEXT, YDIAG_SUMMARY, YDIAG_RESUME, YTASK_MEMORY);
     private static final Map<Token,YCapabilityRoutePlan.Adapter> YPARAM_ADAPTERS=Map.of(
             YPARAM_TEXT,new YCapabilityRoutePlan.Adapter(YParamTextScale.RESOURCE,YCapabilityRoutePlan.Access.MUTATE));
     private static final String FIXTURE_SAMPLE = "fixture.sample";
@@ -106,6 +107,7 @@ final class PilotCatalog {
             out.remove(YDIAG_SUMMARY);
             out.remove(YDIAG_RESUME);
         }
+        if(!YTaskMemory.PACKAGE.equals(p.pkg()))out.remove(YTASK_MEMORY);
         return out;
     }
     private Decision reconcile(Plugin p) {
@@ -140,6 +142,14 @@ final class PilotCatalog {
                 YDiagSnapshot.PKG.equals(expected.identity().packageName()) &&
                 installed().stream().anyMatch(p -> p.revision().equals(expected)
                         && selection(p).enabled().contains(token));
+    }
+    boolean taskMemoryAllowed(Revision expected) {
+        if(!YTaskMemory.PACKAGE.equals(expected.identity().packageName()))return false;
+        try{pm.getApplicationInfo(YTaskMemory.LEGACY,0);return false;}
+        catch(PackageManager.NameNotFoundException absent){ /* Old entry is not installed. */ }
+        catch(RuntimeException unknown){return false;}
+        return installed().stream().anyMatch(p->p.revision().equals(expected)
+                &&selection(p).enabled().contains(YTASK_MEMORY));
     }
     private YCapabilityRoutePlan.Route fontRoute(List<Plugin> plugins) {
         var leases=new ArrayList<YCapabilityRoutePlan.Lease>();

@@ -25,6 +25,8 @@ if "--yparam" in sys.argv[3:]:
     apk_names["YParam-hosted-trial.apk"]=("com.yagay.yparam.hostedtest","1;hook:yparam.textscale@1")
 if "--ydiag" in sys.argv[3:]:
     apk_names["YDiag-hosted-trial.apk"]=("com.yagay.ydiag.hostedtest","1;root:ydiag.process-summary@1;hook:ydiag.activity-resume@1")
+if "--ytaskmanager" in sys.argv[3:]:
+    apk_names["YTaskManager-hosted-trial.apk"]=("com.yagay.YTaskManager.hostedtest","1;root:ytaskmanager.memory-summary@1")
 signers=set()
 for name,(package,declaration) in apk_names.items():
     apk=base/name
@@ -52,7 +54,7 @@ for name,(package,declaration) in apk_names.items():
             assert any(act.get(a+"name")=="com.yagay.ysuite.pilot.PilotActivity" and act.get(a+"exported")=="false" for act in app.findall("activity"))
         else:
             assert not entries and "assets/xposed_init" not in z.namelist()
-            if name == "YDiag-hosted-trial.apk":
+            if name in {"YDiag-hosted-trial.apk","YTaskManager-hosted-trial.apk"}:
                 assert not app.findall("service") and not app.findall("provider")
                 assert not any(p.get(a+"name") in {
                     "android.permission.QUERY_ALL_PACKAGES", "android.permission.FOREGROUND_SERVICE",
