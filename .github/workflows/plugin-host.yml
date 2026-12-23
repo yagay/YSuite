@@ -2,11 +2,16 @@ name: Build YSuite manager (ARM64 Debug)
 on:
   push:
     branches: [main, "hardening/**"]
-    paths: ['plugin-host/**', 'tools/verify_plugin_host.py', '.github/workflows/plugin-host.yml']
+    paths: ['plugin-host/**', 'tools/verify_plugin_host.py', 'tools/track_manager_common.py', '.github/workflows/plugin-host.yml']
   pull_request:
     branches: [main]
-    paths: ['plugin-host/**', 'tools/verify_plugin_host.py', '.github/workflows/plugin-host.yml']
+    paths: ['plugin-host/**', 'tools/verify_plugin_host.py', 'tools/track_manager_common.py', '.github/workflows/plugin-host.yml']
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      base: {type: string, default: ''}
+      candidate: {type: string, default: ''}
+      candidate-version: {type: string, default: ''}
 
 permissions:
   contents: read
@@ -17,11 +22,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.base || github.sha }}
           path: ysuite
           persist-credentials: false
       - name: Verify host contract and resolve pinned SDK
         id: sdk
+        env:
+          CANDIDATE: ${{ inputs.candidate }}
+          CANDIDATE_VERSION: ${{ inputs.candidate-version }}
         run: |
+          if [ -n "$CANDIDATE" ]; then
+            python3 ysuite/tools/track_manager_common.py --root ysuite overlay "$CANDIDATE" "$CANDIDATE_VERSION"
+          fi
           python3 ysuite/tools/verify_plugin_host.py
           python3 -c 'import json; print("commit="+json.load(open("ysuite/plugin-host/ycommon.lock.json"))["commit"])' >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
@@ -96,6 +108,7 @@ jobs:
           mkdir -p artifacts
           cp "$APK" artifacts/YSuite-plugin-host-arm64-debug.apk
       - uses: actions/upload-artifact@v4
+        if: inputs.candidate == ''
         with:
           name: YSuite-plugin-host-arm64-debug
           path: artifacts/YSuite-plugin-host-arm64-debug.apk

@@ -104,13 +104,20 @@ class HubDownloadService : Service() {
         private const val NOTICE = 921042
         @Volatile internal var active = false
         internal fun start(context: Context,target: HubTarget,build: HubBuild) {
-            require(!active && build.artifactId != null)
-            context.startForegroundService(Intent(context,HubDownloadService::class.java).apply {
-                putExtra("target",target.json().toString())
-                putExtra("id",build.artifactId)
-                putExtra("size",build.bytes)
-                putExtra("digest",build.digest)
-            })
+            if (active) throw HubError("download_busy")
+            require(build.artifactId != null)
+            active = true
+            try {
+                context.startForegroundService(Intent(context,HubDownloadService::class.java).apply {
+                    putExtra("target",target.json().toString())
+                    putExtra("id",build.artifactId)
+                    putExtra("size",build.bytes)
+                    putExtra("digest",build.digest)
+                }) ?: throw HubError("download_start")
+            } catch (e: Exception) {
+                active = false
+                throw e
+            }
         }
     }
     private val executor = Executors.newSingleThreadExecutor()
@@ -165,10 +172,10 @@ class HubDownloadService : Service() {
                 val saved = File(installer,"verified-$id-${System.currentTimeMillis()}.apk")
                 // Atomic rename on the same volume; old result only replaced after full verification.
                 if (!apk.renameTo(saved)) throw HubError("apk_save")
-                if (!store.prefs.edit().putString("verified_target",target.json().toString()).putString("verified_file",saved.name).commit()) {
+                if (!store.rememberVerified(target,saved)) {
                     saved.delete(); throw HubError("apk_save")
                 }
-                installer.listFiles()?.sortedByDescending { it.lastModified() }?.drop(2)?.forEach { it.delete() }
+                runCatching { store.trimVerified(saved) }
                 status = "download_ready"
                 val directory = store.prefs.getString("download_directory",null)
                 if (directory != null) {
@@ -209,6 +216,7 @@ internal fun hubStatus(context: Context,status: String): String = context.getStr
     "download_ready" -> R.string.hub_ready
     "download_ready_export_failed" -> R.string.hub_export_failed
     "downloading" -> R.string.hub_working
+    "download_busy" -> R.string.hub_working
     "apk_signer" -> R.string.hub_bad_signer
     "apk_pin_required" -> R.string.hub_pin_required
     "apk_package","apk_ambiguous","apk_invalid" -> R.string.hub_bad_package

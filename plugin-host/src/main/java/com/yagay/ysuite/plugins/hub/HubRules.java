@@ -2,6 +2,7 @@ package com.yagay.ysuite.plugins.hub;
 
 import java.net.URI;
 import java.util.List;
+import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -12,6 +13,28 @@ public final class HubRules {
     private static final Pattern ARTIFACT = Pattern.compile("[A-Za-z0-9_. -]{1,180}");
     private HubRules() {}
     public record Artifact(long id, String name, boolean expired) {}
+    public record IndexedArtifact(long id, long runId, String name, boolean expired, String branch,
+                                  long repositoryId, long headRepositoryId) {}
+    public static List<Long> artifactRuns(String name, String branch, List<IndexedArtifact> sortedNewestFirst) {
+        var eligible = new LinkedHashSet<Long>();
+        for (var item : sortedNewestFirst) {
+            if (item.id > 0 && item.runId > 0 && !item.expired && name.equals(item.name)
+                    && branch.equals(item.branch) && item.repositoryId > 0
+                    && item.repositoryId == item.headRepositoryId) eligible.add(item.runId);
+        }
+        return List.copyOf(eligible);
+    }
+    public static boolean downloadableRun(long expectedWorkflow, long workflow, String expectedRepo, String sourceRepo,
+                                          String expectedBranch, String branch, String event, String state) {
+        return expectedWorkflow > 0 && expectedWorkflow == workflow
+                && trustedRun(expectedRepo, sourceRepo, expectedBranch, branch, event, state);
+    }
+    public static String downloadSlot(String repo, String pkg, String workflow, String branch, String artifact) {
+        var key = new StringBuilder("verified:");
+        for (String field : List.of(repo, pkg, workflow, branch, artifact))
+            key.append(field.length()).append(':').append(field);
+        return key.toString();
+    }
     public static String repo(String raw) {
         if (raw == null || !REPO.matcher(raw).matches()) return null;
         String name = raw.substring(raw.indexOf('/') + 1);

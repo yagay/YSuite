@@ -38,7 +38,8 @@ gradle = (host / "build.gradle.kts").read_text()
 assert "project(" not in gradle and "libxposed" not in gradle
 lock = json.loads((host / "ycommon.lock.json").read_text())
 assert re.fullmatch("[0-9a-f]{40}",lock["commit"])
-assert f'common-bom:{lock["version"]}' in gradle
+assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", lock["version"])
+assert 'file("ycommon.lock.json")' in gradle and 'common-bom:$commonVersion' in gradle
 source=(host/"src/main/java/com/yagay/ysuite/plugins/PluginHostActivity.kt").read_text()
 assert "YWindowInsets.install(window,root)" in source
 assert "setOnApplyWindowInsetsListener" not in source

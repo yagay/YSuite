@@ -4,6 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.KeyStore
@@ -13,7 +14,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 internal data class HubChat(val repo: String, val title: String, val url: String)
-internal class HubStore(context: Context) {
+internal class HubStore(private val context: Context) {
     val prefs = context.getSharedPreferences("suite_project_manager",Context.MODE_PRIVATE)
     private val keystore = "ysuite.project.github.v1"
     private fun key(create: Boolean): SecretKey {
@@ -58,6 +59,41 @@ internal class HubStore(context: Context) {
         }.sortedBy { it.pkg }.toList()
     fun setTarget(target: HubTarget) { prefs.edit().putString(slot(target.repo,target.pkg),target.json().toString()).apply() }
     fun removeTarget(target: HubTarget) { prefs.edit().remove(slot(target.repo,target.pkg)).apply() }
+
+    private fun verifiedSlot(target: HubTarget) =
+        HubRules.downloadSlot(target.repo,target.pkg,target.workflow,target.branch,target.artifact)
+    private fun installerFile(name: String?): File? =
+        name?.takeIf { it.matches(Regex("verified-[0-9]+-[0-9]+[.]apk")) }
+            ?.let { File(HubApk.dir(context),"installer/$it") }?.takeIf { it.isFile }
+    fun verified(target: HubTarget): File? {
+        installerFile(prefs.getString(verifiedSlot(target),null))?.let { return it }
+        val prior = latestVerified() ?: return null
+        return prior.second.takeIf { verifiedSlot(prior.first) == verifiedSlot(target) }
+    }
+    fun latestVerified(): Pair<HubTarget,File>? {
+        val target = prefs.getString("verified_target",null)?.let {
+            runCatching { HubTarget.from(JSONObject(it)) }.getOrNull()
+        } ?: return null
+        return target to (installerFile(prefs.getString("verified_file",null)) ?: return null)
+    }
+    fun rememberVerified(target: HubTarget, file: File): Boolean = prefs.edit()
+        .putString(verifiedSlot(target),file.name)
+        .putString("verified_target",target.json().toString())
+        .putString("verified_file",file.name).commit()
+    fun trimVerified(saved: File) {
+        var bytes = saved.length()
+        var count = 1
+        saved.parentFile?.listFiles()?.filter { it != saved && it.isFile }
+            ?.sortedByDescending { it.lastModified() }?.forEach { file ->
+                if (count >= 8 || bytes + file.length() > 1024L * 1024 * 1024) file.delete()
+                else { count++; bytes += file.length() }
+            }
+        val edit = prefs.edit()
+        prefs.all.forEach { (key,value) ->
+            if (key.startsWith("verified:") && installerFile(value as? String) == null) edit.remove(key)
+        }
+        edit.apply()
+    }
 
     fun chats(repo: String): List<HubChat> = allChats().filter { it.repo == repo }
     private fun allChats(): List<HubChat> = decode(JSONArray(prefs.getString("bindings","[]")))

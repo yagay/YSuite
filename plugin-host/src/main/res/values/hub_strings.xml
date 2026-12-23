@@ -76,4 +76,7 @@
     <string name="hub_web_open">Open GitHub</string>
     <string name="hub_web_unavailable">Could not start the local GitHub login callback.</string>
     <string name="hub_web_expired">GitHub authorisation timed out. Start again.</string>
+    <string name="hub_latest_workflow">Latest workflow: %1$s</string>
+    <string name="hub_usable_build">Latest downloadable build: %1$s</string>
+    <string name="hub_artifact_lookup_error">Build lookup incomplete (%1$s).</string>
 </resources>

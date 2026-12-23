@@ -25,6 +25,7 @@ internal data class HubTarget(val repo: String, val pkg: String, val workflow: S
 internal data class HubRepo(val key: String, val privateRepo: Boolean)
 internal data class HubBuild(val id: Long, val state: String, val updated: String,
     val artifactId: Long? = null, val bytes: Long = 0, val digest: String = "")
+internal data class HubBuilds(val latest: HubBuild?, val downloadable: HubBuild?, val lookupError: String? = null)
 internal data class HubDeviceCode(val client: String, val device: String, val user: String, val interval: Int, val deadline: Long)
 internal class HubError(val reason: String) : Exception(reason)
 
@@ -93,29 +94,64 @@ internal class HubGitHub(private val token: String?) {
         }
         return result.values.toList()
     }
-    fun build(target: HubTarget): HubBuild? {
+    // Workflow status and the last usable build are intentionally independent.
+    fun builds(target: HubTarget): HubBuilds {
         val path = "/repos/${target.repo}/actions"
-        val shared = target.repo == "yagay/ysuite" && target.workflow == "plugins-ci.yml"
-        val limit = if(shared) 15 else 1
-        val runs = JSONObject(api("$path/workflows/${enc(target.workflow)}/runs?branch=${enc(target.branch)}&per_page=$limit"))
+        val runs = JSONObject(api("$path/workflows/${enc(target.workflow)}/runs?branch=${enc(target.branch)}&per_page=1"))
             .getJSONArray("workflow_runs")
-        if (runs.length() == 0) return null
-        val latest = inspectBuild(path,runs.getJSONObject(0),target)
-        if (!shared || latest.artifactId != null) return latest
-        for(i in 1 until runs.length()) {
-            val match=inspectBuild(path,runs.getJSONObject(i),target)
-            if(match.artifactId != null)return match
+        val run = runs.optJSONObject(0) ?: return HubBuilds(null,null)
+        val latest = describe(run)
+        val workflow = run.optLong("workflow_id")
+        return try {
+            val current = inspectBuild(path,run,target,workflow)
+            val usable = current.takeIf { it.artifactId != null }
+                ?: indexedBuild(path,target,workflow,latest.id)
+            HubBuilds(latest,usable)
+        } catch (e: HubError) {
+            HubBuilds(latest,null,e.reason)
+        } catch (e: Exception) {
+            if (Thread.currentThread().isInterrupted) throw e
+            HubBuilds(latest,null,"unavailable")
         }
-        return latest
     }
-    private fun inspectBuild(path: String,run: JSONObject,target: HubTarget): HubBuild {
-        val runId = run.getLong("id")
+
+    private fun indexedBuild(path: String,target: HubTarget,workflow: Long,latestId: Long): HubBuild? {
+        if (workflow <= 0) throw HubError("workflow_unknown")
+        val seen = mutableSetOf(latestId)
+        for (page in 1..5) {
+            val rows = JSONObject(api("$path/artifacts?name=${enc(target.artifact)}&per_page=100&page=$page"))
+                .getJSONArray("artifacts")
+            val indexed = (0 until rows.length()).mapNotNull { i ->
+                val item = rows.optJSONObject(i) ?: return@mapNotNull null
+                val run = item.optJSONObject("workflow_run") ?: return@mapNotNull null
+                HubRules.IndexedArtifact(item.optLong("id"),run.optLong("id"),item.optString("name"),
+                    item.optBoolean("expired",true),run.optString("head_branch"),
+                    run.optLong("repository_id"),run.optLong("head_repository_id"))
+            }
+            for (id in HubRules.artifactRuns(target.artifact,target.branch,indexed)) {
+                if (!seen.add(id)) continue
+                if (seen.size > 26) throw HubError("artifact_limit")
+                val run = JSONObject(api("$path/runs/$id"))
+                if (run.optLong("id") != id) continue
+                val match = inspectBuild(path,run,target,workflow)
+                if (match.artifactId != null) return match
+            }
+            if (rows.length() < 100) return null
+        }
+        throw HubError("artifact_limit")
+    }
+
+    private fun describe(run: JSONObject): HubBuild {
         val state = run.optString("conclusion").takeUnless { it.isBlank() || it == "null" } ?: run.optString("status")
-        val base = HubBuild(runId,state,run.optString("updated_at"))
-        // A PR/fork run is never an installation source, even if the artifact name is identical.
+        return HubBuild(run.getLong("id"),state,run.optString("updated_at"))
+    }
+
+    private fun inspectBuild(path: String,run: JSONObject,target: HubTarget,workflow: Long): HubBuild {
+        val base = describe(run)
+        val runId = base.id
         val source = run.optJSONObject("head_repository")?.optString("full_name")
-        if (!HubRules.trustedRun(target.repo,source,target.branch,run.optString("head_branch"),
-                run.optString("event"),state)) return base
+        if (!HubRules.downloadableRun(workflow,run.optLong("workflow_id"),target.repo,source,target.branch,
+                run.optString("head_branch"),run.optString("event"),base.state)) return base
         val candidates = mutableListOf<HubRules.Artifact>()
         val metadata = mutableMapOf<Long,JSONObject>()
         for (page in 1..10) {

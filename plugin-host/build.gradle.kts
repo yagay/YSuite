@@ -1,4 +1,10 @@
 plugins { id("com.android.application") version "9.2.1" }
+val commonLock = groovy.json.JsonSlurper().parseText(
+    providers.fileContents(layout.projectDirectory.file("ycommon.lock.json")).asText.get()
+) as Map<*, *>
+val commonVersion = commonLock["version"] as String
+require(commonVersion.matches(Regex("[0-9]+[.][0-9]+[.][0-9]+"))) { "Invalid Common lock version" }
+
 // Only a public GitHub App Client ID may be compiled into the APK.
 val defaultGitHubAppClientId = providers.gradleProperty("githubAppClientId")
     .orElse(providers.environmentVariable("YAGAY_GITHUB_CLIENT_ID")).getOrElse("").trim()
@@ -56,7 +62,7 @@ android {
     }
 }
 dependencies {
-    implementation(platform("com.yagay.ycommon:common-bom:0.13.1"))
+    implementation(platform("com.yagay.ycommon:common-bom:$commonVersion"))
     implementation("com.yagay.ycommon:common-core")
     implementation("com.yagay.ycommon:common-ui")
     implementation("com.yagay.ycommon:common-services")

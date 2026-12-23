@@ -24,7 +24,6 @@ import com.yagay.xhongguo.ui.UiTheme
 import com.yagay.ysuite.plugins.R
 import com.yagay.ysuite.plugins.BuildConfig
 import org.json.JSONObject
-import java.io.File
 import java.util.Locale
 import java.util.concurrent.Executors
 
@@ -148,6 +147,7 @@ internal class HubPages(private val host: Activity,private val theme: UiTheme,pr
         val targets = if(pkg==null && choices.isEmpty()) store.targets(repo) else listOfNotNull(resolved)
         targets.forEach { target ->
             card.addView(ui.actionRow(s(R.string.hub_check_build),"${target.pkg} · ${target.artifact}","download",click={ build(target) }))
+            if (store.verified(target) != null) row(card,R.string.hub_install,target.pkg,"download") { install(target) }
         }
         row(card,R.string.hub_configure,s(R.string.hub_configure_note),"tune") {
             chooseTarget(repo,pkg,resolved,targets) { dialog.dismiss();details(repo,pkg,sharedId,choices) }
@@ -210,21 +210,32 @@ internal class HubPages(private val host: Activity,private val theme: UiTheme,pr
     }
     private fun build(target: HubTarget) {
         toast(s(R.string.hub_working))
-        job({ HubGitHub(store.token()).build(target) }) { result ->
-            result.onFailure(::showError).onSuccess { build ->
-                if(build==null) { toast(s(R.string.hub_no_build));return@onSuccess }
-                val summary=build.state + " · " + build.updated + "\n" + (if(build.artifactId==null) s(R.string.hub_no_artifact)
-                    else "${target.artifact} · " + android.text.format.Formatter.formatFileSize(host,build.bytes))
+        job({ HubGitHub(store.token()).builds(target) }) { result ->
+            result.onFailure(::showError).onSuccess { builds ->
+                val latest = builds.latest
+                val usable = builds.downloadable
+                val cached = store.verified(target)
+                if (latest == null && cached == null) { toast(s(R.string.hub_no_build)); return@onSuccess }
+                val summary = listOfNotNull(
+                    latest?.let { s(R.string.hub_latest_workflow,"${it.state} · ${it.updated} · #${it.id}") },
+                    usable?.let { s(R.string.hub_usable_build,"#${it.id} · ${it.updated} · ${android.text.format.Formatter.formatFileSize(host,it.bytes)}") }
+                        ?: builds.lookupError?.let { s(R.string.hub_artifact_lookup_error,it) }
+                        ?: s(R.string.hub_no_artifact)
+                ).joinToString("\n\n")
                 val dialog=AlertDialog.Builder(host).setTitle(target.pkg).setMessage(summary)
-                    .setNeutralButton(R.string.hub_actions) { _,_ -> open("https://github.com/${target.repo}/actions/runs/${build.id}") }
                     .setNegativeButton(android.R.string.cancel,null)
-                if(build.artifactId!=null) dialog.setPositiveButton(R.string.hub_download) { _,_ ->
+                val runToOpen = usable ?: latest
+                if (cached != null) dialog.setNeutralButton(R.string.hub_install) { _,_ -> install(target) }
+                else if (runToOpen != null) dialog.setNeutralButton(R.string.hub_actions) { _,_ ->
+                    open("https://github.com/${target.repo}/actions/runs/${runToOpen.id}")
+                }
+                if(usable?.artifactId!=null) dialog.setPositiveButton(R.string.hub_download) { _,_ ->
                     if(Build.VERSION.SDK_INT>=33 && host.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED &&
                         !store.prefs.getBoolean("notification_asked",false)) {
                         store.prefs.edit().putBoolean("notification_asked",true).apply()
-                        pending=target to build
+                        pending=target to usable
                         host.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS),523)
-                    } else download(target,build)
+                    } else download(target,usable)
                 }
                 dialog.show()
             }
@@ -241,19 +252,22 @@ internal class HubPages(private val host: Activity,private val theme: UiTheme,pr
         val raw=store.prefs.getString("download_status",null)
         val status=if(!HubDownloadService.active && raw=="downloading") "download_interrupted" else raw
         row(card,R.string.hub_download,status?.let { hubStatus(host,it) } ?: s(R.string.hub_no_download),"download") { redraw() }
-        val target=store.prefs.getString("verified_target",null)?.let { runCatching { HubTarget.from(JSONObject(it)) }.getOrNull() }
-        val file=store.prefs.getString("verified_file",null)?.takeIf { it.matches(Regex("verified-[0-9]+-[0-9]+[.]apk")) }
-            ?.let { File(HubApk.dir(host),"installer/$it") }
-        if(target!=null && file!=null && file.isFile && !HubDownloadService.active) row(card,R.string.hub_install,target.pkg,"download") {
-            if(!host.packageManager.canRequestPackageInstalls()) {
-                AlertDialog.Builder(host).setMessage(R.string.hub_allow_install).setNegativeButton(android.R.string.cancel,null)
-                    .setPositiveButton(android.R.string.ok) { _,_ ->
-                        runCatching { host.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:${host.packageName}"))) }.onFailure(::showError)
-                    }.show()
-            } else job({ HubApk.verify(host,file,target) }) { result ->
-                result.onFailure(::showError).onSuccess {
-                    if(!HubDownloadService.active) runCatching { host.startActivity(HubApk.install(host,file)) }.onFailure(::showError)
-                }
+        store.latestVerified()?.let { (saved,_) ->
+            val current = store.target(saved.repo,saved.pkg) ?: saved
+            if (store.verified(current) != null) row(card,R.string.hub_install,current.pkg,"download") { install(current) }
+        }
+    }
+    private fun install(target: HubTarget) {
+        if (HubDownloadService.active) { toast(s(R.string.hub_working)); return }
+        val file = store.verified(target) ?: run { toast(s(R.string.hub_no_download)); return }
+        if (!host.packageManager.canRequestPackageInstalls()) {
+            AlertDialog.Builder(host).setMessage(R.string.hub_allow_install).setNegativeButton(android.R.string.cancel,null)
+                .setPositiveButton(android.R.string.ok) { _,_ ->
+                    runCatching { host.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:${host.packageName}"))) }.onFailure(::showError)
+                }.show()
+        } else job({ HubApk.verify(host,file,target) }) { result ->
+            result.onFailure(::showError).onSuccess {
+                if (!HubDownloadService.active) runCatching { host.startActivity(HubApk.install(host,file)) }.onFailure(::showError)
             }
         }
     }

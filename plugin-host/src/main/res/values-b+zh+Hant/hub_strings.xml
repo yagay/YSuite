@@ -76,4 +76,7 @@
     <string name="hub_web_open">開啟 GitHub</string>
     <string name="hub_web_unavailable">無法啟動本機 GitHub 登入回呼。</string>
     <string name="hub_web_expired">GitHub 授權已逾時，請重新登入。</string>
+    <string name="hub_latest_workflow">工作流程最新狀態：%1$s</string>
+    <string name="hub_usable_build">最近可下載安裝的組建：%1$s</string>
+    <string name="hub_artifact_lookup_error">未能完成組建搜尋（%1$s）。</string>
 </resources>

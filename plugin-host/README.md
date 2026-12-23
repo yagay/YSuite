@@ -1,6 +1,6 @@
 # YSuite manager
 
-The independent manager is the primary main-branch build. YCommon 0.13.1 is pinned by commit.
+The independent manager is the primary main-branch build. YCommon is pinned by commit; see [the manager lock](ycommon.lock.json).
 It depends only on Common Core, UI and Services; it has no Hook or embedded business modules.
 
 - Auto-discover installed APK declarations, including different signatures, without a project list.
@@ -31,12 +31,17 @@ Switch to **GitHub projects** inside the Plugins page. The same manager owns dis
 Only installed manifest declarations count as installed plugins. Repository entries can exist independently.
 Installed candidates join on the declared repository and package, not a name heuristic. Shared YSuite releases retain
 their existing plugin-tag policy and stable update UI; Actions builds are separate. Known shared targets use the
-declared plugin ID (not repository latest); the shared workflow looks back at up to 15 runs for that exact artifact.
+declared plugin ID (not repository latest). Status of the latest workflow run is shown separately
+from the newest usable artifact. All targets search by exact artifact name instead of scanning unrelated runs,
+then confirm the run belongs to the selected workflow and branch and re-check the artifact in that run.
+An incomplete lookup is reported separately from an exhausted search.
 For external workflows or new installs, add a target with the expected package, workflow, branch, and exact artifact name.
 No private credentials, browser cookies or projects are read until the user authorises GitHub. Device flow uses a
 GitHub App Client ID (no embedded client secret); a fine-grained read-only token can also be entered locally.
 
-The download runs as a user-started foreground job. Verified results appear in **Diagnostics → Open Android installer**.
+The download runs as a user-started foreground job. Open the plugin project to install its verified APK;
+Diagnostics also retains an entry for the last result. A new download for a different target does not replace it
+until bounded cache eviction. Installation rechecks the APK against the current target.
 An installed app's active signer must match, or, for a first install, the target needs a SHA-256 signer pin obtained
 independently. A signed Debug APK cannot replace a differently signed release. Builds are never installed automatically.
 The private APK is retained for retry/installation; a user-selected folder can also receive a copy via SAF.
@@ -58,7 +63,7 @@ access and read-only Actions permissions.
 Without a configured Client ID, the first login asks for the public ID; it is remembered after
 successful sign-in. With an ID, **Settings → Sign in with GitHub** copies the device code and
 opens the official GitHub device page. Paste the code there and approve. YSuite completes sign-in
-while waiting; it does not receive your GitHub password. A fully code-free OAuth callback is not enabled.
+while waiting; it does not receive your GitHub password. The public build does not enable the code-free callback.
 
 ### Personal-only legacy browser login (no device code)
 
@@ -94,3 +99,32 @@ contains the secret. Never publish or upload them to Actions, Releases, or a pub
 CI refuses these settings and builds the normal APK with the private callback disabled.
 Use **Settings → Sign in with GitHub**. If your browser blocks the automatic return,
 close the GitHub tab to return to YSuite. The OS still enforces signing compatibility on updates.
+
+
+## Migration acceptance checklist (real device)
+
+1. Keep the old Hub and any embedded YSuite installed. Install the manager Debug
+   APK (`com.yagay.YSuite.plugins`) alongside them, not over them.
+2. Export the migration JSON from the old Hub; select it in manager **Settings →
+   Import from YagaYHub**. Open a migrated binding and import the same JSON again:
+   the second import should add zero. Confirm existing bindings are unchanged.
+   Re-authorise GitHub and reselect the download folder; neither tokens nor folder access migrate.
+3. In a **private local build** only, test the official GitHub browser login and
+   return without typing an ID or device code. Verify that cancellation does not sign in
+   or replace the active account and retry works; verify a successful sign-in against
+   the intended account. Do not upload that private APK.
+4. Find a package whose newest run is queued or missing its artifact. Confirm that
+   the latest status and the older available build are both shown. Download and
+   verify one APK, open the matching project's installer, and cancel at Android's
+   confirmation. A mismatched signer must be refused without uninstalling anything.
+5. Repeat with a second package on the same repository; each project must only
+   offer its own APK. This is an acceptance checklist, not evidence of a passed phone test.
+
+## YCommon updates
+
+`Track YCommon` (`track-ycommon.yml`) checks YCommon main against both manager and
+new-plugin template locks. ARM64 Debug for the manager and the generated standard/Hook
+fixtures must pass against the exact same SDK commit. On YSuite main, scheduled or manual
+runs can then promote only the two verified locks. Pushes preview but do not promote.
+Failed builds, changed refs or incompatible SDK contracts keep the old pins. Existing
+plugin pins and the legacy root build are not changed, and the workflow never publishes.
