@@ -39,7 +39,12 @@ for name,(package,declaration) in apk_names.items():
             assert "staticScope=true" in z.read(XPOSED+"module.prop").decode()
             provider=next(p for p in app.findall("provider") if p.get(a+"authorities")==HOST+".extension.pilot")
             assert provider.get(a+"permission")==HOST+".OBSERVE" and provider.get(a+"grantUriPermissions")=="false"
-            assert any(p.get(a+"name")==HOST+".OBSERVE" and p.get(a+"protectionLevel")=="signature" for p in manifest.findall("permission"))
+            permissions=[p for p in manifest.findall("permission") if p.get(a+"name")==HOST+".OBSERVE"]
+            assert len(permissions)==1,(apk,[p.attrib for p in permissions])
+            protection=permissions[0].get(a+"protectionLevel","")
+            # apkanalyzer can print the compiled enum as a decimal/hex integer.
+            assert protection=="signature" or (re.fullmatch(r"(?:0x[0-9a-fA-F]+|[0-9]+)",protection)
+                    and int(protection,16 if protection.startswith("0x") else 10)==2), protection
             assert any(act.get(a+"name")=="com.yagay.ysuite.pilot.PilotActivity" and act.get(a+"exported")=="false" for act in app.findall("activity"))
         else:
             assert not entries
