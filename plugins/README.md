@@ -30,7 +30,9 @@ Hook 模板为无行为入口，scope 必须明确指定，不注入 YSuite 或�
 `plugin.json` 和标准 `ycommon.toml`，用 `com.yagay.ycommon.android` 生成
 发现协议，直接打开原功能 Activity，不经过旧 `standalone/host` 转发器。
 功能源码继续在原目录维护，同一份源码也可供旧版兼容构建，避免复制两套。
-新插件的 APK 不需要已安装 YSuite。仅保留原功能仍依赖的生命周期/能力桥接，
+插件功能不依赖 YSuite 运行。迁移后的 APK 默认隐藏桌面图标；安装后从 YSuite → 插件打开，
+需要时在插件内 YCommon → 显示桌面图标恢复。只切换本插件的桌面入口，不停用 APK、
+Hook 或管理器发现入口。仅保留原功能仍依赖的生命周期/能力桥接，
 不把管理器、其他插件或旧壳编入新 APK。
 
 所有迁移插件从同一 Common SDK 接入：语言和同步设置使用标准 Common 功能，

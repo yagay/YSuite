@@ -2,8 +2,10 @@ package com.yagay.ysuite.plugin;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.widget.Toast;
@@ -33,10 +35,44 @@ public final class CommonDiagnosticsActivity extends YSafeActivity {
         } else {
             var activity = YUiCommonBridge.activity(context);
             if (activity == null || activity.isFinishing()) return;
+            ComponentName launcher = new ComponentName(activity.getPackageName(),
+                    activity.getPackageName() + ".PluginLauncher");
+            Boolean shown = isLauncherShown(activity,launcher);
+            String language = activity.getString(R.string.ysp_common_language);
+            String export = activity.getString(R.string.ysp_common_export);
+            String[] options = shown == null ? new String[]{language,export}
+                    : new String[]{language,export,activity.getString(shown
+                        ? R.string.ysp_common_hide_icon : R.string.ysp_common_show_icon)};
             new AlertDialog.Builder(activity).setTitle("YCommon")
-                    .setItems(new String[]{activity.getString(R.string.ysp_common_language), activity.getString(R.string.ysp_common_export)},(dlg,n) ->
-                        open(activity,n == 0 ? YUiCommonBridge.LANGUAGE : YUiCommonBridge.DIAGNOSTICS))
-                    .setNegativeButton(android.R.string.cancel,null).show();
+                    .setItems(options,(dlg,n) -> {
+                        if (n == 0) open(activity,YUiCommonBridge.LANGUAGE);
+                        else if (n == 1) open(activity,YUiCommonBridge.DIAGNOSTICS);
+                        else if (shown != null) setLauncherShown(activity,launcher,!shown);
+                    }).setNegativeButton(android.R.string.cancel,null).show();
+        }
+    }
+    // Only this app's desktop alias is toggled. The generated YCommon entry and its target are untouched.
+    private static Boolean isLauncherShown(Context context,ComponentName launcher) {
+        var pm = context.getPackageManager();
+        try {
+            var info = pm.getActivityInfo(launcher,PackageManager.MATCH_DISABLED_COMPONENTS);
+            if (info.targetActivity == null) return null;
+            return switch (pm.getComponentEnabledSetting(launcher)) {
+                case PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true;
+                case PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> info.enabled;
+                default -> false;
+            };
+        } catch (PackageManager.NameNotFoundException | RuntimeException unavailable) {
+            return null;
+        }
+    }
+    private static void setLauncherShown(Context context,ComponentName launcher,boolean shown) {
+        try {
+            context.getPackageManager().setComponentEnabledSetting(launcher,shown
+                    ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                    : PackageManager.COMPONENT_ENABLED_STATE_DISABLED,PackageManager.DONT_KILL_APP);
+        } catch (RuntimeException unavailable) {
+            Toast.makeText(context,R.string.ysp_common_icon_failed,Toast.LENGTH_LONG).show();
         }
     }
     private static void launch(Context context,Intent intent) {

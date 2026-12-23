@@ -47,6 +47,15 @@ if migration:
     entries=[x for x in app.findall("activity")+app.findall("activity-alias")
              if any(n.get(a+"name")=="com.yagay.ycommon.PLUGIN_ENTRY" for n in x.findall("intent-filter/action"))]
     assert len(entries)==1 and entries[0].get(a+"targetActivity")==migration["entry"]
+    assert entries[0].get(a+"enabled") != "false" and entries[0].get(a+"exported") == "true"
+    desktop = [x for x in app.findall("activity") + app.findall("activity-alias")
+               if any(n.get(a+"name") in {"android.intent.category.LAUNCHER", "android.intent.category.LEANBACK_LAUNCHER"}
+                      for n in x.findall("intent-filter/category"))]
+    assert len(desktop) == 1 and desktop[0].get(a+"name") == spec["applicationId"] + ".PluginLauncher"
+    assert desktop[0].get(a+"enabled") == "false" and desktop[0].get(a+"targetActivity") == migration["entry"]
+    assert any(x.get(a+"name") == migration["entry"] and x.get(a+"enabled") != "false"
+               for x in app.findall("activity"))
+
     metadata={node.get(a+"name"):node.get(a+"value") for node in entries[0].findall("meta-data")}
     assert metadata["com.yagay.ycommon.SDK_VERSION"]==spec["common"]["version"] and metadata["com.yagay.ycommon.PLUGIN_ID"]==spec["id"]
     assert app.get(a+"name")=="com.yagay.ysuite.plugin.CommonPluginApplication"

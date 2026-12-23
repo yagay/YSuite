@@ -4,4 +4,7 @@
     <string name="ysp_common_saved">診斷 ZIP 已儲存</string>
     <string name="ysp_common_failed">無法儲存診斷 ZIP</string>
     <string name="ysp_common_busy">正在匯出診斷</string>
+    <string name="ysp_common_show_icon">顯示桌面圖示</string>
+    <string name="ysp_common_hide_icon">隱藏桌面圖示</string>
+    <string name="ysp_common_icon_failed">無法變更桌面圖示</string>
 </resources>
