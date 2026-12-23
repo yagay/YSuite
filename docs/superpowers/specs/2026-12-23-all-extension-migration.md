@@ -1,0 +1,7 @@
+# All eleven extension APKs, one privileged host
+
+Acceptance is one candidate delivery for all eleven, not a phased rollout of new APKs. Keep independent APKs and their existing feature pages; no code-loading from downloaded extension APKs, no exposed shell transport and no always-on privileged callbacks merely because an APK was installed. Use Common's versioned declaration as input and YSuite-owned adapters as the authority. Ordinary builds and existing installations are unaffected until parity and migration are verified.
+
+Design: a host adapter is an operation, not a plugin package name or a shell script. Requests are checked against the current installed package, fixed signer identity and explicit operation grants. Host-approved read-only subscribers can reuse a target. Writes need exactly one explicit owner; without conflict resolution, dispatch no writer. Remove only the affected subscription when an extension changes or is uninstalled. Never roll back a shared state that another extension still owns.
+
+Per-extension parity is separately checked before removing standalone registrations, starting with Android components, cross-UID data and services, install/uninstall lifecycle, and existing root commands. The legacy in-process root gateway takes command strings and must not be made into an IPC endpoint. Preserve the associated local fallback until the equivalent bounded handler has device evidence. No migration of data or privileges occurs implicitly.

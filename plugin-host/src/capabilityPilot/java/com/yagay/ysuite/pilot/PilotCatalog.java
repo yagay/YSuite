@@ -5,12 +5,14 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import com.yagay.common.sdk.plugin.YCapabilityProtocol;
+import com.yagay.common.sdk.plugin.YCapabilityRoutePlan;
 import com.yagay.common.sdk.plugin.YCapabilityProtocol.Selection;
 import com.yagay.common.sdk.plugin.YCapabilityProtocol.Token;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** Same-signed pilot extensions only. No fixed extension-discovery package list. */
@@ -19,6 +21,9 @@ final class PilotCatalog {
     static final Token OBSERVE = YCapabilityProtocol.parseToken("hook:pilot.observe@1");
     static final Token ROOT_PROBE = YCapabilityProtocol.parseToken("root:pilot.identity@1");
     private static final Set<Token> SUPPORTED = Set.of(OBSERVE,ROOT_PROBE);
+    private static final String FIXTURE_SAMPLE = "fixture.sample";
+    private static final Map<Token,YCapabilityRoutePlan.Adapter> HOOK_ADAPTERS = Map.of(
+            OBSERVE,new YCapabilityRoutePlan.Adapter(FIXTURE_SAMPLE,YCapabilityRoutePlan.Access.OBSERVE));
     record Plugin(String pkg, String label, long installedAt, String version, Set<Token> declares) {}
     private final Context context;
     private final PackageManager pm;
@@ -71,6 +76,14 @@ final class PilotCatalog {
                 && selection(p).enabled().contains(ROOT_PROBE));
     }
     List<String> observers() {
-        return installed().stream().filter(p->selection(p).enabled().contains(OBSERVE)).map(Plugin::pkg).collect(java.util.stream.Collectors.toList());
+        var active = new ArrayList<YCapabilityRoutePlan.Lease>();
+        for (var plugin:installed()) {
+            if (selection(plugin).enabled().contains(OBSERVE)) {
+                active.add(new YCapabilityRoutePlan.Lease(plugin.pkg(),OBSERVE));
+            }
+        }
+        var route=YCapabilityRoutePlan.compile(HOOK_ADAPTERS,active).routes().get(FIXTURE_SAMPLE);
+        return route==null?java.util.Collections.emptyList():route.observers().stream()
+                .map(YCapabilityRoutePlan.Lease::installation).collect(java.util.stream.Collectors.toList());
     }
 }

@@ -2,10 +2,10 @@ name: Build YSuite manager (ARM64 Debug)
 on:
   push:
     branches: [main, "hardening/**"]
-    paths: ['plugin-host/**', 'config/generated/standalone-features.tsv', 'tools/verify_plugin_host.py', 'tools/verify_capability_pilot_apks.py', 'tools/track_manager_common.py', '.github/workflows/plugin-host.yml']
+    paths: ['plugin-host/**', 'config/generated/standalone-features.tsv', 'tools/verify_plugin_host.py', 'tools/verify_capability_pilot_apks.py', 'tools/verify_hosted_migration.py', 'config/privilege-migration/**', 'tools/track_manager_common.py', '.github/workflows/plugin-host.yml']
   pull_request:
     branches: [main]
-    paths: ['plugin-host/**', 'config/generated/standalone-features.tsv', 'tools/verify_plugin_host.py', 'tools/verify_capability_pilot_apks.py', 'tools/track_manager_common.py', '.github/workflows/plugin-host.yml']
+    paths: ['plugin-host/**', 'config/generated/standalone-features.tsv', 'tools/verify_plugin_host.py', 'tools/verify_capability_pilot_apks.py', 'tools/verify_hosted_migration.py', 'config/privilege-migration/**', 'tools/track_manager_common.py', '.github/workflows/plugin-host.yml']
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -35,6 +35,7 @@ jobs:
             python3 ysuite/tools/track_manager_common.py --root ysuite overlay "$CANDIDATE" "$CANDIDATE_VERSION"
           fi
           python3 ysuite/tools/verify_plugin_host.py
+          if [ -f ysuite/config/privilege-migration/batch-v1.json ]; then python3 ysuite/tools/verify_hosted_migration.py; fi
           python3 -c 'import json; print("commit="+json.load(open("ysuite/plugin-host/ycommon.lock.json"))["commit"])' >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
