@@ -12,6 +12,9 @@ import android.content.res.Resources;
 import android.content.res.Configuration;
 import android.net.Uri;
 import android.util.Log;
+import android.util.DisplayMetrics;
+import android.util.TypedValue;
+import java.lang.ref.WeakReference;
 import io.github.libxposed.api.XposedInterface;
 import io.github.libxposed.api.XposedModule;
 
@@ -25,6 +28,11 @@ public final class PilotHook extends XposedModule {
     private boolean leaseListenersReady;
     private boolean liveBootstrap;
     private boolean liveConfigurationHook;
+    private boolean liveMetricsHook;
+    private final ThreadLocal<Boolean> readingPlatformMetrics=new ThreadLocal<>();
+    private record FontProfile(WeakReference<Resources> resources,ScopedDisplayLease rule,
+                               YParamFontMetricsGuard.Geometry geometry,DisplayMetrics adjusted) {}
+    private volatile FontProfile liveFontProfile;
     private String processName="";
     private volatile ScopedDisplayLease liveLease;
     private volatile int boot=-1;
@@ -114,11 +122,14 @@ public final class PilotHook extends XposedModule {
                     try {
                         boot=Settings.Global.getInt(a.getContentResolver(),"boot_count",-1);
                         var rule=liveLease;
-                        if(rule!=null&&rule.percentFor(pkg,boot,SystemClock.elapsedRealtime())>0)installLiveFont(pkg);
+                        if(rule!=null&&rule.percentFor(pkg,boot,SystemClock.elapsedRealtime())>0) {
+                            prepareLiveFont(a,rule);
+                            installLiveFont(pkg);
+                        } else liveFontProfile=null;
                     }catch(ReflectiveOperationException|RuntimeException refused){
                         log(Log.WARN,"YSuite.CapabilityPilot","Live display unavailable",refused);
                     }
-                } else boot=-1;
+                } else {boot=-1;liveFontProfile=null;}
                 Object result=chain.proceed();
                 long now=SystemClock.elapsedRealtime();
                 if(intended&&observationRule!=null&&observationRule.equals(resumeLease)&&observationRule.active(pkg,boot,now)){
@@ -138,20 +149,65 @@ public final class PilotHook extends XposedModule {
         }
     }
 
+    private void prepareLiveFont(Activity a,ScopedDisplayLease rule){
+        liveFontProfile=null;
+        readingPlatformMetrics.set(true);
+        try {
+            var resources=a.getResources();
+            var original=resources.getDisplayMetrics();
+            var override=new Configuration();
+            override.fontScale=YParamTextScale.scale(rule.percent());
+            // Ask Android for its own metric conversion, including nonlinear SP on Android 14+.
+            var scaled=a.createConfigurationContext(override).getResources().getDisplayMetrics();
+            var bounds=geometry(original);
+            if(!bounds.compatible(geometry(scaled)))return;
+            float sample=TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,16f,scaled);
+            if(!Float.isFinite(sample)||sample<=0f)return;
+            var detached=new DisplayMetrics();
+            detached.setTo(scaled);
+            liveFontProfile=new FontProfile(new WeakReference<>(resources),rule,bounds,detached);
+        }finally { readingPlatformMetrics.remove(); }
+    }
+
+    private static YParamFontMetricsGuard.Geometry geometry(DisplayMetrics dm){
+        return new YParamFontMetricsGuard.Geometry(dm.widthPixels,dm.heightPixels,dm.densityDpi,dm.density,dm.xdpi,dm.ydpi);
+    }
+
+    private FontProfile activeFont(String pkg,Object resources){
+        if(Boolean.TRUE.equals(readingPlatformMetrics.get()))return null;
+        var profile=liveFontProfile;
+        var rule=liveLease;
+        return profile!=null&&profile.resources().get()==resources&&profile.rule().equals(rule)&&
+                rule.percentFor(pkg,boot,SystemClock.elapsedRealtime())>0?profile:null;
+    }
+
     private synchronized void installLiveFont(String pkg) throws ReflectiveOperationException {
-        if(liveConfigurationHook)return;
-        hook(Resources.class.getDeclaredMethod("getConfiguration")).intercept(chain->{
-            var original=(Configuration)chain.proceed();
-            var rule=liveLease;
-            int percent=rule==null?0:rule.percentFor(pkg,boot,SystemClock.elapsedRealtime());
-            if(original==null||percent==0)return original;
-            var copy=new Configuration(original);
-            copy.fontScale=YParamTextScale.scale(percent);
-            if(liveEvidence.compareAndSet(false,true))
-                log(Log.INFO,"YSuite.CapabilityPilot","Observed live user-display adjustment");
-            return copy;
-        });
-        liveConfigurationHook=true;
+        if(!liveMetricsHook){
+            hook(Resources.class.getDeclaredMethod("getDisplayMetrics")).intercept(chain->{
+                var original=(DisplayMetrics)chain.proceed();
+                var profile=activeFont(pkg,chain.getThisObject());
+                if(profile==null||original==null||!profile.geometry().compatible(geometry(original)))return original;
+                var copy=new DisplayMetrics();
+                copy.setTo(profile.adjusted());
+                if(liveEvidence.compareAndSet(false,true)) {
+                    try{log(Log.INFO,"YSuite.CapabilityPilot","Observed target app font metrics");}
+                    catch(RuntimeException ignored){ /* Evidence never changes app control flow. */ }
+                }
+                return copy;
+            });
+            liveMetricsHook=true;
+        }
+        if(!liveConfigurationHook){
+            hook(Resources.class.getDeclaredMethod("getConfiguration")).intercept(chain->{
+                var original=(Configuration)chain.proceed();
+                var profile=activeFont(pkg,chain.getThisObject());
+                if(original==null||profile==null)return original;
+                var copy=new Configuration(original);
+                copy.fontScale=YParamTextScale.scale(profile.rule().percent());
+                return copy;
+            });
+            liveConfigurationHook=true;
+        }
     }
 
     private synchronized void refresh(Activity context,java.lang.reflect.Method read){
