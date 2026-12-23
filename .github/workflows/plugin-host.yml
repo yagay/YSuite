@@ -2,10 +2,10 @@ name: Build YSuite manager (ARM64 Debug)
 on:
   push:
     branches: [main, "hardening/**"]
-    paths: ['plugin-host/**', 'config/generated/standalone-features.tsv', 'tools/verify_plugin_host.py', 'tools/track_manager_common.py', '.github/workflows/plugin-host.yml']
+    paths: ['plugin-host/**', 'config/generated/standalone-features.tsv', 'tools/verify_plugin_host.py', 'tools/verify_capability_pilot_apks.py', 'tools/track_manager_common.py', '.github/workflows/plugin-host.yml']
   pull_request:
     branches: [main]
-    paths: ['plugin-host/**', 'config/generated/standalone-features.tsv', 'tools/verify_plugin_host.py', 'tools/track_manager_common.py', '.github/workflows/plugin-host.yml']
+    paths: ['plugin-host/**', 'config/generated/standalone-features.tsv', 'tools/verify_plugin_host.py', 'tools/verify_capability_pilot_apks.py', 'tools/track_manager_common.py', '.github/workflows/plugin-host.yml']
   workflow_dispatch:
   workflow_call:
     inputs:
