@@ -160,6 +160,17 @@ final class PilotCatalog {
             return 0;
         }
     }
+    int currentRealYParamScale() {
+        synchronized(GRANT_LOCK) {
+            var plugins=installed();
+            var route=fontRoute(plugins);
+            if(route==null||route.writer()==null||!PilotProvider.YPARAM.equals(route.writer().installation()))return 0;
+            for(var p:plugins)if(p.pkg().equals(PilotProvider.YPARAM)) {
+                return Math.max(0,YParamTextScale.parse(prefs.getInt(fontKey(p),0)));
+            }
+            return 0;
+        }
+    }
     boolean hasFontConflict(){
         synchronized(GRANT_LOCK) {
             var route=fontRoute(installed());

@@ -59,6 +59,8 @@ jobs:
           if [ -f ysuite/plugin-host/src/test/java/com/yagay/ysuite/pilot/YParamTextScaleTest.java ]; then
             javac -d /tmp/ysuite-hub-tests ysuite/plugin-host/src/capabilityPilot/java/com/yagay/ysuite/pilot/YParamTextScale.java ysuite/plugin-host/src/test/java/com/yagay/ysuite/pilot/YParamTextScaleTest.java
             java -cp /tmp/ysuite-hub-tests com.yagay.ysuite.pilot.YParamTextScaleTest
+            javac -cp /tmp/ysuite-hub-tests -d /tmp/ysuite-hub-tests ysuite/plugin-host/src/capabilityPilot/java/com/yagay/ysuite/pilot/ScopedDisplayLease.java ysuite/plugin-host/src/test/java/com/yagay/ysuite/pilot/ScopedDisplayLeaseTest.java
+            java -cp /tmp/ysuite-hub-tests com.yagay.ysuite.pilot.ScopedDisplayLeaseTest
           fi
       - uses: gradle/actions/setup-gradle@v4
         with:

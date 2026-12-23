@@ -1,6 +1,12 @@
 package com.yagay.ysuite.pilot;
 
 import android.app.Activity;
+import android.app.Instrumentation;
+import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
+import android.os.SystemClock;
+import android.provider.Settings;
+import android.content.res.Resources;
 import android.content.res.Configuration;
 import android.net.Uri;
 import android.util.Log;
@@ -14,10 +20,23 @@ public final class PilotHook extends XposedModule {
     private static final Uri HOST=Uri.parse("content://com.yagay.YSuite.capabilitypilot.extension.pilot");
     private XposedInterface.HookHandle observation;
     private boolean bootstrapped;
+    private boolean liveBootstrap;
+    private boolean liveConfigurationHook;
+    private String processName="";
+    private volatile ScopedDisplayLease liveLease;
+    private volatile int boot=-1;
+    private SharedPreferences.OnSharedPreferenceChangeListener liveListener;
+    private final java.util.concurrent.atomic.AtomicBoolean liveEvidence=new java.util.concurrent.atomic.AtomicBoolean();
+
+    @Override public void onModuleLoaded(ModuleLoadedParam param){processName=param.getProcessName();}
 
     @Override public synchronized void onPackageReady(PackageReadyParam param) {
         var pkg=param.getPackageName();
-        if(bootstrapped||(!ALPHA.equals(pkg)&&!BETA.equals(pkg)))return;
+        if(!ALPHA.equals(pkg)&&!BETA.equals(pkg)){
+            if(param.isFirstPackage()&&ScopedDisplayLease.validTarget(pkg)&&pkg.equals(processName))setupLiveDisplay(pkg);
+            return;
+        }
+        if(bootstrapped)return;
         try {
             var target=Class.forName("com.yagay.ysuite.capabilityfixture.ProbeActivity",false,param.getClassLoader());
             var read=target.getDeclaredMethod("sample");
@@ -41,6 +60,57 @@ public final class PilotHook extends XposedModule {
         } catch(ReflectiveOperationException | RuntimeException unavailable){
             log(Log.WARN,"YSuite.CapabilityPilot","Fixture entry unavailable",unavailable);
         }
+    }
+
+    private synchronized void setupLiveDisplay(String pkg){
+        if(liveBootstrap)return;
+        try{
+            SharedPreferences prefs=getRemotePreferences(ScopedDisplayLease.PREFS);
+            var initial=ScopedDisplayLease.decode(prefs.getString(ScopedDisplayLease.KEY,null));
+            if(initial==null||!initial.target().equals(pkg)||SystemClock.elapsedRealtime()>=initial.expires())return;
+            liveLease=initial;
+            liveListener=(updated,key)->{
+                if(key==null||ScopedDisplayLease.KEY.equals(key)){
+                    try{liveLease=ScopedDisplayLease.decode(updated.getString(ScopedDisplayLease.KEY,null));}
+                    catch(RuntimeException e){liveLease=null;}
+                }
+            };
+            prefs.registerOnSharedPreferenceChangeListener(liveListener);
+            hook(Instrumentation.class.getDeclaredMethod("callActivityOnResume",Activity.class)).intercept(chain->{
+                var a=(Activity)chain.getArg(0);
+                if(a!=null&&pkg.equals(a.getPackageName())&&(a.getApplicationInfo().flags&
+                    (ApplicationInfo.FLAG_SYSTEM|ApplicationInfo.FLAG_UPDATED_SYSTEM_APP))==0){
+                    try {
+                        boot=Settings.Global.getInt(a.getContentResolver(),"boot_count",-1);
+                        var rule=liveLease;
+                        if(rule!=null&&rule.percentFor(pkg,boot,SystemClock.elapsedRealtime())>0)installLiveFont(pkg);
+                    }catch(ReflectiveOperationException|RuntimeException refused){
+                        log(Log.WARN,"YSuite.CapabilityPilot","Live display unavailable",refused);
+                    }
+                } else boot=-1;
+                return chain.proceed();
+            });
+            liveBootstrap=true;
+        }catch(ReflectiveOperationException|RuntimeException unavailable){
+            liveLease=null;
+            log(Log.WARN,"YSuite.CapabilityPilot","No live display bootstrap",unavailable);
+        }
+    }
+
+    private synchronized void installLiveFont(String pkg) throws ReflectiveOperationException {
+        if(liveConfigurationHook)return;
+        hook(Resources.class.getDeclaredMethod("getConfiguration")).intercept(chain->{
+            var original=(Configuration)chain.proceed();
+            var rule=liveLease;
+            int percent=rule==null?0:rule.percentFor(pkg,boot,SystemClock.elapsedRealtime());
+            if(original==null||percent==0)return original;
+            var copy=new Configuration(original);
+            copy.fontScale=YParamTextScale.scale(percent);
+            if(liveEvidence.compareAndSet(false,true))
+                log(Log.INFO,"YSuite.CapabilityPilot","Observed live user-display adjustment");
+            return copy;
+        });
+        liveConfigurationHook=true;
     }
 
     private synchronized void refresh(Activity context,java.lang.reflect.Method read){

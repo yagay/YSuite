@@ -38,7 +38,7 @@ for name,(package,declaration) in apk_names.items():
         if declaration is None:
             assert z.read(XPOSED+"java_init.list").decode().strip()=="com.yagay.ysuite.pilot.PilotHook"
             assert set(z.read(XPOSED+"scope.list").decode().splitlines())=={PKG+"alpha",PKG+"beta"}
-            assert "staticScope=true" in z.read(XPOSED+"module.prop").decode()
+            assert "staticScope=false" in z.read(XPOSED+"module.prop").decode()
             provider=next(p for p in app.findall("provider") if p.get(a+"authorities")==HOST+".extension.pilot")
             assert provider.get(a+"permission")==HOST+".OBSERVE" and provider.get(a+"grantUriPermissions")=="false"
             permissions=[p for p in manifest.findall("permission") if p.get(a+"name")==HOST+".OBSERVE"]

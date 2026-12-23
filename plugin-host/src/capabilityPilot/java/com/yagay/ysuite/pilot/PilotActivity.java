@@ -29,13 +29,16 @@ public final class PilotActivity extends Activity {
     private String lastRoot="";
     private boolean zh;
     private final BroadcastReceiver packageChanges=new BroadcastReceiver() {
-        @Override public void onReceive(Context c,Intent i){ if(!isFinishing()) render(); }
+        @Override public void onReceive(Context c,Intent i){
+            if(!isFinishing())render();
+        }
     };
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         zh=getResources().getConfiguration().getLocales().get(0).getLanguage().equals("zh");
         catalog=new PilotCatalog(this);
+        PilotScopeService.get().start(this);
         body=new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         int pad=(int)(16*getResources().getDisplayMetrics().density);
@@ -63,14 +66,16 @@ public final class PilotActivity extends Activity {
     private void render() {
         body.removeAllViews();
         info(t("插件能力试验（仅测试包）","Plugin capabilities (pilot only)"));
-        info(t("只支持随包提供的测试入口。启用后仍需在 LSPosed 选择测试作用域。",
-                "Only the supplied fixture is hooked. Choose its scope in LSPosed separately."));
+        info(t("测试功能。普通应用需已在 LSPosed 作用域，并在这里另外确认。",
+                "Trial features. A user app must already be in LSPosed scope and separately confirmed here."));
         info(t("同一目标的已批准订阅数：","Approved subscriptions for one target: ")+catalog.observers().size());
         info(t("本次宿主进程收到的测试 Hook 次数：","Fixture observations received by this host process: ")+PilotProvider.hits.get());
         if(catalog.hasFontConflict())info(t("字体缩放冲突：只允许一个扩展写入，当前保留系统值。",
                 "Font scale conflict: approve only one writer. Keeping the system value."));
         if(!lastRoot.isEmpty())info(lastRoot);
         button(t("刷新","Refresh"),this::render);
+        button(t("给已授权的用户应用应用字体试验规则","Apply display trial to a scoped user app"),this::pickDisplayTarget);
+        button(t("停止用户应用字体试验","Stop live display trial"),()-> {PilotScopeService.get().invalidate();render();});
         var plugins=catalog.installed();
         if (plugins.isEmpty()) info(t("未发现同签名扩展；请安装同一批测试产物。","No same-signed extensions found. Install fixtures from this build."));
         for(var plugin:plugins) {
@@ -82,7 +87,9 @@ public final class PilotActivity extends Activity {
                 box.setChecked(selected.enabled().contains(cap));
                 box.setEnabled(!selected.unsupported().contains(cap));
                 box.setFilterTouchesWhenObscured(true);
-                box.setOnClickListener(v->{catalog.grant(plugin.revision(),cap,box.isChecked());render();});
+                box.setOnClickListener(v->{catalog.grant(plugin.revision(),cap,box.isChecked());
+                    if(PilotCatalog.YPARAM_TEXT.equals(cap))PilotScopeService.get().invalidate();
+                    render();});
                 body.addView(box);
             }
             button(t("打开扩展","Open extension"),()->{
@@ -96,6 +103,28 @@ public final class PilotActivity extends Activity {
             if(!probing&&selected.enabled().contains(PilotCatalog.ROOT_PROBE))
                 button(t("运行只读 Root 探测","Run read-only Root probe"),()->confirmProbe(plugin));
         }
+    }
+
+    private void pickDisplayTarget() {
+        var targets=PilotScopeService.get().eligible(this);
+        if(targets.isEmpty()) {
+            info(t("没有可用的已授权普通应用，或检测到旧版 YParam。不会删除旧版或改动作用域。",
+                    "No eligible scoped user app, or a legacy YParam was found. Nothing was removed or re-scoped."));
+            return;
+        }
+        new AlertDialog.Builder(this).setTitle(t("选择一个已授权的普通应用","Select one already scoped user app"))
+                .setItems(targets.toArray(new String[0]),(chooser,index)->{
+                    String pkg=targets.get(index);
+                    var confirm=new AlertDialog.Builder(this).setTitle(pkg)
+                            .setMessage(t("只测试字体缩放，有效期两分钟。必要时重开目标应用；不会申请额外作用域。",
+                                    "Apply font scale only for two minutes. Reopen the target if needed. No additional scope is requested."))
+                            .setNegativeButton(android.R.string.cancel,null)
+                            .setPositiveButton(android.R.string.ok,(dlg,which)->info(PilotScopeService.get().publish(this,pkg)?
+                                    t("已发布规则；请重开目标应用确认。","Rule published; reopen the target and verify.") :
+                                    t("未发布：检查 YParam 请求、宿主授权、作用域或写入冲突。","Not published: check the YParam request, host grant, scope, or conflict.")))
+                            .show();
+                    confirm.getButton(AlertDialog.BUTTON_POSITIVE).setFilterTouchesWhenObscured(true);
+                }).show();
     }
 
     private void confirmProbe(PilotCatalog.Plugin plugin) {

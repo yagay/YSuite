@@ -2,6 +2,8 @@
     <permission android:name="com.yagay.YSuite.capabilitypilot.OBSERVE" android:protectionLevel="signature"/>
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES"/>
     <queries>
+        <package android:name="com.yagay.yparam"/>
+        <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
         <intent><action android:name="com.yagay.ycommon.CAPABILITY_EXTENSION"/></intent>
     </queries>
     <application>

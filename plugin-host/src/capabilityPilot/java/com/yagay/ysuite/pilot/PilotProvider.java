@@ -35,7 +35,9 @@ public final class PilotProvider extends ContentProvider {
             var catalog=new PilotCatalog(getContext());
             Bundle b=new Bundle();
             if(edit) {
-                b.putBoolean("accepted",catalog.changeFontScale(pkg,YParamTextScale.parse(extras.get("percent"))));
+                boolean accepted=catalog.changeFontScale(pkg,YParamTextScale.parse(extras.get("percent")));
+                if(accepted)PilotScopeService.get().invalidate();
+                b.putBoolean("accepted",accepted);
                 return b;
             }
             if("font.scale.read".equals(method)) {

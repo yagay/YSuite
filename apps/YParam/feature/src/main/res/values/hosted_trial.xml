@@ -1,6 +1,6 @@
 <resources>
     <string name="yparam_hosted_trial">Hosted capability trial</string>
-    <string name="yparam_hosted_scope">Font scale only. Applies to the Alpha test app, not your installed apps or other YParam settings.</string>
+    <string name="yparam_hosted_scope">Font scale only. Verify in Alpha, or authorize one already scoped user app separately in YSuite.</string>
     <string name="yparam_hosted_apply">Request font scale</string>
     <string name="yparam_hosted_reset">Reset test scale</string>
     <string name="yparam_hosted_invalid">Enter a number from 85 to 160.</string>

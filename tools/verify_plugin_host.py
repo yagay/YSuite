@@ -36,7 +36,7 @@ assert any(a.get(ns+"name")=="com.yagay.ycommon.PLUGIN_ENTRY" for entry in entri
 assert not list((host / "src/main").rglob("java_init.list"))
 gradle = (host / "build.gradle.kts").read_text()
 assert "project(" not in gradle
-assert gradle.count("libxposed")==1 and 'if (capabilityPilot) add("debugCompileOnly","io.github.libxposed:api:102.0.0")' in gradle
+assert gradle.count("libxposed")==2 and 'if (capabilityPilot) add("debugCompileOnly","io.github.libxposed:api:102.0.0")' in gradle
 settings_gradle = (host / "settings.gradle.kts").read_text()
 assert re.search(r'exclusiveContent\s*\{.*?filter\s*\{\s*includeGroup\("com\.yagay\.ycommon"\)', settings_gradle, re.S), "Pinned YCommon must resolve only from the SDK repository"
 lock = json.loads((host / "ycommon.lock.json").read_text())
@@ -117,3 +117,7 @@ assert '"active".equals(method)' in provider and '"observed".equals(method)' in 
 assert "Binder.getCallingUid()" in provider and "ProcessBuilder" not in provider
 assert root_action.count('new ProcessBuilder("su","-c","id -u")')==1
 assert "catalog.rootAllowed(" in root_action and "confirmProbe(" in root_action
+
+scoped_app=(broker_dir/"PilotScopeService.java").read_text()
+assert ".getScope()" in scoped_app and ".requestScope(" not in scoped_app and ".removeScope(" not in scoped_app
+assert "FLAG_SYSTEM" in scoped_app and "legacyInstalled" in scoped_app

@@ -75,6 +75,7 @@ android {
 }
 dependencies {
     if (capabilityPilot) add("debugCompileOnly","io.github.libxposed:api:102.0.0")
+    if (capabilityPilot) add("debugImplementation","io.github.libxposed:service:102.0.0")
     implementation(platform("com.yagay.ycommon:common-bom:$commonVersion"))
     implementation("com.yagay.ycommon:common-core")
     implementation("com.yagay.ycommon:common-ui")
