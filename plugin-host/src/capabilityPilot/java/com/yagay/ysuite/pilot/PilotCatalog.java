@@ -5,6 +5,10 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import com.yagay.common.sdk.plugin.YCapabilityProtocol;
+import com.yagay.common.sdk.plugin.YCapabilityGrantPolicy;
+import com.yagay.common.sdk.plugin.YCapabilityGrantPolicy.Decision;
+import com.yagay.common.sdk.plugin.YCapabilityGrantPolicy.Identity;
+import com.yagay.common.sdk.plugin.YCapabilityGrantPolicy.Revision;
 import com.yagay.common.sdk.plugin.YCapabilityRoutePlan;
 import com.yagay.common.sdk.plugin.YCapabilityProtocol.Selection;
 import com.yagay.common.sdk.plugin.YCapabilityProtocol.Token;
@@ -24,7 +28,8 @@ final class PilotCatalog {
     private static final String FIXTURE_SAMPLE = "fixture.sample";
     private static final Map<Token,YCapabilityRoutePlan.Adapter> HOOK_ADAPTERS = Map.of(
             OBSERVE,new YCapabilityRoutePlan.Adapter(FIXTURE_SAMPLE,YCapabilityRoutePlan.Access.OBSERVE));
-    record Plugin(String pkg, String label, long installedAt, String version, Set<Token> declares) {}
+    private static final Object GRANT_LOCK = new Object();
+    record Plugin(String pkg,String label,Revision revision,String version,Set<Token> declares) {}
     private final Context context;
     private final PackageManager pm;
     private final SharedPreferences prefs;
@@ -42,38 +47,81 @@ final class PilotCatalog {
                     !seen.add(a.packageName) || context.getPackageName().equals(a.packageName) ||
                     pm.checkSignatures(context.getPackageName(),a.packageName)!=PackageManager.SIGNATURE_MATCH) continue;
             try {
-                var info=pm.getPackageInfo(a.packageName,0);
+                var info=pm.getPackageInfo(a.packageName,PackageManager.GET_SIGNING_CERTIFICATES);
+                var signers=info.signingInfo==null?null:info.signingInfo.getApkContentsSigners();
+                if(signers==null||signers.length!=1)continue;
+                var identity=new Identity(a.packageName,sha256(signers[0].toByteArray()),info.firstInstallTime);
+                var revision=new Revision(identity,info.getLongVersionCode(),info.lastUpdateTime);
                 var metadata=pm.getApplicationInfo(a.packageName,PackageManager.GET_META_DATA).metaData;
                 if (metadata==null) continue;
                 var declarations=YCapabilityProtocol.parse(metadata.getString(YCapabilityProtocol.DECLARATION));
-                accepted.add(new Plugin(a.packageName,a.loadLabel(pm).toString(),info.firstInstallTime,info.versionName,declarations));
+                var latest=pm.getPackageInfo(a.packageName,0);
+                if(latest.firstInstallTime!=info.firstInstallTime||latest.getLongVersionCode()!=info.getLongVersionCode()
+                        ||latest.lastUpdateTime!=info.lastUpdateTime)continue;
+                accepted.add(new Plugin(a.packageName,a.loadLabel(pm).toString(),revision,info.versionName,declarations));
             } catch (IllegalArgumentException | PackageManager.NameNotFoundException ignored) { /* fail closed */ }
         }
         accepted.sort(Comparator.comparing(Plugin::pkg));
         return List.copyOf(accepted);
     }
-    private String key(Plugin plugin) { return "grant:" + plugin.pkg + ":" + plugin.installedAt; }
-    Selection selection(Plugin plugin) {
+    private static String sha256(byte[] cert) {
+        try {
+            byte[] bytes=java.security.MessageDigest.getInstance("SHA-256").digest(cert);
+            StringBuilder out=new StringBuilder(64);
+            for(byte b:bytes) out.append(Character.forDigit((b&0xf0)>>>4,16)).append(Character.forDigit(b&0xf,16));
+            return out.toString();
+        } catch(java.security.NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
+    }
+
+    private String key(Plugin p) {
+        Identity id=p.revision().identity();
+        return "grant.v2:" + id.packageName() + ":" + id.firstInstalledMs() + ":" + id.approvedSigner();
+    }
+    private Decision stored(Plugin plugin) {
+        String key=key(plugin);
+        long version=prefs.getLong(key+".version",0), updated=prefs.getLong(key+".updated",0);
+        if(version==0 || updated<plugin.revision().identity().firstInstalledMs())return null;
         Set<Token> approved=new HashSet<>();
-        for(var wire:prefs.getStringSet(key(plugin),Set.of())) {
+        for(var wire:prefs.getStringSet(key,Set.of())) {
             try { approved.add(YCapabilityProtocol.parseToken(wire)); } catch(IllegalArgumentException ignored) {}
         }
-        return YCapabilityProtocol.partition(plugin.declares,SUPPORTED,approved);
+        return new Decision(true,new Revision(plugin.revision().identity(),version,updated),approved);
     }
-    synchronized void grant(String pkg, long installedAt, Token token, boolean enabled) {
-        for (var plugin:installed()) {
-            if (!plugin.pkg.equals(pkg) || plugin.installedAt!=installedAt || !SUPPORTED.contains(token)
-                    || !plugin.declares.contains(token)) continue;
-            String key=key(plugin);
-            var approvals=new HashSet<>(prefs.getStringSet(key,Set.of()));
-            if(enabled) approvals.add(token.wire()); else approvals.remove(token.wire());
-            prefs.edit().putStringSet(key,approvals).apply();
-            return;
+    private void store(Plugin p,Decision d) {
+        var wire=new HashSet<String>();
+        for (Token cap:d.approved())wire.add(cap.wire());
+        String key=key(p);
+        prefs.edit().putStringSet(key,wire).putLong(key+".version",d.revision().versionCode())
+                .putLong(key+".updated",d.revision().lastUpdatedMs()).apply();
+    }
+    private Set<Token> eligible(Plugin p) {
+        var out=new HashSet<>(p.declares());
+        out.retainAll(SUPPORTED);
+        return out;
+    }
+    private Decision reconcile(Plugin p) {
+        Decision previous=stored(p);
+        Decision next=YCapabilityGrantPolicy.reconcile(previous,p.revision(),eligible(p));
+        if(next.accepted()&&!next.equals(previous))store(p,next);
+        return next;
+    }
+    Selection selection(Plugin plugin) {
+        synchronized(GRANT_LOCK) {
+            return YCapabilityProtocol.partition(plugin.declares,SUPPORTED,reconcile(plugin).approved());
         }
     }
-    boolean rootAllowed(String pkg,long installedAt) {
-        return installed().stream().anyMatch(p->p.pkg.equals(pkg) && p.installedAt==installedAt
-                && selection(p).enabled().contains(ROOT_PROBE));
+    void grant(Revision expected,Token token,boolean enabled) {
+        synchronized(GRANT_LOCK) {
+            for (var plugin:installed()) {
+                if (!plugin.revision().equals(expected))continue;
+                Decision next=YCapabilityGrantPolicy.setApproved(reconcile(plugin),plugin.revision(),eligible(plugin),token,enabled);
+                if(next.accepted())store(plugin,next);
+                return;
+            }
+        }
+    }
+    boolean rootAllowed(Revision expected) {
+        return installed().stream().anyMatch(p->p.revision().equals(expected) && selection(p).enabled().contains(ROOT_PROBE));
     }
     List<String> observers() {
         var active = new ArrayList<YCapabilityRoutePlan.Lease>();

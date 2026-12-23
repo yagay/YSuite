@@ -80,7 +80,7 @@ public final class PilotActivity extends Activity {
                 box.setChecked(selected.enabled().contains(cap));
                 box.setEnabled(!selected.unsupported().contains(cap));
                 box.setFilterTouchesWhenObscured(true);
-                box.setOnClickListener(v->{catalog.grant(plugin.pkg(),plugin.installedAt(),cap,box.isChecked());render();});
+                box.setOnClickListener(v->{catalog.grant(plugin.revision(),cap,box.isChecked());render();});
                 body.addView(box);
             }
             button(t("打开扩展","Open extension"),()->{
@@ -113,7 +113,7 @@ public final class PilotActivity extends Activity {
         new Thread(()->{
             String result;
             try{
-                if(!catalog.rootAllowed(plugin.pkg(),plugin.installedAt()))result=t("插件权限已失效。","The plugin grant is no longer valid.");
+                if(!catalog.rootAllowed(plugin.revision()))result=t("插件权限已失效。","The plugin grant is no longer valid.");
                 else result=readRootUid()?t("Root 授权已确认（UID 0）。","Root access confirmed (UID 0)."):
                         t("未确认 Root 授权。","Root access was not confirmed.");
             }catch(IOException ex){result=t("Root 不可用。","Root is unavailable.");}
