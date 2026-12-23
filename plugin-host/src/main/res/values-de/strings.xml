@@ -61,4 +61,7 @@
     <string name="plugin_icon_hint">Anhaken zum Ausblenden, Häkchen entfernen zum Anzeigen.</string>
     <string name="plugin_icon_empty">Kein installiertes Plug-in unterstützt diese Funktion. Installiere oder aktualisiere ein kompatibles Plug-in.</string>
     <string name="plugin_icon_unavailable">Diese Version unterstützt die Symbolverwaltung nicht.</string>
+    <string name="home_layout">Startseitenlayout</string>
+    <string name="home_layout_grid">Raster</string>
+    <string name="home_layout_list">Liste</string>
 </resources>

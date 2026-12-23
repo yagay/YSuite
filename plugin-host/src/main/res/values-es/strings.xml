@@ -61,4 +61,7 @@
     <string name="plugin_icon_hint">Marca para ocultar el icono o desmarca para mostrarlo.</string>
     <string name="plugin_icon_empty">Ningún complemento instalado admite esta función. Instala o actualiza un complemento compatible.</string>
     <string name="plugin_icon_unavailable">Esta versión no admite la gestión de iconos.</string>
+    <string name="home_layout">Diseño de inicio</string>
+    <string name="home_layout_grid">Cuadrícula</string>
+    <string name="home_layout_list">Lista</string>
 </resources>

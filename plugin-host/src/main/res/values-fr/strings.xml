@@ -61,4 +61,7 @@
     <string name="plugin_icon_hint">Cochez pour masquer une icône, décochez pour l’afficher.</string>
     <string name="plugin_icon_empty">Aucun module installé ne prend en charge cette fonction. Installez ou mettez à jour un module compatible.</string>
     <string name="plugin_icon_unavailable">Cette version ne permet pas de gérer les icônes.</string>
+    <string name="home_layout">Disposition de l’accueil</string>
+    <string name="home_layout_grid">Grille</string>
+    <string name="home_layout_list">Liste</string>
 </resources>

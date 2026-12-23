@@ -52,6 +52,11 @@ assert "showLauncherIconList()" in settings and "launcherIcons" not in card, "Re
 assert "CheckBox(this)" in source and "R.string.plugin_icon_unavailable" in source and "R.string.plugin_icon_empty" in source
 assert re.search(r"isChecked = !shown\b",source), "Checked means hidden, not shown"
 assert "val requestedShown = !isChecked" in source and "requestLauncherIcon(pkg,shown,requestedShown)" in source
+home = source.split("        when(page) {",1)[1].split("            1 -> {",1)[0]
+assert "0 -> renderHome()" in home, "Home should have a layout distinct from plugin management"
+assert 'prefs.getString("home_layout","grid")' in source and '.putString("home_layout",choice)' in source
+assert 'R.string.home_layout_grid' in source and 'R.string.home_layout_list' in source
+assert "installed.chunked(2)" in source and "setOnClickListener { open(plugin) }" in source
 assert "YPluginLauncherIcons.manageable" in source and "YPluginLauncherIcons.request" in source
 assert "common-services" in gradle and "common-hook" not in gradle and "common-dexkit" not in gradle
 print("Plugin-only host contracts passed: declaration discovery, no project catalog, no Hook runtime")

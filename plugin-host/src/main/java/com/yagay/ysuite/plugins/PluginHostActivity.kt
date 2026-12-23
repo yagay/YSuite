@@ -1,6 +1,12 @@
 package com.yagay.ysuite.plugins
 
 import android.app.Activity
+import android.graphics.Color
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.text.TextUtils
+import android.util.TypedValue
+import android.view.Gravity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.Context
@@ -9,7 +15,11 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.View
 import com.yagay.common.sdk.window.YWindowInsets
+import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
+import android.widget.Space
+import android.widget.TextView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.CheckBox
@@ -59,7 +69,7 @@ class PluginHostActivity : Activity() {
     private val processObservations = mutableMapOf<String,YProcessStatusJournal.Summary>()
     private var updateRunning = false
     private data class Discovery(val plugins:List<YPluginRegistry.Plugin>,val descriptors:Map<String,YPluginProtocol.Descriptor>,
-        val repositories:Map<String,YPluginRegistry.Repository>,val projects:Map<String,HubProjectPlugin>,val icons:Map<String,Boolean>,val plan:YPluginPlan.Result)
+        val repositories:Map<String,YPluginRegistry.Repository>,val projects:Map<String,HubProjectPlugin>,val icons:Map<String,Boolean>,val homeIcons:Map<String,Drawable>,val plan:YPluginPlan.Result)
     private var plugins = emptyList<YPluginRegistry.Plugin>()
     private var descriptors = emptyMap<String,YPluginProtocol.Descriptor>()
     private var scanRunning = false
@@ -67,6 +77,7 @@ class PluginHostActivity : Activity() {
     private val iconRequestCode = 727
     private var iconRequestPending = false
     private var launcherIcons = emptyMap<String,Boolean>()
+    private var homeIcons = emptyMap<String,Drawable>()
     private var iconDialog: AlertDialog? = null
     private var iconList: LinearLayout? = null
     private var statusRunning = false
@@ -165,7 +176,11 @@ class PluginHostActivity : Activity() {
                     val pkg = plugin.candidate().packageName()
                     YPluginLauncherIcons.manageable(app,pkg)?.let { pkg to it }
                 }.toMap()
-                Discovery(discovered,declared,repos,projects,icons,reader.planDiscovered(discovered))
+                val homeIcons = discovered.mapNotNull { plugin ->
+                    val pkg = plugin.candidate().packageName()
+                    runCatching { app.packageManager.getApplicationIcon(pkg) }.getOrNull()?.let { pkg to it }
+                }.toMap()
+                Discovery(discovered,declared,repos,projects,icons,homeIcons,reader.planDiscovered(discovered))
             }
             val activity = ref.get() ?: return@execute
             activity.runOnUiThread {
@@ -177,6 +192,7 @@ class PluginHostActivity : Activity() {
                     activity.repositories=discovery.repositories
                     activity.projectPlugins=discovery.projects
                     activity.launcherIcons=discovery.icons
+                    activity.homeIcons=discovery.homeIcons
                     activity.plan=discovery.plan
                     val current=next.map { it.candidate().packageName() }.toSet()
                     activity.observations.keys.retainAll(current)
@@ -241,12 +257,7 @@ class PluginHostActivity : Activity() {
     private fun render() {
         content.removeAllViews()
         when(page) {
-            0 -> {
-                content.addView(theme.sectionTitle(getString(R.string.my_plugins)))
-                content.addView(theme.pageSummary(getString(R.string.installed_count,plugins.count { it.installed() })))
-                if (plugins.none { it.installed() }) content.addView(theme.pageSummary(if(scanRunning) getString(R.string.checking) else getString(R.string.no_plugins)))
-                plugins.filter { it.installed() }.forEach { row(content,it,false) }
-            }
+            0 -> renderHome()
             1 -> {
                 content.addView(theme.sectionTitle(getString(R.string.manage_plugins)))
                 content.addView(ui.actionRow(getString(R.string.refresh_list),getString(R.string.refresh_note),"refresh",click={refresh()}))
@@ -340,6 +351,99 @@ class PluginHostActivity : Activity() {
                 hub.settings(content)
             }
         }
+    }
+
+    private fun renderHome() {
+        val installed = plugins.filter { it.installed() }
+        val isGrid = prefs.getString("home_layout","grid") != "list"
+        val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        header.addView(theme.sectionTitle(getString(R.string.my_plugins)),LinearLayout.LayoutParams(0,-2,1f))
+        header.addView(Button(this,null,android.R.attr.borderlessButtonStyle).apply {
+            val current = getString(if (isGrid) R.string.home_layout_grid else R.string.home_layout_list)
+            text = current
+            contentDescription = getString(R.string.home_layout) + ": " + current
+            isAllCaps = false
+            setTextColor(theme.text)
+            minHeight = theme.dp(48)
+            setOnClickListener {
+                AlertDialog.Builder(this@PluginHostActivity)
+                    .setTitle(R.string.home_layout)
+                    .setSingleChoiceItems(arrayOf(getString(R.string.home_layout_grid),getString(R.string.home_layout_list)),
+                        if (isGrid) 0 else 1) { dialog, index ->
+                        val choice = if (index == 0) "grid" else "list"
+                        prefs.edit().putString("home_layout",choice).apply()
+                        dialog.dismiss()
+                        render()
+                    }.show()
+            }
+        },LinearLayout.LayoutParams(-2,-2))
+        content.addView(header)
+        content.addView(theme.pageSummary(getString(R.string.installed_count,installed.size)))
+        if (installed.isEmpty()) {
+            content.addView(theme.pageSummary(getString(if (scanRunning) R.string.checking else R.string.no_plugins)))
+            return
+        }
+        if (!isGrid) {
+            installed.forEach { plugin ->
+                content.addView(homeTile(plugin,false),LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = theme.dp(6) })
+            }
+            return
+        }
+        installed.chunked(2).forEach { pair ->
+            val row = LinearLayout(this)
+            pair.forEachIndexed { index, plugin ->
+                row.addView(homeTile(plugin,true),LinearLayout.LayoutParams(0,-1,1f).apply {
+                    if (index == 0) marginEnd = theme.dp(8)
+                })
+            }
+            if (pair.size == 1) row.addView(Space(this),LinearLayout.LayoutParams(0,0,1f))
+            content.addView(row,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = theme.dp(8) })
+        }
+    }
+
+    private fun homeTile(plugin:YPluginRegistry.Plugin,grid:Boolean): LinearLayout {
+        val label = plugin.candidate().label()
+        val pkg = plugin.candidate().packageName()
+        val tile = LinearLayout(this).apply {
+            orientation = if (grid) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+            gravity = if (grid) Gravity.CENTER else Gravity.CENTER_VERTICAL
+            minimumHeight = theme.dp(if (grid) 96 else 54)
+            setPadding(theme.dp(12),theme.dp(8),theme.dp(12),theme.dp(8))
+            background = GradientDrawable().apply {
+                setColor(theme.page)
+                cornerRadius = theme.dp(12).toFloat()
+                val text = theme.text
+                setStroke(theme.dp(1),Color.argb(46,Color.red(text),Color.green(text),Color.blue(text)))
+            }
+            val feedback = TypedValue()
+            if (context.theme.resolveAttribute(android.R.attr.selectableItemBackground,feedback,true) && feedback.resourceId != 0) {
+                foreground = context.getDrawable(feedback.resourceId)
+            }
+            isFocusable = true
+            contentDescription = label
+            setOnClickListener { open(plugin) }
+        }
+        val icon = ImageView(this).apply {
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            val found = homeIcons[pkg]
+            if (found == null) setImageResource(android.R.drawable.sym_def_app_icon)
+            else setImageDrawable(found.constantState?.newDrawable(resources)?.mutate() ?: found)
+        }
+        val iconSize = theme.dp(if (grid) 36 else 30)
+        tile.addView(icon,LinearLayout.LayoutParams(iconSize,iconSize).apply {
+            if (grid) bottomMargin = theme.dp(6) else marginEnd = theme.dp(10)
+        })
+        val name = TextView(this).apply {
+            text = label
+            setTextColor(theme.text)
+            textSize = 14f
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+            if (grid) gravity = Gravity.CENTER
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        tile.addView(name,if (grid) LinearLayout.LayoutParams(-1,-2) else LinearLayout.LayoutParams(0,-2,1f))
+        return tile
     }
 
     private fun showLauncherIconList() {

@@ -61,4 +61,7 @@
     <string name="plugin_icon_hint">Отметьте, чтобы скрыть значок. Снимите отметку, чтобы показать его.</string>
     <string name="plugin_icon_empty">Нет установленных расширений с поддержкой этой функции. Установите или обновите совместимое расширение.</string>
     <string name="plugin_icon_unavailable">Эта версия не поддерживает управление значками.</string>
+    <string name="home_layout">Вид главного экрана</string>
+    <string name="home_layout_grid">Сетка</string>
+    <string name="home_layout_list">Список</string>
 </resources>

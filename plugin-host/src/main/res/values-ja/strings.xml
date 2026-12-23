@@ -61,4 +61,7 @@
     <string name="plugin_icon_hint">チェックすると非表示にし、外すと表示します。</string>
     <string name="plugin_icon_empty">対応するプラグインがありません。対応版をインストールまたは更新してください。</string>
     <string name="plugin_icon_unavailable">このバージョンはアイコン管理に対応していません。</string>
+    <string name="home_layout">ホームのレイアウト</string>
+    <string name="home_layout_grid">グリッド</string>
+    <string name="home_layout_list">リスト</string>
 </resources>
