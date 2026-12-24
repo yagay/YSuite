@@ -4,6 +4,15 @@ val commonLock = groovy.json.JsonSlurper().parseText(
     providers.fileContents(layout.projectDirectory.file("ycommon.lock.json")).asText.get()
 ) as Map<*, *>
 val commonVersion = commonLock["version"] as String
+// Routing membership only. Installed-plugin discovery still uses YCommon declarations.
+val suitePluginPackages = file("../plugins").listFiles().orEmpty().sortedBy { it.name }
+    .map { it.resolve("plugin.json") }.filter { it.isFile }.map {
+        (groovy.json.JsonSlurper().parse(it) as Map<*, *>)["applicationId"] as String
+    }
+require(suitePluginPackages.isNotEmpty() && suitePluginPackages.distinct().size == suitePluginPackages.size &&
+    suitePluginPackages.all { it.matches(Regex("[A-Za-z][A-Za-z0-9_]*(?:[.][A-Za-z][A-Za-z0-9_]*)+")) }) {
+    "Invalid YSuite routing membership"
+}
 require(commonVersion.matches(Regex("[0-9]+[.][0-9]+[.][0-9]+"))) { "Invalid Common lock version" }
 
 // Only a public GitHub App Client ID may be compiled into the APK.
@@ -47,6 +56,7 @@ android {
     compileSdk = 37
     defaultConfig {
         buildConfigField("boolean","CAPABILITY_PILOT","false")
+        buildConfigField("String", "SUITE_PLUGIN_PACKAGES", "\"${suitePluginPackages.joinToString(",")}\"")
         buildConfigField("String","GITHUB_APP_CLIENT_ID","\"$defaultGitHubAppClientId\"")
         manifestPlaceholders["ysuitePrivateWebLogin"] = privateWebLogin.toString()
         buildConfigField("boolean","PRIVATE_GITHUB_WEB_LOGIN",privateWebLogin.toString())
@@ -56,8 +66,8 @@ android {
         applicationId = "com.yagay.YSuite"
         minSdk = 31
         targetSdk = 37
-        versionCode = 62
-        versionName = "1.4.1-manager"
+        versionCode = 63
+        versionName = "1.4.2-manager"
         ndk { abiFilters.add("arm64-v8a") }
     }
     buildTypes {

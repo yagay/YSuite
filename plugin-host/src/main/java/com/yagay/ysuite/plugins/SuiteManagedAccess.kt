@@ -9,16 +9,17 @@ import com.yagay.common.sdk.plugin.YManagedPageWire
 internal object SuiteManagedAccess {
     enum class State { NOT_INSTALLED, EXTERNAL, UPDATE_REQUIRED, SIGNER_MISMATCH, ENDPOINT_UNAVAILABLE, READY }
 
+    private val originals = BuildConfig.SUITE_PLUGIN_PACKAGES.split(',').toSet()
+    fun isOriginal(pkg: String): Boolean = pkg in originals
+
     fun inspect(context: Context, pkg: String): State {
+        if (!isOriginal(pkg)) return State.EXTERNAL
         val pm = context.packageManager
         return try {
             @Suppress("DEPRECATION")
             val app = pm.getApplicationInfo(pkg, PackageManager.GET_META_DATA)
-            val meta = app.metaData ?: return State.EXTERNAL
-            // Match the package's own monorepo declaration, not a copied title or app icon.
-            if (meta.getString("com.yagay.ysuite.plugin.ID").isNullOrBlank() ||
-                meta.getString("com.yagay.ysuite.RELEASE_TAG_PREFIX").isNullOrBlank()) return State.EXTERNAL
-            if (!meta.getBoolean("com.yagay.ysuite.plugin.MANAGED_PAGE")) return State.UPDATE_REQUIRED
+            if (app.metaData?.getBoolean("com.yagay.ysuite.plugin.MANAGED_PAGE") != true)
+                return State.UPDATE_REQUIRED
             if (pm.checkSignatures(context.packageName, pkg) != PackageManager.SIGNATURE_MATCH)
                 return State.SIGNER_MISMATCH
             val permission = context.packageName + ".MANAGED_PAGE"

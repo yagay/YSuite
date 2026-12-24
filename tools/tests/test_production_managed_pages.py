@@ -40,7 +40,21 @@ class ProductionManagedPagesTest(unittest.TestCase):
         self.assertIn("provider.writePermission != permission", source)
         self.assertNotIn("getContentResolver", source)
         host = (ROOT / "plugin-host/src/main/java/com/yagay/ysuite/plugins/PluginHostActivity.kt").read_text()
-        self.assertIn('if (access == SuiteManagedAccess.State.READY)', host)
+        route = host.split("    private fun open(plugin:",1)[1].split("    private fun openStandalone(",1)[0]
+        protected = route.split("        // Extensions outside this repository",1)[0]
+        self.assertIn("if (SuiteManagedAccess.isOriginal(pkg))", protected)
+        self.assertIn("startActivity(ManagedPluginPageActivity.open(this, pkg))", protected)
+        self.assertNotIn("openStandalone", protected)
+        self.assertNotIn("registry.openIntent", protected)
+        self.assertIn("openStandalone(plugin)", route)
+        screen = (ROOT / "plugin-host/src/main/java/com/yagay/ysuite/plugins/ManagedPluginPageActivity.kt").read_text()
+        self.assertIn("YManagedPageWire.fetch",screen)
+        self.assertIn("State.SIGNER_MISMATCH",screen)
+        self.assertNotIn("startActivity(",screen)
+        self.assertNotIn("registry.openIntent",screen)
+        build = (ROOT / "plugin-host/build.gradle.kts").read_text()
+        self.assertIn('file("../plugins")',build)
+        self.assertIn("SUITE_PLUGIN_PACKAGES",build)
         self.assertIn('SuiteManagedAccess.inspect(app,p.candidate().packageName())', host)
 
 if __name__ == "__main__":

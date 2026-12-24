@@ -568,31 +568,17 @@ class PluginHostActivity : Activity() {
 
     private fun open(plugin:YPluginRegistry.Plugin) {
         val pkg = plugin.candidate().packageName()
-        val name = plugin.candidate().label()
-        val access = SuiteManagedAccess.inspect(this, pkg)
-        if (access == SuiteManagedAccess.State.READY) {
-            ManagedPluginDialog.show(this, pkg, name)
+        if (SuiteManagedAccess.isOriginal(pkg)) {
+            // Route official plugins internally even when their installed build cannot provide settings.
+            startActivity(ManagedPluginPageActivity.open(this, pkg))
             return
         }
-        if (access == SuiteManagedAccess.State.EXTERNAL) {
-            // Extensions outside this repository retain the existing route.
-            if (plugin.sameSigner() && YManagedPageWire.available(this, pkg)) {
-                ManagedPluginDialog.show(this, pkg, name)
-            } else {
-                openStandalone(plugin)
-            }
-            return
+        // Extensions outside this repository retain the existing route.
+        if (plugin.sameSigner() && YManagedPageWire.available(this, pkg)) {
+            ManagedPluginDialog.show(this, pkg, plugin.candidate().label())
+        } else {
+            openStandalone(plugin)
         }
-        val reason = when (access) {
-            SuiteManagedAccess.State.UPDATE_REQUIRED -> R.string.suite_managed_update_required
-            SuiteManagedAccess.State.SIGNER_MISMATCH -> R.string.suite_managed_signer_mismatch
-            SuiteManagedAccess.State.NOT_INSTALLED -> R.string.not_installed
-            else -> R.string.suite_managed_endpoint_unavailable
-        }
-        AlertDialog.Builder(this).setTitle(name).setMessage(reason)
-            .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(R.string.suite_managed_open_standalone) { _, _ -> openStandalone(plugin) }
-            .show()
     }
 
     private fun openStandalone(plugin: YPluginRegistry.Plugin) {

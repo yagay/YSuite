@@ -4,4 +4,9 @@
     <string name="suite_managed_endpoint_unavailable">外掛的內嵌設定暫時無法使用。</string>
     <string name="suite_managed_open_standalone">開啟獨立應用程式</string>
     <string name="suite_managed_download_queue">下載佇列</string>
+    <string name="suite_managed_back">返回</string>
+    <string name="suite_managed_loading">正在讀取外掛設定…</string>
+    <string name="suite_managed_refresh">重新整理</string>
+    <string name="suite_managed_previous">上一頁</string>
+    <string name="suite_managed_next">下一頁</string>
 </resources>

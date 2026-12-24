@@ -4,4 +4,9 @@
     <string name="suite_managed_endpoint_unavailable">插件的内嵌设置暂不可用。</string>
     <string name="suite_managed_open_standalone">打开独立应用</string>
     <string name="suite_managed_download_queue">下载队列</string>
+    <string name="suite_managed_back">返回</string>
+    <string name="suite_managed_loading">正在读取插件设置…</string>
+    <string name="suite_managed_refresh">刷新</string>
+    <string name="suite_managed_previous">上一页</string>
+    <string name="suite_managed_next">下一页</string>
 </resources>

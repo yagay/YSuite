@@ -4,4 +4,9 @@
     <string name="suite_managed_endpoint_unavailable">The plugin settings page is currently unavailable.</string>
     <string name="suite_managed_open_standalone">Open standalone app</string>
     <string name="suite_managed_download_queue">Download queue</string>
+    <string name="suite_managed_back">Back</string>
+    <string name="suite_managed_loading">Loading plugin settings…</string>
+    <string name="suite_managed_refresh">Refresh</string>
+    <string name="suite_managed_previous">Previous page</string>
+    <string name="suite_managed_next">Next page</string>
 </resources>
