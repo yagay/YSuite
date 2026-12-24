@@ -15,3 +15,16 @@ class SmokeSelectorTests(unittest.TestCase):
         </hierarchy>''')
         self.assertEqual(matching_center(tree, ("Folder access",)), (20, 40))
         self.assertIsNone(matching_center(tree, ("NFC status",)))
+
+    def test_value_must_share_host_row_with_its_label(self):
+        from smoke_managed_pages import matches_row_value
+        tree = ET.fromstring(f'''<hierarchy>
+          <node package="{HOST}"><node package="{HOST}" text="Label A" />
+            <node package="{HOST}" text="On" /></node>
+          <node package="{HOST}"><node package="{HOST}" text="Label B" />
+            <node package="{HOST}" text="Off" /></node>
+          <node package="foreign"><node package="foreign" text="Label A" />
+            <node package="foreign" text="Off" /></node>
+        </hierarchy>''')
+        self.assertFalse(matches_row_value(tree, ("Label A",), ("Off",)))
+        self.assertTrue(matches_row_value(tree, ("Label B",), ("Off",)))
