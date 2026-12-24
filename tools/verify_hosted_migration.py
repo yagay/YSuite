@@ -67,10 +67,15 @@ def verify(repo, require_ready=False, require_candidate=False):
         if not (hook[1] and root[1]):
             pending_device.append(key)
             require(row["keepStandaloneRegistration"], key + ": must keep the standalone path until device parity")
+        init = folder/"app/src/main/resources/META-INF/xposed/java_init.list"
+        legacy_init = folder/"app/src/main/assets/xposed_init"
         if row["keepStandaloneRegistration"]:
             pending_cutover.append(key)
-            init = folder/"app/src/main/resources/META-INF/xposed/java_init.list"
-            require(init.read_text().splitlines() == m["hooks"], key + ": standalone Hook list must be unchanged")
+            require(init.is_file() and init.read_text().splitlines() == m["hooks"],
+                    key + ": standalone Hook list must be unchanged")
+        else:
+            require(all(not path.exists() or not path.read_text().strip() for path in (init, legacy_init)),
+                    key + ": legacy Hook entry is still registered")
     print(f"{len(rows)} extension identities checked; {len(pending_candidate)} pending hosted runtime parity")
     print(f"{len(pending_device)} pending physical verification; {len(pending_cutover)} retain standalone registration")
     if require_candidate and pending_candidate:
