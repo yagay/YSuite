@@ -2,10 +2,10 @@ name: Build YSuite manager (ARM64 Debug)
 on:
   push:
     branches: [main, "hardening/**"]
-    paths: ['plugin-host/**', 'config/generated/standalone-features.tsv', 'tools/verify_plugin_host.py', 'tools/verify_capability_pilot_apks.py', 'tools/verify_hosted_migration.py', 'tools/tests/test_hosted_migration_status.py', 'config/privilege-migration/**', 'tools/track_manager_common.py', '.github/workflows/plugin-host.yml']
+    paths: ['plugin-host/**', 'config/generated/standalone-features.tsv', 'tools/verify_plugin_host.py', 'tools/verify_capability_pilot_apks.py', 'tools/smoke_managed_pages.py', 'tools/tests/test_managed_pages_smoke.py', 'tools/verify_hosted_migration.py', 'tools/tests/test_hosted_migration_status.py', 'config/privilege-migration/**', 'tools/track_manager_common.py', '.github/workflows/plugin-host.yml']
   pull_request:
     branches: [main]
-    paths: ['plugin-host/**', 'config/generated/standalone-features.tsv', 'tools/verify_plugin_host.py', 'tools/verify_capability_pilot_apks.py', 'tools/verify_hosted_migration.py', 'tools/tests/test_hosted_migration_status.py', 'config/privilege-migration/**', 'tools/track_manager_common.py', '.github/workflows/plugin-host.yml']
+    paths: ['plugin-host/**', 'config/generated/standalone-features.tsv', 'tools/verify_plugin_host.py', 'tools/verify_capability_pilot_apks.py', 'tools/smoke_managed_pages.py', 'tools/tests/test_managed_pages_smoke.py', 'tools/verify_hosted_migration.py', 'tools/tests/test_hosted_migration_status.py', 'config/privilege-migration/**', 'tools/track_manager_common.py', '.github/workflows/plugin-host.yml']
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -172,6 +172,30 @@ jobs:
             verify_args+=(--yparam --ydiag --ytaskmanager --ynfc-status --standard-ui)
           fi
           python3 ysuite/tools/verify_capability_pilot_apks.py pilot-artifacts "$ANDROID_HOME/build-tools/36.0.0" "${verify_args[@]}"
+      - name: Open managed pages on an isolated Android emulator
+        if: github.ref == 'refs/heads/hardening/native-managed-pages' && inputs.candidate == ''
+        timeout-minutes: 12
+        run: |
+          python3 -m unittest discover -s ysuite/tools/tests -p test_managed_pages_smoke.py
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n1)
+          image='system-images;android-35;google_apis;x86_64'
+          "$SDKMANAGER" --install emulator "$image"
+          echo no | "$(dirname "$SDKMANAGER")/avdmanager" create avd -f -n ysuite_page_smoke -k "$image" -d pixel_6
+          sudo chmod a+rw /dev/kvm
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          export ANDROID_SERIAL=emulator-5560
+          "$ANDROID_HOME/emulator/emulator" -avd ysuite_page_smoke -port 5560 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > /tmp/ysuite-emulator.log 2>&1 &
+          emulator_pid=$!
+          trap 'kill "$emulator_pid" 2>/dev/null || true; tail -n 35 /tmp/ysuite-emulator.log' EXIT
+          timeout 180 adb wait-for-device
+          timeout 180 bash -c 'until [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" == 1 ]]; do sleep 2; done'
+          adb shell wm size 1080x1920
+          adb shell wm density 440
+          adb shell input keyevent 82
+          for apk in YSuite-capability-pilot ydownload-hosted-standard yfiles-hosted-standard YNFC-status-trial; do
+            adb install "pilot-artifacts/$apk.apk"
+          done
+          python3 ysuite/tools/smoke_managed_pages.py --serial "$ANDROID_SERIAL"
       - uses: actions/upload-artifact@v4
         if: github.ref == 'refs/heads/hardening/extension-capability-pilot' && inputs.candidate == ''
         with:

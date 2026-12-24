@@ -99,6 +99,8 @@ public final class PilotActivity extends Activity {
             if(YManagedPageWire.available(this,plugin.pkg()))
                 button("com.yagay.yfiles.hostedtest".equals(plugin.pkg())
                         ? t("在 YSuite 内查看文件夹授权","View folder access in YSuite")
+                        : PilotCatalog.NFC_STATUS_PACKAGE.equals(plugin.pkg())
+                        ? t("在 YSuite 内查看 NFC 状态","View NFC status in YSuite")
                         : t("在 YSuite 内打开设置","Open settings in YSuite"),
                         ()->ManagedPluginDialog.show(this,plugin.pkg(),plugin.label()));
             if("com.yagay.ydownload.hostedtest".equals(plugin.pkg())&&YManagedPageWire.available(this,plugin.pkg()))
