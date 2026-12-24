@@ -75,10 +75,9 @@ class ManagedPagesTest(unittest.TestCase):
         self.assertIn('require_dex_class(apk, endpoint.get(a+"name"))', audit)
         self.assertIn('require_dex_class(apk, entry.get(a+"targetActivity"))', audit)
 
-    def test_diagnostics_details_use_padded_wrapping_text_inside_cards(self):
+    def test_diagnostics_use_shared_card_padding_without_local_overrides(self):
         host = (REPO / "plugin-host/src/main/java/com/yagay/ysuite/plugins/PluginHostActivity.kt").read_text()
         diagnostics = host.split("            2 -> {", 1)[1].split("            3 -> {", 1)[0]
-        self.assertNotIn("theme.pageSummary(", diagnostics)
-        self.assertIn("summary.addView(theme.cardSummary(", diagnostics)
-        self.assertIn("card.addView(theme.cardSummary(", diagnostics)
+        self.assertIn("summary.addView(theme.pageSummary(", diagnostics)
+        self.assertIn("card.addView(theme.pageSummary(", diagnostics)
         self.assertNotIn("setPaddingRelative(", diagnostics)

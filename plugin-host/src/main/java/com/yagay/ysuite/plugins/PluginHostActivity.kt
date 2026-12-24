@@ -293,7 +293,7 @@ class PluginHostActivity : Activity() {
                 hub.diagnostic(content)
                 val summary = ui.card(content)
                 val diagnostics = runCatching { YCommonAndroid.get().diagnostics() }.getOrNull()
-                summary.addView(theme.cardSummary(getString(R.string.host_sdk,diagnostics?.state()?.name ?: getString(R.string.unknown))))
+                summary.addView(theme.pageSummary(getString(R.string.host_sdk,diagnostics?.state()?.name ?: getString(R.string.unknown))))
                 summary.addView(ui.actionRow(getString(R.string.refresh_list),getString(R.string.refresh_note),"refresh",click={refresh()}))
                 summary.addView(ui.actionRow(getString(R.string.export_diagnostics),getString(R.string.export_note),"download",click={startActivityForResult(CommonDiagnosticPanel.createExportIntent(),42)}))
                 plugins.filter { it.installed() }.forEach { plugin ->
@@ -304,20 +304,20 @@ class PluginHostActivity : Activity() {
                     card.addView(ui.actionRow(plugin.candidate().label(),text,"status"))
                     val descriptor=descriptors[plugin.candidate().packageName()]
                     if(descriptor!=null && descriptor.sdkVersion().isNotBlank())
-                        card.addView(theme.cardSummary("SDK "+descriptor.sdkVersion()+" · "+descriptor.capabilities().joinToString(", ")))
+                        card.addView(theme.pageSummary("SDK "+descriptor.sdkVersion()+" · "+descriptor.capabilities().joinToString(", ")))
                     processObservations[plugin.candidate().packageName()]?.let { process ->
-                        card.addView(theme.cardSummary(getString(R.string.process_observations,process.recent(),process.expired(),process.unreadable())))
-                        if(process.truncated())card.addView(theme.cardSummary(getString(R.string.process_partial)))
+                        card.addView(theme.pageSummary(getString(R.string.process_observations,process.recent(),process.expired(),process.unreadable())))
+                        if(process.truncated())card.addView(theme.pageSummary(getString(R.string.process_partial)))
                     }
                     plan?.blocked()?.get(plugin.candidate().id())?.let { issues ->
-                        card.addView(theme.cardSummary(getString(R.string.plan_issues,issues.joinToString(", ") { it.name })))
+                        card.addView(theme.pageSummary(getString(R.string.plan_issues,issues.joinToString(", ") { it.name })))
                     }
                     sdkObservations[plugin.candidate().packageName()]?.let { sdk ->
-                        card.addView(theme.cardSummary("SDK: "+sdk.state()+" · "+sdk.modules()+" · "+sdk.logState()))
+                        card.addView(theme.pageSummary("SDK: "+sdk.state()+" · "+sdk.modules()+" · "+sdk.logState()))
                     }
                     if(plugin.sameSigner() && plugin.support()==YPluginProtocol.Support.COMPATIBLE)
                         card.addView(ui.actionRow(getString(R.string.read_status),getString(R.string.read_note),"refresh",click={probe(plugin)}))
-                    else card.addView(theme.cardSummary(getString(R.string.status_unavailable)))
+                    else card.addView(theme.pageSummary(getString(R.string.status_unavailable)))
                 }
             }
             3 -> {
