@@ -27,6 +27,8 @@ if "--ydiag" in sys.argv[3:]:
     apk_names["YDiag-hosted-trial.apk"]=("com.yagay.ydiag.hostedtest","1;root:ydiag.process-summary@1;hook:ydiag.activity-resume@1")
 if "--ytaskmanager" in sys.argv[3:]:
     apk_names["YTaskManager-hosted-trial.apk"]=("com.yagay.YTaskManager.hostedtest","1;root:ytaskmanager.system-summary@1")
+if "--ynfc-status" in sys.argv[3:]:
+    apk_names["YNFC-status-trial.apk"]=("com.yagay.YNFC.hostedtest","")
 signers=set()
 for name,(package,declaration) in apk_names.items():
     apk=base/name
@@ -64,8 +66,18 @@ for name,(package,declaration) in apk_names.items():
                 assert alias.get(a+"permission")==HOST+".OBSERVE"
             assert not any(n.get(a+"name")=="android.intent.category.LAUNCHER" for n in app.findall(".//intent-filter/category"))
             assert any(n.get(a+"name")=="com.yagay.ycommon.CAPABILITY_EXTENSION" for n in app.findall(".//intent-filter/action"))
-            data=next(p for p in app.findall("meta-data") if p.get(a+"name")=="com.yagay.ycommon.HOST_CAPABILITIES")
-            assert data.get(a+"value")==declaration
+            metadata={p.get(a+"name"):p.get(a+"value") for p in app.findall("meta-data")}
+            if declaration == "":
+                assert set(metadata)=={"com.yagay.ysuite.NFC_STATUS_ONLY"}
+                assert metadata["com.yagay.ysuite.NFC_STATUS_ONLY"] in {"true","0xffffffff","-1"}
+                assert {p.get(a+"name") for p in manifest.findall("uses-permission")}=={"android.permission.NFC"}
+                assert not app.findall("receiver") and not app.findall("service") and not app.findall("provider")
+                entry,=app.findall("activity-alias")
+                assert entry.get(a+"permission")==HOST+".OBSERVE"
+                activity,=app.findall("activity")
+                assert activity.get(a+"exported")=="false"
+            else:
+                assert metadata.get("com.yagay.ycommon.HOST_CAPABILITIES")==declaration
             assert manifest.get(a+"versionCode")==("2" if "Update" in name else "1")
 assert len(signers)==1,"All fixtures and the host must be signed by the same build key"
 print("One pilot host identity, one bounded LSPosed entry, two optional fixtures and one compatible update verified")
