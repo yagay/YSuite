@@ -89,9 +89,10 @@ for locale in ("b+zh+Hans","b+zh+Hant","zh-rCN"):
     assert locale_inventory(res/("values-"+locale)/"hub_strings.xml")==hub_default, locale
 assert "compose" not in gradle.lower()
 activities={a.get(ns+"name"):a for a in manifest.findall("application/activity")}
-assert set(activities)=={".PluginHostActivity",".ManagedPluginPageActivity",".hub.HubWebReturnActivity"}
-assert activities[".ManagedPluginPageActivity"].get(ns+"exported")=="false"
-assert not activities[".ManagedPluginPageActivity"].findall("intent-filter")
+assert set(activities)=={".PluginHostActivity",".ManagedPluginPageActivity",".ManagedFilesActivity",".hub.HubWebReturnActivity"}
+for route_name in (".ManagedPluginPageActivity", ".ManagedFilesActivity"):
+    assert activities[route_name].get(ns+"exported")=="false"
+    assert not activities[route_name].findall("intent-filter")
 
 callback=activities[".hub.HubWebReturnActivity"]
 assert callback.get(ns+"enabled")=="${ysuitePrivateWebLogin}" and callback.get(ns+"noHistory")=="true"
