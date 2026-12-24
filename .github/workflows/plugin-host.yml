@@ -203,7 +203,9 @@ jobs:
           [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]
           adb shell wm size 1080x1920
           adb shell wm density 440
-          adb shell input keyevent 82
+          adb shell settings put global stay_on_while_plugged_in 7
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
           for apk in YSuite-capability-pilot ydownload-hosted-standard yfiles-hosted-standard YNFC-status-trial; do
             adb install "pilot-artifacts/$apk.apk"
           done

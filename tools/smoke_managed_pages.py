@@ -36,18 +36,32 @@ def main():
         raise RuntimeError("Unexpected emulator. No actions taken.")
 
     def wait_label(names, scroll=False):
+        observed = set()
+        packages = set()
         for i in range(8):
             try:
                 adb("shell", "uiautomator", "dump", "/data/local/tmp/ysuite_page_smoke.xml")
                 tree = ET.fromstring(adb("shell", "cat", "/data/local/tmp/ysuite_page_smoke.xml"))
+                for node in tree.iter("node"):
+                    owner = node.get("package", "")
+                    if owner:
+                        packages.add(owner)
+                    if owner == HOST:
+                        label = node.get("text") or node.get("content-desc")
+                        if label:
+                            observed.add(label[:100])
                 center = matching_center(tree, names)
                 if center:
                     return center
-            except (ET.ParseError, subprocess.CalledProcessError):
-                pass
+            except (ET.ParseError, subprocess.CalledProcessError) as error:
+                print(f"UI hierarchy unavailable: {error}", flush=True)
             if scroll and i > 0:
                 adb("shell", "input", "swipe", "300", "740", "300", "345", "350")
             time.sleep(.4)
+        focus = [line.strip() for line in adb("shell", "dumpsys", "window").splitlines()
+                 if "mCurrentFocus=" in line or "mFocusedApp=" in line]
+        print(f"Focus: {focus}; UI packages: {sorted(packages)}; YSuite labels: {sorted(observed)[:40]}", flush=True)
+        print(adb("logcat", "-d", "-b", "crash", "-t", "100"), flush=True)
         raise AssertionError(f"YSuite did not render {names!r}")
 
     def tap(*names, scroll=False):
@@ -56,7 +70,10 @@ def main():
 
     def enter_pilot():
         adb("shell", "am", "force-stop", HOST)
-        adb("shell", "am", "start", "-W", "-n", HOST + "/com.yagay.ysuite.plugins.PluginHostActivity")
+        launch = adb("shell", "am", "start", "-W", "-n", HOST + "/com.yagay.ysuite.plugins.PluginHostActivity")
+        print(launch, flush=True)
+        if "Status: ok" not in launch:
+            raise AssertionError("Android did not start the YSuite pilot host")
         tap("Settings", "设置")
         tap("Capability pilot", "插件能力试验", scroll=True)
         wait_label(("Plugin capabilities (pilot only)", "插件能力试验（仅测试包）"))
