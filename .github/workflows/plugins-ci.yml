@@ -1,7 +1,7 @@
 name: Independent plugins CI
 on:
   push:
-    branches: [main, hardening/native-project-manager]
+    branches: [main, hardening/native-project-manager, build/managed-original-plugins]
     paths: ['plugins/**', 'templates/plugin/**', 'apps/**', 'libs/**', 'gradle/**', 'next/**', 'tools/plugin_manager.py', 'tools/verify_plugin_apk.py', 'tools/retry_ci_dependency.sh', 'tools/tests/test_*plugin*.py', '.github/workflows/plugins-*.yml']
   pull_request:
     paths: ['plugins/**', 'templates/plugin/**', 'apps/**', 'libs/**', 'gradle/**', 'next/**', 'tools/plugin_manager.py', 'tools/verify_plugin_apk.py', 'tools/retry_ci_dependency.sh', 'tools/tests/test_*plugin*.py', '.github/workflows/plugins-*.yml']
@@ -37,7 +37,7 @@ jobs:
         run: |
           python3 -m unittest discover -s tools/tests -p 'test_*plugin*.py'
           args=()
-          if [ -n "$BASE" ]; then args+=(--base "$BASE"); fi
+          if [ "$GITHUB_REF" != refs/heads/build/managed-original-plugins ] && [ -n "$BASE" ]; then args+=(--base "$BASE"); fi
           if [ -n "$PLUGIN" ]; then args+=(--plugin "$PLUGIN"); fi
           python3 tools/plugin_manager.py plan "${args[@]}" --github-output "$GITHUB_OUTPUT"
           python3 -c 'import json; print("commit="+json.load(open("templates/plugin/common.lock.json"))["commit"])' >> "$GITHUB_OUTPUT"
