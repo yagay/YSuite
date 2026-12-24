@@ -29,6 +29,9 @@ if "--ytaskmanager" in sys.argv[3:]:
     apk_names["YTaskManager-hosted-trial.apk"]=("com.yagay.YTaskManager.hostedtest","1;root:ytaskmanager.system-summary@1")
 if "--ynfc-status" in sys.argv[3:]:
     apk_names["YNFC-status-trial.apk"]=("com.yagay.YNFC.hostedtest","")
+if "--standard-ui" in sys.argv[3:]:
+    for plugin in ("yfiles","ydownload"):
+        apk_names[plugin+"-hosted-standard.apk"]=("com.yagay."+plugin+".hostedtest","standard-ui")
 signers=set()
 for name,(package,declaration) in apk_names.items():
     apk=base/name
@@ -76,6 +79,17 @@ for name,(package,declaration) in apk_names.items():
                 assert entry.get(a+"permission")==HOST+".OBSERVE"
                 activity,=app.findall("activity")
                 assert activity.get(a+"exported")=="false"
+            elif declaration == "standard-ui":
+                assert metadata.get("com.yagay.ysuite.STANDARD_UI_ONLY") in {"true","0xffffffff","-1"}
+                assert "com.yagay.ycommon.HOST_CAPABILITIES" not in metadata
+                assert not metadata.get("com.yagay.ysuite.plugin.RUNTIME")
+                entries=[x for x in app.findall("activity-alias") if x.get(a+"exported")=="true"]
+                entry,=entries
+                assert entry.get(a+"permission")==HOST+".OBSERVE"
+                assert entry.get(a+"targetActivity").endswith(".HostedStandardActivity")
+                assert not any("YFilesAutomationReceiver" in n.get(a+"name","") for n in app.findall("receiver"))
+                assert not any("YFilesDocumentsProvider" in n.get(a+"name","") for n in app.findall("provider"))
+                assert not any("YDownloadCaptureActivity" in n.get(a+"name","") for n in app.findall("activity"))
             else:
                 assert metadata.get("com.yagay.ycommon.HOST_CAPABILITIES")==declaration
             assert manifest.get(a+"versionCode")==("2" if "Update" in name else "1")

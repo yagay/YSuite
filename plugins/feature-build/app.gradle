@@ -3,7 +3,9 @@ def migration = spec.migration
 def hostedYParamTrial = spec.id == 'yparam' && providers.gradleProperty('ysuiteHostedYParamTrial').orNull == 'true'
 def hostedReadOnlyTrial = (spec.id == 'ydiag' && providers.gradleProperty('ysuiteHostedYDiagTrial').orNull == 'true') ||
         (spec.id == 'ytaskmanager' && providers.gradleProperty('ysuiteHostedYTaskTrial').orNull == 'true')
-if ((hostedYParamTrial || hostedReadOnlyTrial) && gradle.startParameter.taskNames.any { it.toLowerCase(Locale.ROOT).contains('release') })
+def hostedStandard = (spec.id in ['yfiles','ydownload']) &&
+        providers.gradleProperty('ysuiteHostedStandard').orNull == 'true'
+if ((hostedYParamTrial || hostedReadOnlyTrial || hostedStandard) && gradle.startParameter.taskNames.any { it.toLowerCase(Locale.ROOT).contains('release') })
     throw new GradleException('Hosted extension trials are Debug-only')
 def signing = ['YPLUGIN_KEYSTORE_PATH','YPLUGIN_KEYSTORE_PASSWORD','YPLUGIN_KEY_ALIAS','YPLUGIN_KEY_PASSWORD'].collect { System.getenv(it) }
 if (signing.any { it } && !signing.every { it }) throw new GradleException('Incomplete release signing configuration')
@@ -42,26 +44,38 @@ android {
     if (hostedReadOnlyTrial) {
         sourceSets.main.manifest.srcFile('src/hostedTrial/AndroidManifest.xml')
         sourceSets.main.java.setSrcDirs(['src/hostedTrial/java'])
+    } else if (hostedStandard) {
+        sourceSets.main.manifest.srcFile('src/hostedStandard/AndroidManifest.xml')
+        sourceSets.main.java.setSrcDirs(['src/hostedStandard/java'])
+        buildFeatures { compose = true }
     } else {
         sourceSets.main.java.srcDir(new File(rootProject.projectDir, '../feature-build/src/main/java'))
         sourceSets.main.res.srcDir(new File(rootProject.projectDir, '../feature-build/src/main/res'))
     }
     packaging { jniLibs.pickFirsts += ['**/libbytehook.so'] }
-    if (hostedYParamTrial || hostedReadOnlyTrial) {
+    if (hostedYParamTrial || hostedReadOnlyTrial || hostedStandard) {
         buildTypes.debug.applicationIdSuffix = '.hostedtest'
         if (hostedYParamTrial) sourceSets.debug.manifest.srcFile('src/hostedTrial/AndroidManifest.xml')
         packaging.resources.excludes += ['META-INF/xposed/**', 'assets/xposed_init']
     }
 }
-if (hostedReadOnlyTrial || hostedYParamTrial) {
+if (hostedReadOnlyTrial || hostedYParamTrial || hostedStandard) {
     androidComponents.beforeVariants(androidComponents.selector().withBuildType('release')) { variant ->
         variant.enable = false
     }
 }
 dependencies {
     if (!hostedReadOnlyTrial) {
-        implementation project(':core')
+        if (!hostedStandard) implementation project(':core')
         implementation project(':ui')
-        implementation project(migration.module)
+        if (!hostedStandard) implementation project(migration.module)
+        if (hostedStandard) {
+            implementation project(':next:core:logging:api')
+            implementation project(':next:core:logging:android')
+            implementation project(':next:feature:' + spec.id + ':impl')
+            implementation project(':next:core:platform:api')
+            implementation platform(libs.androidx.compose.bom)
+            implementation libs.androidx.compose.ui
+        }
     }
 }

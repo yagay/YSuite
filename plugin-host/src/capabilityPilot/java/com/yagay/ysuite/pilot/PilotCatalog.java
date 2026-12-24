@@ -22,6 +22,9 @@ import java.util.Set;
 /** Same-signed pilot extensions only. No fixed extension-discovery package list. */
 final class PilotCatalog {
     private static final String NFC_STATUS_PACKAGE = "com.yagay.YNFC.hostedtest";
+    private static final Set<String> STANDARD_UI_PACKAGES = Set.of(
+            "com.yagay.yfiles.hostedtest", "com.yagay.ydownload.hostedtest");
+    private static final String STANDARD_UI_ONLY = "com.yagay.ysuite.STANDARD_UI_ONLY";
     private static final String NFC_STATUS_ONLY = "com.yagay.ysuite.NFC_STATUS_ONLY";
     static final String ENTRY = "com.yagay.ycommon.CAPABILITY_EXTENSION";
     static final Token OBSERVE = YCapabilityProtocol.parseToken("hook:pilot.observe@1");
@@ -62,12 +65,12 @@ final class PilotCatalog {
                 var revision=new Revision(identity,info.getLongVersionCode(),info.lastUpdateTime);
                 var metadata=pm.getApplicationInfo(a.packageName,PackageManager.GET_META_DATA).metaData;
                 if (metadata==null) continue;
-                boolean nfcStatus = NFC_STATUS_PACKAGE.equals(a.packageName)
+                boolean uiOnly = ((NFC_STATUS_PACKAGE.equals(a.packageName) && metadata.getBoolean(NFC_STATUS_ONLY))
+                        || (STANDARD_UI_PACKAGES.contains(a.packageName) && metadata.getBoolean(STANDARD_UI_ONLY)))
                         && (a.packageName + ".HostedCapabilityEntry").equals(a.name)
                         && (context.getPackageName() + ".OBSERVE").equals(a.permission)
-                        && metadata.getBoolean(NFC_STATUS_ONLY)
                         && !metadata.containsKey(YCapabilityProtocol.DECLARATION);
-                Set<Token> declarations = nfcStatus ? Set.of()
+                Set<Token> declarations = uiOnly ? Set.of()
                         : YCapabilityProtocol.parse(metadata.getString(YCapabilityProtocol.DECLARATION));
                 var latest=pm.getPackageInfo(a.packageName,0);
                 if(latest.firstInstallTime!=info.firstInstallTime||latest.getLongVersionCode()!=info.getLongVersionCode()

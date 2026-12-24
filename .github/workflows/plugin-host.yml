@@ -163,7 +163,12 @@ jobs:
             bash ysuite/tools/retry_ci_dependency.sh gradle -p ysuite/plugin-host -PcapabilityPilot=true -PycommonRepository="$PWD/ycommon/common-build/build/sdk-repository" :hosted-nfc:assembleDebug --stacktrace
             cp "$(find ysuite/plugin-host/hosted-nfc/build/outputs/apk/debug -name '*.apk' -type f | head -n1)" pilot-artifacts/YNFC-status-trial.apk
             python3 -m unittest discover -s ysuite/tools/tests -p test_hosted_nfc_manifest.py
-            verify_args+=(--yparam --ydiag --ytaskmanager --ynfc-status)
+            for plugin in yfiles ydownload; do
+              bash ysuite/tools/retry_ci_dependency.sh gradle -p "ysuite/plugins/$plugin" -PysuiteHostedStandard=true -PycommonRepository="$PWD/ycommon/common-build/build/sdk-repository" :app:assembleDebug --stacktrace
+              cp "$(find "ysuite/plugins/$plugin/app/build/outputs/apk/debug" -name '*.apk' -type f | head -n1)" "pilot-artifacts/$plugin-hosted-standard.apk"
+            done
+            python3 -m unittest discover -s ysuite/tools/tests -p test_hosted_standard_apps.py
+            verify_args+=(--yparam --ydiag --ytaskmanager --ynfc-status --standard-ui)
           fi
           python3 ysuite/tools/verify_capability_pilot_apks.py pilot-artifacts "$ANDROID_HOME/build-tools/36.0.0" "${verify_args[@]}"
       - uses: actions/upload-artifact@v4

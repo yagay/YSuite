@@ -1,0 +1,24 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application android:label="YDownload (Hosted Test)" android:allowBackup="false"
+        android:usesCleartextTraffic="false" android:theme="@style/Theme.YUI">
+        <meta-data android:name="com.yagay.ysuite.STANDARD_UI_ONLY" android:value="true"/>
+        <activity android:name="com.yagay.ydownload.HostedStandardActivity" android:exported="false"/>
+        <activity-alias android:name="${applicationId}.HostedCapabilityEntry"
+            android:targetActivity="com.yagay.ydownload.HostedStandardActivity" android:exported="true"
+            android:permission="com.yagay.YSuite.capabilitypilot.OBSERVE">
+            <intent-filter>
+                <action android:name="com.yagay.ycommon.CAPABILITY_EXTENSION"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity-alias>
+        <activity android:name="com.yagay.ysuite.feature.ydownload.YDownloadCaptureActivity" tools:node="remove"/>
+        <activity-alias android:name="${applicationId}.PluginLauncher" tools:node="remove"/>
+        <activity-alias android:name="${applicationId}.YCommonPluginEntry" tools:node="remove"/>
+        <activity android:name="com.yagay.common.sdk.plugin.YPluginLauncherActivity" tools:node="remove"/>
+        <activity android:name="com.yagay.common.sdk.plugin.YPluginSettingsActivity" tools:node="remove"/>
+        <provider android:name="com.yagay.common.sdk.plugin.YPluginRuntimeProvider" tools:node="remove"/>
+        <provider android:name="com.yagay.common.sdk.plugin.YPluginStatusProvider" tools:node="remove"/>
+        <provider android:name="com.yagay.common.sdk.plugin.YPluginEventProvider" tools:node="remove"/>
+    </application>
+</manifest>
