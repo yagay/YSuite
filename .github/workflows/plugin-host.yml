@@ -180,15 +180,27 @@ jobs:
           SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n1)
           image='system-images;android-35;google_apis;x86_64'
           "$SDKMANAGER" --install emulator "$image"
-          echo no | "$(dirname "$SDKMANAGER")/avdmanager" create avd -f -n ysuite_page_smoke -k "$image" -d pixel_6
+          export ANDROID_USER_HOME="$RUNNER_TEMP/ysuite-android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | "$(dirname "$SDKMANAGER")/avdmanager" create avd -f \
+            -n ysuite_page_smoke -p "$ANDROID_AVD_HOME/ysuite_page_smoke.avd" -k "$image" -d pixel_6
+          test -s "$ANDROID_AVD_HOME/ysuite_page_smoke.ini"
+          test -s "$ANDROID_AVD_HOME/ysuite_page_smoke.avd/config.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx ysuite_page_smoke
           sudo chmod a+rw /dev/kvm
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           export ANDROID_SERIAL=emulator-5560
           "$ANDROID_HOME/emulator/emulator" -avd ysuite_page_smoke -port 5560 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > /tmp/ysuite-emulator.log 2>&1 &
           emulator_pid=$!
           trap 'kill "$emulator_pid" 2>/dev/null || true; tail -n 35 /tmp/ysuite-emulator.log' EXIT
-          timeout 180 adb wait-for-device
-          timeout 180 bash -c 'until [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" == 1 ]]; do sleep 2; done'
+          for attempt in $(seq 1 100); do
+            kill -0 "$emulator_pid" 2>/dev/null || { echo 'Android emulator exited before boot'; exit 1; }
+            [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]] && break
+            sleep 2
+          done
+          [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]
           adb shell wm size 1080x1920
           adb shell wm density 440
           adb shell input keyevent 82
