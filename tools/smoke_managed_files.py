@@ -70,8 +70,8 @@ def main():
     tap(HOST, "Allow selected-folder management")
     tap(PLUGIN, "OK")
     tap(HOST, "Add folder")
-    tap(PICKER, "Show roots")
-    tap(PICKER, "Downloads")
+    # This AVD opens the internal-storage root directly in tree picker mode.
+    tap(PICKER, "Download")
     tap(PICKER, FIXTURE)
     tap(PICKER, "Use this folder")
     tap(PICKER, "Allow")
@@ -82,6 +82,7 @@ def main():
     find(HOST, CREATED)
     assert adb("shell", "ls", PATH + "/" + CREATED) == ""
     tap(HOST, "Rename: " + CREATED)
+    adb("shell", "input", "keycombination", "113", "29")  # Ctrl+A in the rename field.
     adb("shell", "input", "text", RENAMED)
     tap(HOST, "OK")
     find(HOST, RENAMED)
