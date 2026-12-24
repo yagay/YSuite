@@ -66,3 +66,11 @@ class ManagedPagesTest(unittest.TestCase):
             self.assertEqual(schema, "1")
             self.assertEqual(set(tokens), expected)
             self.assertEqual(len(tokens), len(expected))
+
+    def test_hosted_kotlin_directory_is_compiled_and_apk_verifier_checks_dex(self):
+        gradle = (REPO / "plugins/feature-build/app.gradle").read_text()
+        hosted = gradle.split("} else if (hostedStandard) {", 1)[1].split("} else {", 1)[0]
+        self.assertIn("sourceSets.main.kotlin.setSrcDirs(['src/hostedStandard/java'])", hosted)
+        audit = (REPO / "tools/verify_capability_pilot_apks.py").read_text()
+        self.assertIn('require_dex_class(apk, endpoint.get(a+"name"))', audit)
+        self.assertIn('require_dex_class(apk, entry.get(a+"targetActivity"))', audit)

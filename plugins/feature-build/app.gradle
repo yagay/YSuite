@@ -47,6 +47,8 @@ android {
     } else if (hostedStandard) {
         sourceSets.main.manifest.srcFile('src/hostedStandard/AndroidManifest.xml')
         sourceSets.main.java.setSrcDirs(['src/hostedStandard/java'])
+        // AGP built-in Kotlin does not pick up Kotlin from a custom Java source root.
+        sourceSets.main.kotlin.setSrcDirs(['src/hostedStandard/java'])
         buildFeatures { compose = true }
     } else {
         sourceSets.main.java.srcDir(new File(rootProject.projectDir, '../feature-build/src/main/java'))

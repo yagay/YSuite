@@ -32,6 +32,18 @@ if "--ynfc-status" in sys.argv[3:]:
 if "--standard-ui" in sys.argv[3:]:
     for plugin in ("yfiles","ydownload"):
         apk_names[plugin+"-hosted-standard.apk"]=("com.yagay."+plugin+".hostedtest","standard-ui")
+def require_dex_class(apk, name):
+    assert name and not name.startswith("."), (apk, "unqualified component", name)
+    descriptor = "L" + name.replace(".", "/") + ";"
+    result = subprocess.run(
+        [str(analyzer), "dex", "code", "--class", name, str(apk)],
+        capture_output=True, text=True, timeout=60,
+    )
+    assert result.returncode == 0 and any(
+        line.startswith(".class ") and line.rstrip().endswith(" " + descriptor)
+        for line in result.stdout.splitlines()
+    ), (apk, "manifest component missing from DEX", name, result.stderr[:500])
+
 signers=set()
 for name,(package,declaration) in apk_names.items():
     apk=base/name
@@ -77,6 +89,7 @@ for name,(package,declaration) in apk_names.items():
                 assert {p.get(a+"name") for p in manifest.findall("uses-permission")}=={"android.permission.NFC"}
                 assert not any(app.findall(kind) for kind in ("receiver","service","activity","activity-alias"))
                 endpoint,=app.findall("provider")
+                require_dex_class(apk, endpoint.get(a+"name"))
                 assert endpoint.get(a+"authorities")==package+".ycommon.managed-page"
                 assert endpoint.get(a+"permission")==HOST+".OBSERVE"
                 assert endpoint.get(a+"exported")=="true" and endpoint.get(a+"grantUriPermissions")=="false"
@@ -86,12 +99,14 @@ for name,(package,declaration) in apk_names.items():
                 assert not metadata.get("com.yagay.ysuite.plugin.RUNTIME")
                 entries=[x for x in app.findall("activity-alias") if x.get(a+"exported")=="true"]
                 entry,=entries
+                require_dex_class(apk, entry.get(a+"targetActivity"))
                 assert entry.get(a+"permission")==HOST+".OBSERVE"
                 assert entry.get(a+"targetActivity").endswith(".HostedStandardActivity")
                 assert not any("YFilesAutomationReceiver" in n.get(a+"name","") for n in app.findall("receiver"))
                 assert not any("YFilesDocumentsProvider" in n.get(a+"name","") for n in app.findall("provider"))
                 pages=[p for p in app.findall("provider") if p.get(a+"authorities")==package+".ycommon.managed-page"]
                 endpoint,=pages
+                require_dex_class(apk, endpoint.get(a+"name"))
                 assert endpoint.get(a+"permission")==HOST+".OBSERVE"
                 assert endpoint.get(a+"exported")=="true" and endpoint.get(a+"grantUriPermissions")=="false"
                 assert not any("YDownloadCaptureActivity" in n.get(a+"name","") for n in app.findall("activity"))
