@@ -24,9 +24,9 @@ apk_names={
 if "--yparam" in sys.argv[3:]:
     apk_names["YParam-hosted-trial.apk"]=("com.yagay.yparam.hostedtest","1;hook:yparam.textscale@1")
 if "--ydiag" in sys.argv[3:]:
-    apk_names["YDiag-hosted-trial.apk"]=("com.yagay.ydiag.hostedtest","1;root:ydiag.process-summary@1;hook:ydiag.activity-resume@1")
+    apk_names["YDiag-hosted-trial.apk"]=("com.yagay.ydiag.hostedtest","1;root:ydiag.processsummary@1;hook:ydiag.activityresume@1")
 if "--ytaskmanager" in sys.argv[3:]:
-    apk_names["YTaskManager-hosted-trial.apk"]=("com.yagay.YTaskManager.hostedtest","1;root:ytaskmanager.system-summary@1")
+    apk_names["YTaskManager-hosted-trial.apk"]=("com.yagay.YTaskManager.hostedtest","1;root:ytaskmanager.systemsummary@1")
 if "--ynfc-status" in sys.argv[3:]:
     apk_names["YNFC-status-trial.apk"]=("com.yagay.YNFC.hostedtest","")
 if "--standard-ui" in sys.argv[3:]:

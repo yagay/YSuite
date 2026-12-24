@@ -4,7 +4,7 @@
     <queries><provider android:authorities="com.yagay.YSuite.capabilitypilot.extension.pilot"/></queries>
     <application android:label="YTaskManager (Hosted Trial)" android:allowBackup="false"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
-        <meta-data android:name="com.yagay.ycommon.HOST_CAPABILITIES" android:value="1;root:ytaskmanager.system-summary@1"/>
+        <meta-data android:name="com.yagay.ycommon.HOST_CAPABILITIES" android:value="1;root:ytaskmanager.systemsummary@1"/>
         <activity android:name="com.yagay.YTaskManager.MainActivity" android:exported="false"/>
         <activity-alias android:name="${applicationId}.HostedCapabilityEntry"
             android:targetActivity="com.yagay.YTaskManager.MainActivity" android:exported="true"

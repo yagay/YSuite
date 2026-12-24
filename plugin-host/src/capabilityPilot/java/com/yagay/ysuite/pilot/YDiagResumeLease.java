@@ -2,7 +2,7 @@ package com.yagay.ysuite.pilot;
 
 /** One user-authorized, time-limited YDiag activity resume observation in the app's main process. */
 record YDiagResumeLease(String target, int boot, long issued, long expires) {
-    static final String CAPABILITY = "hook:ydiag.activity-resume@1";
+    static final String CAPABILITY = "hook:ydiag.activityresume@1";
     static final String PREFS = "ycommon.hosted.diag";
     static final String KEY = "resume.v1";
 

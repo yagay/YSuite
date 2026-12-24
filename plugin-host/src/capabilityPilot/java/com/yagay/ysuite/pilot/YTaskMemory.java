@@ -9,7 +9,7 @@ import java.util.Set;
 
 /** Minimal aggregate subset of the YTaskManager system summary. Never returns raw output. */
 final class YTaskMemory {
-    static final String CAPABILITY="root:ytaskmanager.system-summary@1";
+    static final String CAPABILITY="root:ytaskmanager.systemsummary@1";
     static final String PACKAGE="com.yagay.YTaskManager.hostedtest";
     static final String LEGACY="com.yagay.YTaskManager";
     private static final Set<String> KEYS=Set.of("MemTotal","MemAvailable","SwapTotal","SwapFree");

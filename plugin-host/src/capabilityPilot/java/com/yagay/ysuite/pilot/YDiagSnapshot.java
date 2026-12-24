@@ -7,7 +7,7 @@ import java.util.HashSet;
 
 /** Match YDiag's package/main and package:subprocess convention without retaining a process list. */
 final class YDiagSnapshot {
-    static final String CAPABILITY = "root:ydiag.process-summary@1";
+    static final String CAPABILITY = "root:ydiag.processsummary@1";
     static final String PKG = "com.yagay.ydiag.hostedtest";
     static final String LEGACY = "com.yagay.ydiag";
     private static final int MAX_OUTPUT = 64 * 1024;

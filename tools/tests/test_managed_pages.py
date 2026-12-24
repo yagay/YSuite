@@ -43,3 +43,26 @@ class ManagedPagesTest(unittest.TestCase):
         pilot = (REPO / "plugin-host/src/capabilityPilot/java/com/yagay/ysuite/pilot/PilotActivity.java").read_text()
         self.assertIn("ManagedPluginDialog.show", pilot)
         self.assertIn("查看文件夹授权", pilot)
+
+    def test_pilot_static_tokens_match_common_v1_and_packaged_manifest(self):
+        import re
+        pilot = REPO / "plugin-host/src/capabilityPilot/java/com/yagay/ysuite/pilot"
+        pattern = r"(?:hook|root):[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*){1,7}@[1-9][0-9]{0,2}"
+        for feature, classes in {
+            "ydiag": ("YDiagSnapshot", "YDiagResumeLease"),
+            "yparam": ("YParamTextScale",),
+            "ytaskmanager": ("YTaskMemory",),
+        }.items():
+            expected = set()
+            for name in classes:
+                text = (pilot / f"{name}.java").read_text()
+                token = re.search(r'CAPABILITY\s*=\s*"([^"]+)"', text).group(1)
+                self.assertRegex(token, f"^{pattern}$")
+                expected.add(token)
+            root = ET.parse(REPO / f"plugins/{feature}/app/src/hostedTrial/AndroidManifest.xml")
+            meta = next(m for m in root.findall("./application/meta-data")
+                        if m.get(A + "name") == "com.yagay.ycommon.HOST_CAPABILITIES")
+            schema, *tokens = meta.get(A + "value").split(";")
+            self.assertEqual(schema, "1")
+            self.assertEqual(set(tokens), expected)
+            self.assertEqual(len(tokens), len(expected))
