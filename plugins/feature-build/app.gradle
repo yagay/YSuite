@@ -74,6 +74,10 @@ dependencies {
             implementation project(':next:core:logging:android')
             implementation project(':next:feature:' + spec.id + ':impl')
             implementation project(':next:core:platform:api')
+            if (spec.id == 'ydownload') {
+                implementation('com.yagay.ycommon:common-core:' + spec.common.version)
+                implementation libs.kotlinx.coroutines.android
+            }
             implementation platform(libs.androidx.compose.bom)
             implementation libs.androidx.compose.ui
         }

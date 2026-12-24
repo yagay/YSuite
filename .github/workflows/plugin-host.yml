@@ -142,7 +142,7 @@ jobs:
           path: artifacts/YSuite-plugin-host-arm64-debug.apk
           if-no-files-found: error
       - name: Assemble isolated capability pilot and extension APKs
-        if: (github.ref == 'refs/heads/hardening/extension-capability-pilot' || github.ref == 'refs/heads/hardening/all-extension-migration') && inputs.candidate == ''
+        if: (github.ref == 'refs/heads/hardening/extension-capability-pilot' || github.ref == 'refs/heads/hardening/all-extension-migration' || github.ref == 'refs/heads/hardening/native-managed-pages') && inputs.candidate == ''
         run: |
           bash ysuite/tools/retry_ci_dependency.sh gradle -p ysuite/plugin-host -PcapabilityPilot=true -PycommonRepository="$PWD/ycommon/common-build/build/sdk-repository" :assembleDebug :pilot-fixture:assembleDebug --stacktrace
           mkdir -p pilot-artifacts
@@ -152,7 +152,7 @@ jobs:
           bash ysuite/tools/retry_ci_dependency.sh gradle -p ysuite/plugin-host -PcapabilityPilot=true -PpilotFixtureVersion=2 -PpilotDropRoot=true :pilot-fixture:assembleAlphaDebug --stacktrace
           cp "$(find ysuite/plugin-host/pilot-fixture/build/outputs/apk/alpha/debug -name '*.apk' -type f | head -n1)" pilot-artifacts/Extension-Alpha-Update.apk
           verify_args=()
-          if [ "$GITHUB_REF" = refs/heads/hardening/all-extension-migration ]; then
+          if [[ "$GITHUB_REF" == refs/heads/hardening/all-extension-migration || "$GITHUB_REF" == refs/heads/hardening/native-managed-pages ]]; then
             bash ysuite/tools/retry_ci_dependency.sh python3 ysuite/tools/plugin_manager.py prepare yparam --sdk-source "$PWD/ycommon"
             bash ysuite/tools/retry_ci_dependency.sh gradle -p ysuite/plugins/yparam -PysuiteHostedYParamTrial=true -PycommonRepository="$PWD/ycommon/common-build/build/sdk-repository" :app:assembleDebug --stacktrace
             cp "$(find ysuite/plugins/yparam/app/build/outputs/apk/debug -name '*.apk' -type f | head -n1)" pilot-artifacts/YParam-hosted-trial.apk
@@ -168,6 +168,7 @@ jobs:
               cp "$(find "ysuite/plugins/$plugin/app/build/outputs/apk/debug" -name '*.apk' -type f | head -n1)" "pilot-artifacts/$plugin-hosted-standard.apk"
             done
             python3 -m unittest discover -s ysuite/tools/tests -p test_hosted_standard_apps.py
+            python3 -m unittest discover -s ysuite/tools/tests -p test_managed_pages.py
             verify_args+=(--yparam --ydiag --ytaskmanager --ynfc-status --standard-ui)
           fi
           python3 ysuite/tools/verify_capability_pilot_apks.py pilot-artifacts "$ANDROID_HOME/build-tools/36.0.0" "${verify_args[@]}"

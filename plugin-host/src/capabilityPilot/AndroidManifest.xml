@@ -1,5 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <permission android:name="com.yagay.YSuite.capabilitypilot.OBSERVE" android:protectionLevel="signature"/>
+    <uses-permission android:name="com.yagay.YSuite.capabilitypilot.OBSERVE"/>
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES"/>
     <queries>
         <package android:name="com.yagay.yparam"/>

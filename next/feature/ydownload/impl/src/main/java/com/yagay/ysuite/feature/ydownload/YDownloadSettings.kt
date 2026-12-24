@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
@@ -133,6 +134,36 @@ class YDownloadSettingsRepository(
                 started = SharingStarted.Eagerly,
                 initialValue = YDownloadSettings(),
             )
+
+    /** Names accepted by the opt-in in-Suite settings page, not arbitrary preferences. */
+    private fun managedBoolean(id: String) = when (id) {
+        "wifi" -> Keys.wifiOnly to false
+        "retry" -> Keys.autoRetry to true
+        "resume" -> Keys.autoResumeNetwork to true
+        "notifications" -> Keys.notifications to true
+        else -> null
+    }
+
+    suspend fun readManagedChoices(): Map<String, String> {
+        val prefs = context.yDownloadSettingsDataStore.data.first()
+        return listOf("wifi", "retry", "resume", "notifications").associateWith { id ->
+            val (key, defaultValue) = requireNotNull(managedBoolean(id))
+            if (prefs[key] ?: defaultValue) "on" else "off"
+        }
+    }
+
+    suspend fun compareAndSetManagedChoice(id: String, expected: String, value: String): Boolean {
+        val (key, defaultValue) = managedBoolean(id) ?: return false
+        if (expected !in setOf("on", "off") || value !in setOf("on", "off")) return false
+        var saved = false
+        context.yDownloadSettingsDataStore.edit {
+            if ((it[key] ?: defaultValue) == (expected == "on")) {
+                it[key] = value == "on"
+                saved = true
+            }
+        }
+        return saved
+    }
 
     suspend fun setDefaultBackend(
         value: YDownloadBackend,

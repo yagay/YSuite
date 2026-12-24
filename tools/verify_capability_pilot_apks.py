@@ -89,6 +89,13 @@ for name,(package,declaration) in apk_names.items():
                 assert entry.get(a+"targetActivity").endswith(".HostedStandardActivity")
                 assert not any("YFilesAutomationReceiver" in n.get(a+"name","") for n in app.findall("receiver"))
                 assert not any("YFilesDocumentsProvider" in n.get(a+"name","") for n in app.findall("provider"))
+                pages=[p for p in app.findall("provider") if p.get(a+"authorities")==package+".ycommon.managed-page"]
+                if package=="com.yagay.ydownload.hostedtest":
+                    endpoint,=pages
+                    assert endpoint.get(a+"permission")==HOST+".OBSERVE"
+                    assert endpoint.get(a+"exported")=="true" and endpoint.get(a+"grantUriPermissions")=="false"
+                else:
+                    assert not pages
                 assert not any("YDownloadCaptureActivity" in n.get(a+"name","") for n in app.findall("activity"))
             else:
                 assert metadata.get("com.yagay.ycommon.HOST_CAPABILITIES")==declaration

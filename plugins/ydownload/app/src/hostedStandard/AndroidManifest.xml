@@ -1,8 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+    <queries><package android:name="com.yagay.YSuite.capabilitypilot"/></queries>
     <application android:label="YDownload (Hosted Test)" android:allowBackup="false"
         android:usesCleartextTraffic="false" android:theme="@style/Theme.YUI">
         <meta-data android:name="com.yagay.ysuite.STANDARD_UI_ONLY" android:value="true"/>
+        <provider android:name="com.yagay.ydownload.DownloadManagedPageProvider"
+            android:authorities="${applicationId}.ycommon.managed-page"
+            android:exported="true" android:grantUriPermissions="false"
+            android:permission="com.yagay.YSuite.capabilitypilot.OBSERVE"/>
         <activity android:name="com.yagay.ydownload.HostedStandardActivity" android:exported="false"/>
         <activity-alias android:name="${applicationId}.HostedCapabilityEntry"
             android:targetActivity="com.yagay.ydownload.HostedStandardActivity" android:exported="true"

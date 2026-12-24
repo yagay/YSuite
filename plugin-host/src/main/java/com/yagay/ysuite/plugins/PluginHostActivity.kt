@@ -37,6 +37,7 @@ import com.yagay.common.sdk.locale.YLocaleFormatter
 import com.yagay.common.core.R as CommonR
 import java.util.Locale
 import java.util.TimeZone
+import com.yagay.common.sdk.plugin.YManagedPageWire
 import com.yagay.common.sdk.plugin.YPluginRegistry
 import com.yagay.common.sdk.plugin.YPluginProtocol
 import com.yagay.common.sdk.plugin.YPluginPlan
@@ -566,6 +567,11 @@ class PluginHostActivity : Activity() {
     }
 
     private fun open(plugin:YPluginRegistry.Plugin) {
+        val pkg = plugin.candidate().packageName()
+        if (plugin.sameSigner() && YManagedPageWire.available(this, pkg)) {
+            ManagedPluginDialog.show(this, pkg, plugin.candidate().label())
+            return
+        }
         runCatching { startActivity(registry.openIntent(plugin)) }.onFailure { toast(getString(R.string.no_entry)) }
     }
     private fun details(pkg:String) {

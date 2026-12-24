@@ -16,6 +16,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import com.yagay.common.sdk.plugin.YCapabilityProtocol.Token;
+import com.yagay.common.sdk.plugin.YManagedPageWire;
+import com.yagay.ysuite.plugins.ManagedPluginDialog;
 import com.yagay.common.sdk.window.YWindowInsets;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -94,7 +96,10 @@ public final class PilotActivity extends Activity {
                     render();});
                 body.addView(box);
             }
-            button(t("打开扩展","Open extension"),()->{
+            if(YManagedPageWire.available(this,plugin.pkg()))
+                button(t("在 YSuite 内打开设置","Open settings in YSuite"),
+                        ()->ManagedPluginDialog.show(this,plugin.pkg(),plugin.label()));
+            button(t("独立插件界面（旧入口）","Standalone extension UI (legacy)"),()->{
                 try { startActivity(new Intent(PilotCatalog.ENTRY).setPackage(plugin.pkg())); }
                 catch (RuntimeException e) { info(t("扩展已变更，请刷新。","Extension changed; refresh the list.")); }
             });
