@@ -28,8 +28,20 @@ class Preferences(context: Context) {
         set(value) { prefs.putString("export_mode", value) }
 
     var maxSessionMb: Int
-        get() = prefs.int("max_session_mb", 128)
-        set(value) { prefs.putInt("max_session_mb", value.coerceIn(32, 1024)) }
+        get() = synchronized(sessionSizeLock) { prefs.int("max_session_mb", 128) }
+        set(value) {
+            synchronized(sessionSizeLock) { prefs.putInt("max_session_mb", value.coerceIn(32, 1024)) }
+        }
+
+    fun compareAndSetMaxSessionMb(expected: Int, desired: Int): Boolean = synchronized(sessionSizeLock) {
+        val current = maxSessionMb
+        if (current != expected || current !in 32..1024 ||
+            desired !in listOf((current - 32).coerceAtLeast(32), current, (current + 32).coerceAtMost(1024))) {
+            return@synchronized false
+        }
+        maxSessionMb = desired
+        true
+    }
 
     var deepActivationMode: String
         get() = prefs.string("deep_activation_mode", ACTIVATION_AUTO)
@@ -49,6 +61,7 @@ class Preferences(context: Context) {
     }
 
     companion object {
+        private val sessionSizeLock = Any()
         const val ACTIVATION_AUTO = "auto"
         const val ACTIVATION_MANUAL = "manual"
         const val ACTIVATION_ROOT_ONLY = "root_only"

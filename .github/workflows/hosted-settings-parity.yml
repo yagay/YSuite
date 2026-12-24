@@ -1,0 +1,17 @@
+name: Compile hosted settings candidates
+on:
+  push:
+    branches: [hardening/hosted-feature-parity]
+    paths: ['apps/YDiag/**', 'apps/YFloat/**', 'apps/YTaskManager/**', 'plugins/ydiag/**', 'plugins/yfloat/**', 'plugins/ytaskmanager/**', '.github/workflows/hosted-settings-parity.yml']
+permissions:
+  contents: read
+jobs:
+  plugins:
+    strategy:
+      fail-fast: false
+      matrix:
+        id: [ydiag, yfloat, ytaskmanager]
+    uses: ./.github/workflows/plugins-build.yml
+    with:
+      plugin: ${{ matrix.id }}
+      commit: b104f63d46df41539287073b75adef312d9a3844

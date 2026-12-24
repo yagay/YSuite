@@ -234,6 +234,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _state.value = _state.value.copy(sort = sort)
     }
 
+    /** Adopt settings edited in YSuite when returning to the original task screen. */
+    fun reloadDisplayPreferences() {
+        _state.value = _state.value.copy(
+            showUserApps = settings.showUserApps,
+            showSystemApps = settings.showSystemApps,
+            showLinuxProcesses = settings.showLinuxProcesses,
+            autoRefresh = settings.autoRefresh,
+            refreshIntervalMs = settings.refreshIntervalMs,
+        )
+    }
+
     fun setShowUserApps(value: Boolean) {
         settings.showUserApps = value
         _state.value = _state.value.copy(showUserApps = value)

@@ -7,3 +7,17 @@ Original UI: Files, Transfers, Tools, Settings. Reuse semantics and backend stor
 
 ## Remaining parity
 Compare all original user actions for YDiag, YDownload, YEntryCleaner, YFloat, YMiniGuard, YNFC, YNotify, YParam, YPower, and YTaskManager against real YSuite routes, data round-trips and errors. A feature is absent if it is only counted, summarized, or opens standalone UI. User-facing Android system permission/confirmation sheets are not duplicate product UIs. Preserve existing boundaries around sensitive and privileged operations; do not expose a generic privileged broker.
+
+| Plugin | Original surfaces to track | First concrete candidate | What still blocks parity |
+| --- | --- | --- | --- |
+| YFiles | Browser / Transfers / Tools / Settings | Local selected-folder browse/create/rename | Remaining browser operations and sources; Transfers/Tools/Settings |
+| YDownload | Queue, task detail and bulk actions, settings | Existing 4 settings; same-signer list | Interactive queue, controlled import, storage, schedule and privacy boundaries |
+| YDiag | Monitor, history, diagnostics, settings | Future session size setting | Monitoring controls, session/history navigation and redacted exports |
+| YEntryCleaner | Rules, priority, components/tiles, dashboard | Existing read-only state | Native rules editing and priority; privilege-bound controls remain separate |
+| YFloat | Overlay/service, appearance, gestures, app lists, diagnostics | Icon size/opacity and existing snap/vibration | Appearance editor, gesture settings, lifetime and Android prompts |
+| YMiniGuard | Status, per-mode app lists, media, diagnostics | Existing read-only state | Workable routes, own persisted settings and official authorization flows |
+| YNFC | Status, interactive NFC, diagnosis | Existing read-only adapter state | Normal user-visible NFC surface; authorized data and OS restrictions |
+| YNotify | Timeline, apps, settings | Existing read-only state | Ordinary safe preference edits, navigable history with explicit privacy scope |
+| YParam | App list/filters, detail/presets, diagnostics | Existing two display filters | Native routes and safe edit actions; existing authorization boundaries |
+| YPower | Catalog, per-app pages, diagnostics | Existing read-only count | Native catalog and profile presentation, ordinary edits; privileged operation boundary |
+| YTaskManager | Process / Resources / Network / Settings | Display filters and refresh settings | Native telemetry pages/details and existing authorization constraints |
