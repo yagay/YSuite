@@ -3,7 +3,7 @@ id = "ynotify"
 profile = "standard"
 
 [sdk]
-version = "0.13.7"
+version = "0.13.8"
 
 [plugin]
 entry = "com.yagay.YNotify.ui.MainActivity"

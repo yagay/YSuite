@@ -55,7 +55,7 @@ android {
         sourceSets.main.java.srcDir(new File(rootProject.projectDir, '../feature-build/src/main/java'))
         sourceSets.main.res.srcDir(new File(rootProject.projectDir, '../feature-build/src/main/res'))
     }
-    if (managedProduction && !(spec.id in ['yfiles','ydownload','yparam','yfloat'])) {
+    if (managedProduction) {
         sourceSets.main.java.srcDir(new File(rootProject.projectDir, '../feature-build/src/managed/java'))
     }
     // These two providers share the existing feature-owned repositories across variants.

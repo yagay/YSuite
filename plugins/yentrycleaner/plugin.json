@@ -8,8 +8,8 @@
   "versionCode": 1,
   "common": {
     "repository": "yagay/YCommon",
-    "commit": "7b7ae56301c79092a68476605d7e15105d1b34fe",
-    "version": "0.13.7"
+    "commit": "b104f63d46df41539287073b75adef312d9a3844",
+    "version": "0.13.8"
   },
   "migration": {
     "source": "apps/YEntryCleaner/feature",

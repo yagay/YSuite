@@ -1,5 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <uses-feature android:name="android.hardware.nfc" android:required="false" tools:replace="android:required" />
+    <queries>
+        <package android:name="com.yagay.YSuite.plugins" />
+    </queries>
     <application android:name="com.yagay.ysuite.plugin.CommonPluginApplication"
         android:label="@string/ysuite_migrated_app_name"
         android:description="@string/ysuite_migrated_app_description"
@@ -26,5 +29,12 @@
             android:authorities="${applicationId}.ycommon.managed-page"
             android:exported="true" android:grantUriPermissions="false"
             android:permission="com.yagay.YSuite.plugins.MANAGED_PAGE" />
+        <meta-data android:name="com.yagay.ysuite.plugin.MANAGED_CONSENT" android:value="true" />
+        <provider android:name="com.yagay.YFloat.FloatManagedPageConsentProvider"
+            android:authorities="${applicationId}.ycommon.managed-consent"
+            android:exported="false" android:grantUriPermissions="false">
+            <grant-uri-permission android:path="/settings" />
+        </provider>
+        <activity android:name="com.yagay.ysuite.plugin.SuiteManagedConsentActivity" android:exported="true" />
     </application>
 </manifest>

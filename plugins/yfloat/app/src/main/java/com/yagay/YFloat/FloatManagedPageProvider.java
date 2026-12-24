@@ -7,7 +7,7 @@ import com.yagay.common.sdk.plugin.YManagedPageProvider;
 
 import java.util.List;
 
-public final class FloatManagedPageProvider extends YManagedPageProvider {
+public class FloatManagedPageProvider extends YManagedPageProvider {
     @Override protected boolean acceptsManager(String caller) {
         return "com.yagay.YSuite.plugins".equals(caller);
     }

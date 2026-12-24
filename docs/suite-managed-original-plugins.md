@@ -30,3 +30,18 @@ delegated URI grants. YCommon checks the Binder caller signature and the
 installed version before a write. Managed settings are separate from LSPosed,
 Root operations, Android permissions or a plugin's full interface. These are
 not cut over by this change.
+
+## First-time settings approval
+
+The ordinary manager can request approval from each plugin's own confirmation
+screen. Android issues a revocable permission to the exact settings URI;
+the manager retains it only after a successful activity result. Each plugin
+still checks the actual Binder caller and accepts only the ordinary YSuite
+package plus the Android grant. Requesting the page alone never grants access.
+An authorization cannot be propagated to another package to use this endpoint.
+
+The grant covers only the settings page, including edits explicitly offered by
+that page. It does not cover download queues, filenames, folder contents,
+notification content, Root, LSPosed, or runtime actions. The signed channel is
+unchanged. Use **Revoke access** inside YSuite or **YCommon → Revoke YSuite
+access** inside the plugin to revoke this separate authorization.

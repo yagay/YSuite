@@ -9,4 +9,10 @@
     <string name="suite_managed_refresh">重新整理</string>
     <string name="suite_managed_previous">上一頁</string>
     <string name="suite_managed_next">下一頁</string>
+    <string name="suite_managed_consent_required">請先在外掛中授權管理設定。</string>
+    <string name="suite_managed_consent_update">請更新此外掛，再使用首次授權。</string>
+    <string name="suite_managed_consent_request">開啟授權確認</string>
+    <string name="suite_managed_consent_failed">未取得授權，可以重試。</string>
+    <string name="suite_managed_revoke">撤銷授權</string>
+    <string name="suite_managed_revoke_confirm">撤銷 YSuite 讀取與修改此外掛共享設定的授權？</string>
 </resources>

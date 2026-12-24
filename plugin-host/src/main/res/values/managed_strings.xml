@@ -9,4 +9,10 @@
     <string name="suite_managed_refresh">Refresh</string>
     <string name="suite_managed_previous">Previous page</string>
     <string name="suite_managed_next">Next page</string>
+    <string name="suite_managed_consent_required">Allow settings access in the plugin to continue.</string>
+    <string name="suite_managed_consent_update">This plugin version needs an update before it can ask for your approval.</string>
+    <string name="suite_managed_consent_request">Open approval</string>
+    <string name="suite_managed_consent_failed">No access was granted. You can try again.</string>
+    <string name="suite_managed_revoke">Revoke access</string>
+    <string name="suite_managed_revoke_confirm">Remove access to the settings shared by this plugin?</string>
 </resources>

@@ -36,8 +36,8 @@ class ProductionManagedPagesTest(unittest.TestCase):
     def test_manager_checks_authorization_before_route(self):
         source = (ROOT / "plugin-host/src/main/java/com/yagay/ysuite/plugins/SuiteManagedAccess.kt").read_text()
         self.assertIn("PackageManager.SIGNATURE_MATCH", source)
-        self.assertIn("provider.readPermission != permission", source)
-        self.assertIn("provider.writePermission != permission", source)
+        self.assertIn("provider.readPermission == permission", source)
+        self.assertIn("provider.writePermission == permission", source)
         self.assertNotIn("getContentResolver", source)
         host = (ROOT / "plugin-host/src/main/java/com/yagay/ysuite/plugins/PluginHostActivity.kt").read_text()
         route = host.split("    private fun open(plugin:",1)[1].split("    private fun openStandalone(",1)[0]

@@ -74,6 +74,17 @@ if migration or launcher_icons:
                    if p.get(a+"authorities")==spec["applicationId"]+".ycommon.managed-page"]
         assert managed.get(a+"permission")=="com.yagay.YSuite.plugins.MANAGED_PAGE"
         assert managed.get(a+"exported")=="true" and managed.get(a+"grantUriPermissions")=="false"
+        if any(m.get(a+"name")=="com.yagay.ysuite.plugin.MANAGED_CONSENT" for m in app.findall("meta-data")):
+            consent, = [p for p in app.findall("provider")
+                        if p.get(a+"authorities")==spec["applicationId"]+".ycommon.managed-consent"]
+            assert consent.get(a+"exported")=="false"
+            assert [g.attrib for g in consent.findall("grant-uri-permission")]==[{a+"path":"/settings"}]
+            consent_class=consent.get(a+"name").replace(".","/")
+            assert any(("L"+consent_class+";").encode() in body for body in dex)
+            activity_class="com.yagay.ysuite.plugin.SuiteManagedConsentActivity"
+            assert any(node.get(a+"name")==activity_class and node.get(a+"exported")=="true"
+                       for node in app.findall("activity"))
+            assert any(("L"+activity_class.replace(".","/")+";").encode() in body for body in dex)
         name = managed.get(a+"name")
         assert name and not name.startswith(".")
         assert any(("L"+name.replace(".","/")+";").encode() in body for body in dex), f"missing {name}"

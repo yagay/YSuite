@@ -36,10 +36,23 @@ public final class CommonDiagnosticsActivity extends YSafeActivity {
             if (activity == null || activity.isFinishing()) return;
             String settings = activity.getString(R.string.ysp_common_settings);
             String export = activity.getString(R.string.ysp_common_export);
+            boolean consent = SuiteManagedConsentActivity.supportsConsent(activity);
+            String[] choices = consent
+                    ? new String[]{settings,export,activity.getString(R.string.ysp_consent_revoke)}
+                    : new String[]{settings,export};
             new AlertDialog.Builder(activity).setTitle("YCommon")
-                    .setItems(new String[]{settings,export},(dlg,n) ->
-                        open(activity,n == 0 ? YUiCommonBridge.LANGUAGE : YUiCommonBridge.DIAGNOSTICS))
-                    .setNegativeButton(android.R.string.cancel,null).show();
+                    .setItems(choices,(dlg,n) -> {
+                        if (n != 2) {
+                            open(activity,n == 0 ? YUiCommonBridge.LANGUAGE : YUiCommonBridge.DIAGNOSTICS);
+                        } else {
+                            new AlertDialog.Builder(activity).setMessage(R.string.ysp_consent_revoke_confirm)
+                                    .setNegativeButton(android.R.string.cancel,null)
+                                    .setPositiveButton(R.string.ysp_consent_revoke,(confirm,which) -> {
+                                        SuiteManagedConsentActivity.revoke(activity);
+                                        Toast.makeText(activity,R.string.ysp_consent_revoked,Toast.LENGTH_SHORT).show();
+                                    }).show();
+                        }
+                    }).setNegativeButton(android.R.string.cancel,null).show();
         }
     }
     private static void launch(Context context,Intent intent) {

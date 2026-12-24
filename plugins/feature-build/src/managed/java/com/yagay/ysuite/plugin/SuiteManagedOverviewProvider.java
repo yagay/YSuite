@@ -15,7 +15,7 @@ import java.util.HashSet;
 import java.util.List;
 
 /** Reads only allowlisted local settings of the owning plugin in its regular app process. */
-public final class SuiteManagedOverviewProvider extends YManagedPageProvider {
+public class SuiteManagedOverviewProvider extends YManagedPageProvider {
     @Override protected boolean acceptsManager(String caller) {
         return "com.yagay.YSuite.plugins".equals(caller);
     }

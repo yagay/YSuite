@@ -9,4 +9,10 @@
     <string name="suite_managed_refresh">刷新</string>
     <string name="suite_managed_previous">上一页</string>
     <string name="suite_managed_next">下一页</string>
+    <string name="suite_managed_consent_required">请先在插件中授权管理设置。</string>
+    <string name="suite_managed_consent_update">请更新此插件，再使用首次授权。</string>
+    <string name="suite_managed_consent_request">打开授权确认</string>
+    <string name="suite_managed_consent_failed">未取得授权，可以重试。</string>
+    <string name="suite_managed_revoke">撤销授权</string>
+    <string name="suite_managed_revoke_confirm">撤销 YSuite 读取和修改此插件共享设置的授权？</string>
 </resources>

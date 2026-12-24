@@ -5,7 +5,7 @@ import com.yagay.common.sdk.plugin.YManagedPageProvider;
 
 import java.util.List;
 
-public final class ParamManagedPageProvider extends YManagedPageProvider {
+public class ParamManagedPageProvider extends YManagedPageProvider {
     @Override protected boolean acceptsManager(String caller) {
         return "com.yagay.YSuite.plugins".equals(caller);
     }

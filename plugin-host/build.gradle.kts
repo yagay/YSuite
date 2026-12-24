@@ -66,8 +66,8 @@ android {
         applicationId = "com.yagay.YSuite"
         minSdk = 31
         targetSdk = 37
-        versionCode = 63
-        versionName = "1.4.2-manager"
+        versionCode = 64
+        versionName = "1.4.3-manager"
         ndk { abiFilters.add("arm64-v8a") }
     }
     buildTypes {

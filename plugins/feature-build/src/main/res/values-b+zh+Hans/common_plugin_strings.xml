@@ -4,4 +4,10 @@
     <string name="ysp_common_saved">诊断 ZIP 已保存</string>
     <string name="ysp_common_failed">无法保存诊断 ZIP</string>
     <string name="ysp_common_busy">正在导出诊断</string>
+    <string name="ysp_consent_title">允许 YSuite 管理设置？</string>
+    <string name="ysp_consent_message">允许 %2$s 读取和修改 %1$s 已开放的设置。不包含 Root、LSPosed、文件或通知内容。可以在本插件随时撤销。</string>
+    <string name="ysp_consent_allow">允许读取和管理设置</string>
+    <string name="ysp_consent_revoke">撤销 YSuite 授权</string>
+    <string name="ysp_consent_revoke_confirm">停止 YSuite 读取和修改此插件共享的设置？</string>
+    <string name="ysp_consent_revoked">已撤销 YSuite 授权</string>
 </resources>

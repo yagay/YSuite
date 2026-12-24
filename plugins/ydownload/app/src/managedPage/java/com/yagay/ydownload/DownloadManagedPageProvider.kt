@@ -8,7 +8,7 @@ import android.text.format.Formatter
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 
-class DownloadManagedPageProvider : YManagedPageProvider() {
+open class DownloadManagedPageProvider : YManagedPageProvider() {
     private val settings by lazy { YDownloadSettingsRepository(requireNotNull(context)) }
 
     private val repository by lazy { YDownloadRepository(requireNotNull(context)) }
