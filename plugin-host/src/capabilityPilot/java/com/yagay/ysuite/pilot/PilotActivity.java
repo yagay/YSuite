@@ -90,6 +90,7 @@ public final class PilotActivity extends Activity {
                 box.setOnClickListener(v->{catalog.grant(plugin.revision(),cap,box.isChecked());
                     if(PilotCatalog.YPARAM_TEXT.equals(cap))PilotScopeService.get().invalidate();
                     if(PilotCatalog.YDIAG_RESUME.equals(cap))PilotScopeService.get().invalidateDiag();
+                    if(PilotCatalog.YTASK_MEMORY.equals(cap))PilotProvider.memoryResult.clear();
                     render();});
                 body.addView(box);
             }
@@ -233,6 +234,7 @@ public final class PilotActivity extends Activity {
         if(probing)return;
         probing=true;
         lastRoot=t("正在读取系统内存…","Reading system memory…");
+        PilotProvider.memoryResult.clear();
         render();
         new Thread(()->{
             String result;
@@ -241,9 +243,11 @@ public final class PilotActivity extends Activity {
                 if(!catalog.taskMemoryAllowed(plugin.revision()))result=stale;
                 else {
                     var m=PilotDiagRoot.memory();
-                    result=catalog.taskMemoryAllowed(plugin.revision())?
-                            "RAM: "+m.ramUsedKiB()/1024+" / "+m.ramTotalKiB()/1024+" MiB\n"+
-                            t("交换区","Swap")+": "+m.swapUsedKiB()/1024+" / "+m.swapTotalKiB()/1024+" MiB":stale;
+                    if(catalog.taskMemoryAllowed(plugin.revision())){
+                        PilotProvider.memoryResult.publish(plugin.revision(),m,android.os.SystemClock.elapsedRealtime());
+                        result="RAM: "+m.ramUsedKiB()/1024+" / "+m.ramTotalKiB()/1024+" MiB\n"+
+                                t("交换区","Swap")+": "+m.swapUsedKiB()/1024+" / "+m.swapTotalKiB()/1024+" MiB";
+                    }else result=stale;
                 }
             } catch(IOException | RuntimeException ex){result=t("未能读取系统内存。","System memory summary unavailable.");}
             catch(InterruptedException ex){Thread.currentThread().interrupt();result=t("读取已取消。","Read cancelled.");}

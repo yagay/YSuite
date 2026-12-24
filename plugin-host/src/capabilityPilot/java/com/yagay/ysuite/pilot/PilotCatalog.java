@@ -143,13 +143,15 @@ final class PilotCatalog {
                 installed().stream().anyMatch(p -> p.revision().equals(expected)
                         && selection(p).enabled().contains(token));
     }
-    boolean taskMemoryAllowed(Revision expected) {
-        if(!YTaskMemory.PACKAGE.equals(expected.identity().packageName()))return false;
-        try{pm.getApplicationInfo(YTaskMemory.LEGACY,0);return false;}
+    Revision taskMemoryRevision() {
+        try{pm.getApplicationInfo(YTaskMemory.LEGACY,0);return null;}
         catch(PackageManager.NameNotFoundException absent){ /* Old entry is not installed. */ }
-        catch(RuntimeException unknown){return false;}
-        return installed().stream().anyMatch(p->p.revision().equals(expected)
-                &&selection(p).enabled().contains(YTASK_MEMORY));
+        catch(RuntimeException unknown){return null;}
+        return installed().stream().filter(p->YTaskMemory.PACKAGE.equals(p.pkg())
+                &&selection(p).enabled().contains(YTASK_MEMORY)).map(Plugin::revision).findFirst().orElse(null);
+    }
+    boolean taskMemoryAllowed(Revision expected) {
+        return expected!=null&&expected.equals(taskMemoryRevision());
     }
     private YCapabilityRoutePlan.Route fontRoute(List<Plugin> plugins) {
         var leases=new ArrayList<YCapabilityRoutePlan.Lease>();

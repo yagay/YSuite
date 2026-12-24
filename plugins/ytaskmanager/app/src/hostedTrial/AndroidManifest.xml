@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="com.yagay.YSuite.capabilitypilot.OBSERVE"/>
+    <queries><provider android:authorities="com.yagay.YSuite.capabilitypilot.extension.pilot"/></queries>
     <application android:label="YTaskManager (Hosted Trial)" android:allowBackup="false"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
         <meta-data android:name="com.yagay.ycommon.HOST_CAPABILITIES" android:value="1;root:ytaskmanager.memory-summary@1"/>

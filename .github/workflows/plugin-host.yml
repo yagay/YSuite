@@ -73,6 +73,8 @@ jobs:
             java -cp /tmp/ysuite-hub-tests com.yagay.ysuite.pilot.YParamFontMetricsGuardTest
             javac -cp /tmp/ysuite-hub-tests -d /tmp/ysuite-hub-tests ysuite/plugin-host/src/capabilityPilot/java/com/yagay/ysuite/pilot/YTaskMemory.java ysuite/plugin-host/src/test/java/com/yagay/ysuite/pilot/YTaskMemoryTest.java
             java -cp /tmp/ysuite-hub-tests com.yagay.ysuite.pilot.YTaskMemoryTest
+            javac -cp /tmp/ysuite-hub-tests -d /tmp/ysuite-hub-tests ysuite/plugin-host/src/capabilityPilot/java/com/yagay/ysuite/pilot/HostedResult.java ysuite/plugin-host/src/test/java/com/yagay/ysuite/pilot/HostedResultTest.java
+            java -cp /tmp/ysuite-hub-tests com.yagay.ysuite.pilot.HostedResultTest
           fi
       - uses: gradle/actions/setup-gradle@v4
         with:

@@ -24,7 +24,10 @@ final class PilotScopeService implements XposedServiceHelper.OnServiceListener {
         @Override public void onReceive(Context ctx,Intent intent){
             // Process-level receiver; updates/uninstalls of one extension must not stop the other.
             var data=intent.getData();
-            invalidateChanged(data==null?null:data.getSchemeSpecificPart());
+            String changed=data==null?null:data.getSchemeSpecificPart();
+            if(changed==null||YTaskMemory.PACKAGE.equals(changed)||YTaskMemory.LEGACY.equals(changed))
+                PilotProvider.memoryResult.clear();
+            invalidateChanged(changed);
         }
     };
     static PilotScopeService get(){return INSTANCE;}

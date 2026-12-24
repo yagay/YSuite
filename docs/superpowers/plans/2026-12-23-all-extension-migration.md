@@ -30,3 +30,5 @@ The live YParam font trial now requests font metrics from a public Android confi
 ### Limited YTaskManager memory summary
 
 The separately installable Debug trial declares one host-side read: the aggregate RAM and swap fields used by YTaskManager's existing system card. The signed package and current grant are checked before execution and again before showing results. Only an explicit YSuite confirmation can use the fixed read; there is no external shell or per-process command, and the old plugin's runtime is not loaded in the test APK. Job and process management, the live dashboard, and YTaskManager Hook behavior remain unmigrated.
+
+The optional YTaskManager page displays the four authorized summary fields through a read-only provider method. It cannot request acquisition. The host retains only one process-local, revision-bound cached result for 60 seconds and rechecks the current grant on read. Disabling the grant or replacing/uninstalling the trial clears the cache; returning from another page re-reads it. No raw kernel output or generic privileged command is sent to the extension.
