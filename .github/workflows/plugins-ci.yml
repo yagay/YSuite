@@ -2,9 +2,9 @@ name: Independent plugins CI
 on:
   push:
     branches: [main, hardening/native-project-manager, hardening/user-granted-managed-settings]
-    paths: ['plugins/**', 'templates/plugin/**', 'apps/**', 'libs/**', 'gradle/**', 'next/**', 'tools/plugin_manager.py', 'tools/verify_plugin_apk.py', 'tools/retry_ci_dependency.sh', 'tools/tests/test_*plugin*.py', '.github/workflows/plugins-*.yml']
+    paths: ['plugins/**', 'templates/plugin/**', 'apps/**', 'libs/**', 'gradle/**', 'next/**', 'tools/plugin_manager.py', 'tools/verify_plugin_apk.py', 'tools/smoke_managed_consent.py', 'tools/retry_ci_dependency.sh', 'tools/tests/test_*plugin*.py', '.github/workflows/plugins-*.yml']
   pull_request:
-    paths: ['plugins/**', 'templates/plugin/**', 'apps/**', 'libs/**', 'gradle/**', 'next/**', 'tools/plugin_manager.py', 'tools/verify_plugin_apk.py', 'tools/retry_ci_dependency.sh', 'tools/tests/test_*plugin*.py', '.github/workflows/plugins-*.yml']
+    paths: ['plugins/**', 'templates/plugin/**', 'apps/**', 'libs/**', 'gradle/**', 'next/**', 'tools/plugin_manager.py', 'tools/verify_plugin_apk.py', 'tools/smoke_managed_consent.py', 'tools/retry_ci_dependency.sh', 'tools/tests/test_*plugin*.py', '.github/workflows/plugins-*.yml']
   workflow_dispatch:
     inputs:
       plugin:

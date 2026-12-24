@@ -63,6 +63,9 @@ def main():
         adb("shell", "am", "force-stop", HOST)
         out = adb("shell", "am", "start", "-W", "-n", HOST + "/com.yagay.ysuite.plugins.PluginHostActivity")
         assert "Status: ok" in out, out
+        # Use the installed-plugin management list, independent of the home grid layout.
+        tap(HOST, "Plugins")
+        find(HOST, "Manage plugins")
         tap(HOST, "YParam")
 
     start_host()
