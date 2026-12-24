@@ -8,7 +8,7 @@
   "versionCode": 1,
   "common": {
     "repository": "yagay/YCommon",
-    "commit": "9c451762c15dd7874c1f77e43613c0797975e905",
+    "commit": "b7d10755a0c62b9eda5b5bbb09feab7c327fdfd9",
     "version": "0.13.7"
   },
   "migration": {

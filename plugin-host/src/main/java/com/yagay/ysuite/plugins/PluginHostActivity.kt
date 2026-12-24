@@ -255,17 +255,6 @@ class PluginHostActivity : Activity() {
                 .metaData?.getString("com.yagay.ysuite.ACTIONS_BRANCH")
         }.getOrNull()?.takeIf { it.matches(Regex("[A-Za-z0-9][A-Za-z0-9._/-]{0,179}")) && !it.contains("..") } ?: "main"
 
-    // Page summaries start at the page edge; inside a rounded card that clips
-    // the first line. Match the action rows' inset and let long text grow.
-    private fun addDiagnosticText(card: LinearLayout, value: String) {
-        val inset = theme.dp(theme.metrics.horizontalInset)
-        val text = theme.label(value, theme.metrics.bodyText, theme.secondary).apply {
-            setPaddingRelative(inset, theme.dp(6), inset, theme.dp(7))
-            setLineSpacing(theme.dp(2).toFloat(), 1f)
-        }
-        card.addView(text, LinearLayout.LayoutParams(-1, -2))
-    }
-
     private fun render() {
         content.removeAllViews()
         when(page) {
@@ -304,7 +293,7 @@ class PluginHostActivity : Activity() {
                 hub.diagnostic(content)
                 val summary = ui.card(content)
                 val diagnostics = runCatching { YCommonAndroid.get().diagnostics() }.getOrNull()
-                addDiagnosticText(summary, getString(R.string.host_sdk,diagnostics?.state()?.name ?: getString(R.string.unknown)))
+                summary.addView(theme.cardSummary(getString(R.string.host_sdk,diagnostics?.state()?.name ?: getString(R.string.unknown))))
                 summary.addView(ui.actionRow(getString(R.string.refresh_list),getString(R.string.refresh_note),"refresh",click={refresh()}))
                 summary.addView(ui.actionRow(getString(R.string.export_diagnostics),getString(R.string.export_note),"download",click={startActivityForResult(CommonDiagnosticPanel.createExportIntent(),42)}))
                 plugins.filter { it.installed() }.forEach { plugin ->
@@ -315,20 +304,20 @@ class PluginHostActivity : Activity() {
                     card.addView(ui.actionRow(plugin.candidate().label(),text,"status"))
                     val descriptor=descriptors[plugin.candidate().packageName()]
                     if(descriptor!=null && descriptor.sdkVersion().isNotBlank())
-                        addDiagnosticText(card, "SDK "+descriptor.sdkVersion()+" · "+descriptor.capabilities().joinToString(", "))
+                        card.addView(theme.cardSummary("SDK "+descriptor.sdkVersion()+" · "+descriptor.capabilities().joinToString(", ")))
                     processObservations[plugin.candidate().packageName()]?.let { process ->
-                        addDiagnosticText(card, getString(R.string.process_observations,process.recent(),process.expired(),process.unreadable()))
-                        if(process.truncated())addDiagnosticText(card, getString(R.string.process_partial))
+                        card.addView(theme.cardSummary(getString(R.string.process_observations,process.recent(),process.expired(),process.unreadable())))
+                        if(process.truncated())card.addView(theme.cardSummary(getString(R.string.process_partial)))
                     }
                     plan?.blocked()?.get(plugin.candidate().id())?.let { issues ->
-                        addDiagnosticText(card, getString(R.string.plan_issues,issues.joinToString(", ") { it.name }))
+                        card.addView(theme.cardSummary(getString(R.string.plan_issues,issues.joinToString(", ") { it.name })))
                     }
                     sdkObservations[plugin.candidate().packageName()]?.let { sdk ->
-                        addDiagnosticText(card, "SDK: "+sdk.state()+" · "+sdk.modules()+" · "+sdk.logState())
+                        card.addView(theme.cardSummary("SDK: "+sdk.state()+" · "+sdk.modules()+" · "+sdk.logState()))
                     }
                     if(plugin.sameSigner() && plugin.support()==YPluginProtocol.Support.COMPATIBLE)
                         card.addView(ui.actionRow(getString(R.string.read_status),getString(R.string.read_note),"refresh",click={probe(plugin)}))
-                    else addDiagnosticText(card, getString(R.string.status_unavailable))
+                    else card.addView(theme.cardSummary(getString(R.string.status_unavailable)))
                 }
             }
             3 -> {

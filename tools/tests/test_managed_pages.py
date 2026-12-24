@@ -79,10 +79,6 @@ class ManagedPagesTest(unittest.TestCase):
         host = (REPO / "plugin-host/src/main/java/com/yagay/ysuite/plugins/PluginHostActivity.kt").read_text()
         diagnostics = host.split("            2 -> {", 1)[1].split("            3 -> {", 1)[0]
         self.assertNotIn("theme.pageSummary(", diagnostics)
-        self.assertIn("addDiagnosticText(summary,", diagnostics)
-        self.assertIn("addDiagnosticText(card,", diagnostics)
-        renderer = host.split("private fun addDiagnosticText(", 1)[1].split("private fun render", 1)[0]
-        self.assertIn("setPaddingRelative(", renderer)
-        self.assertIn("theme.metrics.horizontalInset", renderer)
-        self.assertIn("LinearLayout.LayoutParams(-1, -2)", renderer)
-        self.assertNotIn("maxLines", renderer)
+        self.assertIn("summary.addView(theme.cardSummary(", diagnostics)
+        self.assertIn("card.addView(theme.cardSummary(", diagnostics)
+        self.assertNotIn("setPaddingRelative(", diagnostics)
