@@ -15,11 +15,15 @@ import java.util.concurrent.Executors
 object ManagedPluginDialog {
     private val worker = Executors.newFixedThreadPool(2)
 
-    @JvmStatic fun show(activity: Activity, pkg: String, label: String) {
+    @JvmStatic fun show(activity: Activity, pkg: String, label: String) = open(activity, pkg, label, false)
+
+    @JvmStatic fun showDownloadQueue(activity: Activity, pkg: String, label: String) = open(activity, pkg, label, true)
+
+    private fun open(activity: Activity, pkg: String, label: String, queue: Boolean) {
         val zh = activity.resources.configuration.locales[0].language == "zh"
         val unavailable = if (zh) "插件未授权、已更新或暂不可用。请返回后重试。" else
             "The extension is unauthorized, updated or unavailable. Go back and retry."
-        val loading = if (zh) "正在读取插件设置…" else "Loading extension settings…"
+        val loading = if (zh) "正在读取插件页面…" else "Loading extension page…"
         val theme = UiTheme(activity, null)
         val body = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -35,6 +39,7 @@ object ManagedPluginDialog {
             body.addView(TextView(activity).apply { text = value })
         }
 
+        var queuePage = 0
         fun load(read: () -> Snapshot?) {
             message(loading)
             worker.execute {
@@ -45,7 +50,26 @@ object ManagedPluginDialog {
                     body.removeAllViews()
                     val data = snapshot.page()
                     dialog.setTitle(data.title())
-                    CommonManagedPageView.render(body, theme, data.fields().map { field ->
+                    if (queue) {
+                        val controls = LinearLayout(activity)
+                        body.addView(controls)
+                        fun nav(title: String, enabled: Boolean, target: Int) {
+                            controls.addView(android.widget.Button(activity).apply {
+                                text = title
+                                isEnabled = enabled
+                                setOnClickListener {
+                                    queuePage = target
+                                    load { YManagedPageWire.fetch(activity, pkg, "queue.p$target") }
+                                }
+                            })
+                        }
+                        nav(if (zh) "上一页" else "Previous", queuePage > 0, queuePage - 1)
+                        nav(if (zh) "刷新" else "Refresh", true, queuePage)
+                        nav(if (zh) "下一页" else "Next",
+                            data.fields().any { it.id() == "more" } && queuePage < 99, queuePage + 1)
+                        scroll.scrollTo(0, 0)
+                    }
+                    CommonManagedPageView.render(body, theme, data.fields().filterNot { queue && it.id() == "more" }.map { field ->
                         CommonManagedPageView.Row(field.id(), field.label(), field.value(),
                             field.choices().map { CommonManagedPageView.Choice(it.id(), it.label()) })
                     }) { id, choice -> load { YManagedPageWire.edit(activity, pkg, snapshot, id, choice) } }
@@ -53,6 +77,6 @@ object ManagedPluginDialog {
             }
         }
         dialog.show()
-        load { YManagedPageWire.fetch(activity, pkg, "settings") }
+        load { YManagedPageWire.fetch(activity, pkg, if (queue) "queue.p0" else "settings") }
     }
 }

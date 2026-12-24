@@ -137,10 +137,10 @@ class YDownloadSettingsRepository(
 
     /** Names accepted by the opt-in in-Suite settings page, not arbitrary preferences. */
     private fun managedBoolean(id: String) = when (id) {
-        "wifi" -> Keys.wifiOnly to false
-        "retry" -> Keys.autoRetry to true
-        "resume" -> Keys.autoResumeNetwork to true
-        "notifications" -> Keys.notifications to true
+        "wifi" -> kotlin.Pair(Keys.wifiOnly, false)
+        "retry" -> kotlin.Pair(Keys.autoRetry, true)
+        "resume" -> kotlin.Pair(Keys.autoResumeNetwork, true)
+        "notifications" -> kotlin.Pair(Keys.notifications, true)
         else -> null
     }
 

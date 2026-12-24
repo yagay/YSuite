@@ -14,3 +14,13 @@ class ManagedPagesTest(unittest.TestCase):
         self.assertEqual(len(providers), 1)
         self.assertEqual(providers[0].get(A + "permission"), "com.yagay.YSuite.capabilitypilot.OBSERVE")
         self.assertEqual(providers[0].get(A + "grantUriPermissions"), "false")
+
+
+    def test_queue_projection_reads_only_display_columns(self):
+        source = (REPO / "next/feature/ydownload/impl/src/main/java/com/yagay/ysuite/feature/ydownload/YDownloadRepository.kt").read_text()
+        self.assertIn("fun readManagedQueuePage", source)
+        projection = source.split("fun readManagedQueuePage", 1)[1].split("private fun queryAll", 1)[0]
+        for field in ("COL_FILE_NAME", "COL_TOTAL_BYTES", "COL_DOWNLOADED_BYTES", "COL_STATE"):
+            self.assertIn(field, projection)
+        for secret in ("COL_URL", "COL_COOKIES", "COL_PASSWORD", "ALL_COLUMNS", "COL_OUTPUT_URI"):
+            self.assertNotIn(secret, projection)

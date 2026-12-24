@@ -442,6 +442,26 @@ class YDownloadRepository(
         }
     }
 
+    data class ManagedQueueRow(val fileName: String, val state: String, val bytes: Long, val total: Long)
+    data class ManagedQueuePage(val rows: List<ManagedQueueRow>, val more: Boolean)
+
+    /** Deliberately never reads URL, destination, authentication or arbitrary metadata. */
+    suspend fun readManagedQueuePage(page: Int): ManagedQueuePage = withContext(Dispatchers.IO) {
+        require(page in 0..99)
+        val perPage = 20
+        val rows = mutableListOf<ManagedQueueRow>()
+        helper.readableDatabase.query(
+            TABLE, arrayOf(COL_FILE_NAME, COL_STATE, COL_DOWNLOADED_BYTES, COL_TOTAL_BYTES),
+            null, null, null, null, "$COL_ADDED_AT DESC, $COL_ID DESC", "${page * perPage}, ${perPage + 1}",
+        ).use { cursor ->
+            while (cursor.moveToNext()) rows += ManagedQueueRow(
+                cursor.getString(0).orEmpty(), cursor.getString(1).orEmpty(),
+                cursor.getLong(2).coerceAtLeast(0), cursor.getLong(3).coerceAtLeast(0),
+            )
+        }
+        ManagedQueuePage(rows.take(perPage), rows.size > perPage && page < 99)
+    }
+
     private fun queryAll(): List<YDownloadItem> =
         query(
             selection = null,
