@@ -1,0 +1,13 @@
+name: Verify original YFiles screen refactor
+on:
+  push:
+    branches: [hardening/original-feature-frontend]
+    paths: ['next/feature/yfiles/**', '.github/workflows/yfiles-original-screen.yml']
+permissions:
+  contents: read
+jobs:
+  yfiles:
+    uses: ./.github/workflows/plugins-build.yml
+    with:
+      plugin: yfiles
+      commit: b104f63d46df41539287073b75adef312d9a3844

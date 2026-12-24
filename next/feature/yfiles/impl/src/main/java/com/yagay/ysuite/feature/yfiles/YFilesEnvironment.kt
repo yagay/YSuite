@@ -2,6 +2,7 @@ package com.yagay.ysuite.feature.yfiles
 
 import android.content.Context
 import com.yagay.ysuite.common.Outcome
+import com.yagay.ysuite.feature.yfiles.api.YFilesEngine
 import com.yagay.ysuite.feature.yfiles.engine.DefaultYFilesEngine
 import com.yagay.ysuite.feature.yfiles.engine.YFileProviderRegistry
 import com.yagay.ysuite.feature.yfiles.api.YFileProviderCatalog
@@ -26,7 +27,7 @@ import com.yagay.ysuite.platform.api.RootResult
 import com.yagay.ysuite.platform.api.ShizukuGateway
 
 data class YFilesEnvironment(
-    val engine: DefaultYFilesEngine,
+    val engine: YFilesEngine,
     val providerCatalog: YFileProviderCatalog,
     val documentTrees: DocumentTreeStore,
     val archives: YFilesArchiveController,
