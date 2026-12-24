@@ -24,3 +24,22 @@ class ManagedPagesTest(unittest.TestCase):
             self.assertIn(field, projection)
         for secret in ("COL_URL", "COL_COOKIES", "COL_PASSWORD", "ALL_COLUMNS", "COL_OUTPUT_URI"):
             self.assertNotIn(secret, projection)
+
+    def test_files_access_page_has_one_non_delegating_provider_and_internal_route(self):
+        base = REPO / "plugins/yfiles/app/src/hostedStandard"
+        manifest = ET.parse(base / "AndroidManifest.xml")
+        endpoints = [p for p in manifest.findall("./application/provider")
+                     if p.get(A + "authorities") == "${applicationId}.ycommon.managed-page"]
+        self.assertEqual(len(endpoints), 1)
+        endpoint = endpoints[0]
+        self.assertEqual(endpoint.get(A + "permission"), "com.yagay.YSuite.capabilitypilot.OBSERVE")
+        self.assertEqual(endpoint.get(A + "grantUriPermissions"), "false")
+        source = (base / "java/com/yagay/yfiles/FilesManagedPageProvider.kt").read_text()
+        self.assertIn("DocumentTreeStore(c).trees()", source)
+        self.assertIn("persistedUriPermissions", source)
+        self.assertNotIn("contentResolver.query", source)
+        self.assertNotIn("takePersistableUriPermission", source)
+        self.assertIn("= false", source.split("override fun writeChoice", 1)[1])
+        pilot = (REPO / "plugin-host/src/capabilityPilot/java/com/yagay/ysuite/pilot/PilotActivity.java").read_text()
+        self.assertIn("ManagedPluginDialog.show", pilot)
+        self.assertIn("查看文件夹授权", pilot)
