@@ -568,6 +568,10 @@ class PluginHostActivity : Activity() {
 
     private fun open(plugin:YPluginRegistry.Plugin) {
         val pkg = plugin.candidate().packageName()
+        if (pkg == ManagedFilesActivity.PACKAGE && ManagedFilesActivity.available(this)) {
+            startActivity(Intent(this, ManagedFilesActivity::class.java))
+            return
+        }
         if (SuiteManagedAccess.isOriginal(pkg)) {
             // Route official plugins internally even when their installed build cannot provide settings.
             startActivity(ManagedPluginPageActivity.open(this, pkg))

@@ -1,0 +1,9 @@
+# YSuite backend-plugin migration
+
+YSuite owns product navigation and actions. Original APKs remain independently installable and ultimately have no daily product UI. Preserve existing APK identity and data. Do not grant YSuite ambient file, Root, or Hook access. Retain Android/system authorization and original execution scope. No route is complete until ordinary user actions work inside YSuite, persist, and are tested on the admitted backend.
+
+## YFiles first flow
+Original UI: Files, Transfers, Tools, Settings. Reuse semantics and backend stores; the current Folder access counters belong in Settings only. The first engineering slice is local Android-selected folders: open, list, create and rename. File mutation remains in the plugin. A separately approved, revocable exact grant opens a versioned file-operation endpoint, never the existing settings grant. Scope reads and writes to folders explicitly selected for managed use, with live Android grants; deny everything after revocation. Never accept an arbitrary URI, path, shell command, provider name or operation from the host. Do not ship until cancel, grant, select, open, create, rename, restart, and revoke are validated from YSuite with different signatures. Transfers, tools and other providers remain separately tracked and are not represented by a placeholder.
+
+## Remaining parity
+Compare all original user actions for YDiag, YDownload, YEntryCleaner, YFloat, YMiniGuard, YNFC, YNotify, YParam, YPower, and YTaskManager against real YSuite routes, data round-trips and errors. A feature is absent if it is only counted, summarized, or opens standalone UI. User-facing Android system permission/confirmation sheets are not duplicate product UIs. Preserve existing boundaries around sensitive and privileged operations; do not expose a generic privileged broker.

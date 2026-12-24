@@ -1,0 +1,20 @@
+name: Compile hosted-feature candidates
+on:
+  push:
+    branches: [hardening/hosted-feature-parity]
+    paths: ['next/feature/yfiles/**', 'plugins/yfiles/**', 'plugin-host/**', 'tools/tests/test_managed_files_plugin.py', '.github/workflows/hosted-feature-parity.yml']
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tools/tests
+  yfiles:
+    uses: ./.github/workflows/plugins-build.yml
+    with:
+      plugin: yfiles
+      commit: b104f63d46df41539287073b75adef312d9a3844
