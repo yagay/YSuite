@@ -15,3 +15,5 @@ android {
     }
 }
 androidComponents.beforeVariants(androidComponents.selector().withBuildType("release")) { it.enable = false }
+val commonVersion = (groovy.json.JsonSlurper().parse(rootProject.file("ycommon.lock.json")) as Map<*, *>)["version"] as String
+dependencies { implementation("com.yagay.ycommon:common-core:$commonVersion") }

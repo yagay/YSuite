@@ -68,17 +68,18 @@ for name,(package,declaration) in apk_names.items():
                 alias=next(x for x in app.findall("activity-alias") if x.get(a+"name").endswith(".HostedCapabilityEntry"))
                 assert alias.get(a+"permission")==HOST+".OBSERVE"
             assert not any(n.get(a+"name")=="android.intent.category.LAUNCHER" for n in app.findall(".//intent-filter/category"))
-            assert any(n.get(a+"name")=="com.yagay.ycommon.CAPABILITY_EXTENSION" for n in app.findall(".//intent-filter/action"))
+            if declaration != "":
+                assert any(n.get(a+"name")=="com.yagay.ycommon.CAPABILITY_EXTENSION" for n in app.findall(".//intent-filter/action"))
             metadata={p.get(a+"name"):p.get(a+"value") for p in app.findall("meta-data")}
             if declaration == "":
                 assert set(metadata)=={"com.yagay.ysuite.NFC_STATUS_ONLY"}
                 assert metadata["com.yagay.ysuite.NFC_STATUS_ONLY"] in {"true","0xffffffff","-1"}
                 assert {p.get(a+"name") for p in manifest.findall("uses-permission")}=={"android.permission.NFC"}
-                assert not app.findall("receiver") and not app.findall("service") and not app.findall("provider")
-                entry,=app.findall("activity-alias")
-                assert entry.get(a+"permission")==HOST+".OBSERVE"
-                activity,=app.findall("activity")
-                assert activity.get(a+"exported")=="false"
+                assert not any(app.findall(kind) for kind in ("receiver","service","activity","activity-alias"))
+                endpoint,=app.findall("provider")
+                assert endpoint.get(a+"authorities")==package+".ycommon.managed-page"
+                assert endpoint.get(a+"permission")==HOST+".OBSERVE"
+                assert endpoint.get(a+"exported")=="true" and endpoint.get(a+"grantUriPermissions")=="false"
             elif declaration == "standard-ui":
                 assert metadata.get("com.yagay.ysuite.STANDARD_UI_ONLY") in {"true","0xffffffff","-1"}
                 assert "com.yagay.ycommon.HOST_CAPABILITIES" not in metadata

@@ -99,7 +99,12 @@ public final class PilotActivity extends Activity {
             if(YManagedPageWire.available(this,plugin.pkg()))
                 button(t("在 YSuite 内打开设置","Open settings in YSuite"),
                         ()->ManagedPluginDialog.show(this,plugin.pkg(),plugin.label()));
-            button(t("独立插件界面（旧入口）","Standalone extension UI (legacy)"),()->{
+            if(PilotCatalog.NFC_STATUS_PACKAGE.equals(plugin.pkg()))
+                button(t("打开系统 NFC 设置","Open Android NFC settings"),()->{
+                    try { startActivity(new Intent(android.provider.Settings.ACTION_NFC_SETTINGS)); }
+                    catch (RuntimeException e) { info(t("系统 NFC 设置不可用。","Android NFC settings are unavailable.")); }
+                });
+            else button(t("独立插件界面（旧入口）","Standalone extension UI (legacy)"),()->{
                 try { startActivity(new Intent(PilotCatalog.ENTRY).setPackage(plugin.pkg())); }
                 catch (RuntimeException e) { info(t("扩展已变更，请刷新。","Extension changed; refresh the list.")); }
             });

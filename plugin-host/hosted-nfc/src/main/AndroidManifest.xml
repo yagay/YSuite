@@ -1,17 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.NFC"/>
     <uses-feature android:name="android.hardware.nfc" android:required="false"/>
-    <application android:label="YNFC (Status Trial)" android:allowBackup="false"
-        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+    <queries><package android:name="com.yagay.YSuite.capabilitypilot"/></queries>
+    <application android:label="YNFC (Status Trial)" android:allowBackup="false">
         <meta-data android:name="com.yagay.ysuite.NFC_STATUS_ONLY" android:value="true"/>
-        <activity android:name="com.yagay.ysuite.hostednfc.NfcStatusActivity" android:exported="false"/>
-        <activity-alias android:name="${applicationId}.HostedCapabilityEntry"
-            android:targetActivity="com.yagay.ysuite.hostednfc.NfcStatusActivity" android:exported="true"
-            android:permission="com.yagay.YSuite.capabilitypilot.OBSERVE">
-            <intent-filter>
-                <action android:name="com.yagay.ycommon.CAPABILITY_EXTENSION"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-            </intent-filter>
-        </activity-alias>
+        <provider android:name="com.yagay.ysuite.hostednfc.NfcStatusProvider"
+            android:authorities="${applicationId}.ycommon.managed-page"
+            android:exported="true" android:grantUriPermissions="false"
+            android:permission="com.yagay.YSuite.capabilitypilot.OBSERVE"/>
     </application>
 </manifest>

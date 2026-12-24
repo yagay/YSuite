@@ -21,7 +21,7 @@ import java.util.Set;
 
 /** Same-signed pilot extensions only. No fixed extension-discovery package list. */
 final class PilotCatalog {
-    private static final String NFC_STATUS_PACKAGE = "com.yagay.YNFC.hostedtest";
+    static final String NFC_STATUS_PACKAGE = "com.yagay.YNFC.hostedtest";
     private static final Set<String> STANDARD_UI_PACKAGES = Set.of(
             "com.yagay.yfiles.hostedtest", "com.yagay.ydownload.hostedtest");
     private static final String STANDARD_UI_ONLY = "com.yagay.ysuite.STANDARD_UI_ONLY";
@@ -65,8 +65,7 @@ final class PilotCatalog {
                 var revision=new Revision(identity,info.getLongVersionCode(),info.lastUpdateTime);
                 var metadata=pm.getApplicationInfo(a.packageName,PackageManager.GET_META_DATA).metaData;
                 if (metadata==null) continue;
-                boolean uiOnly = ((NFC_STATUS_PACKAGE.equals(a.packageName) && metadata.getBoolean(NFC_STATUS_ONLY))
-                        || (STANDARD_UI_PACKAGES.contains(a.packageName) && metadata.getBoolean(STANDARD_UI_ONLY)))
+                boolean uiOnly = STANDARD_UI_PACKAGES.contains(a.packageName) && metadata.getBoolean(STANDARD_UI_ONLY)
                         && (a.packageName + ".HostedCapabilityEntry").equals(a.name)
                         && (context.getPackageName() + ".OBSERVE").equals(a.permission)
                         && !metadata.containsKey(YCapabilityProtocol.DECLARATION);
@@ -78,8 +77,26 @@ final class PilotCatalog {
                 accepted.add(new Plugin(a.packageName,a.loadLabel(pm).toString(),revision,info.versionName,declarations));
             } catch (IllegalArgumentException | PackageManager.NameNotFoundException ignored) { /* fail closed */ }
         }
+        Plugin status = nfcStatus();
+        if (status != null && accepted.stream().noneMatch(p -> NFC_STATUS_PACKAGE.equals(p.pkg()))) accepted.add(status);
         accepted.sort(Comparator.comparing(Plugin::pkg));
         return List.copyOf(accepted);
+    }
+    /** The optional status-only trial has no Activity, launcher, Hook declaration or Root grant. */
+    private Plugin nfcStatus() {
+        String pkg = NFC_STATUS_PACKAGE;
+        if (!com.yagay.common.sdk.plugin.YManagedPageWire.available(context, pkg)) return null;
+        try {
+            var info = pm.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES);
+            var signers = info.signingInfo == null ? null : info.signingInfo.getApkContentsSigners();
+            var app = pm.getApplicationInfo(pkg, PackageManager.GET_META_DATA);
+            if (signers == null || signers.length != 1 || !app.enabled || app.metaData == null
+                    || !app.metaData.getBoolean(NFC_STATUS_ONLY)
+                    || app.metaData.containsKey(YCapabilityProtocol.DECLARATION)) return null;
+            var revision = new Revision(new Identity(pkg, sha256(signers[0].toByteArray()), info.firstInstallTime),
+                    info.getLongVersionCode(), info.lastUpdateTime);
+            return new Plugin(pkg, app.loadLabel(pm).toString(), revision, info.versionName, Set.of());
+        } catch (PackageManager.NameNotFoundException | RuntimeException ignored) { return null; }
     }
     private static String sha256(byte[] cert) {
         try {

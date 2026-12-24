@@ -3,6 +3,7 @@
     <uses-permission android:name="com.yagay.YSuite.capabilitypilot.OBSERVE"/>
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES"/>
     <queries>
+        <provider android:authorities="com.yagay.YNFC.hostedtest.ycommon.managed-page"/>
         <package android:name="com.yagay.yparam"/>
         <package android:name="com.yagay.ydiag"/>
         <package android:name="com.yagay.YTaskManager"/>
