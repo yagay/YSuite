@@ -170,6 +170,16 @@ jobs:
             python3 -m unittest discover -s ysuite/tools/tests -p test_hosted_standard_apps.py
             python3 -m unittest discover -s ysuite/tools/tests -p test_managed_pages.py
             verify_args+=(--yparam --ydiag --ytaskmanager --ynfc-status --standard-ui)
+            if [[ "$GITHUB_REF" == refs/heads/hardening/native-managed-pages ]]; then
+              bash ysuite/tools/retry_ci_dependency.sh gradle -p ysuite/plugin-host -PcapabilityPilot=true -PycommonRepository="$PWD/ycommon/common-build/build/sdk-repository" :hosted-status:assembleDebug --stacktrace
+              for plugin in yentrycleaner yfloat yminiguard ynotify ypower; do
+                apk=$(find "ysuite/plugin-host/hosted-status/build/outputs/apk/$plugin/debug" -name '*.apk' -type f | head -n1)
+                test -s "$apk"
+                cp "$apk" "pilot-artifacts/$plugin-hosted-status.apk"
+              done
+              python3 -m unittest discover -s ysuite/tools/tests -p test_hosted_status_catalog.py
+              verify_args+=(--managed-status)
+            fi
           fi
           python3 ysuite/tools/verify_capability_pilot_apks.py pilot-artifacts "$ANDROID_HOME/build-tools/36.0.0" "${verify_args[@]}"
       - name: Open managed pages on an isolated Android emulator
@@ -206,7 +216,8 @@ jobs:
           adb shell settings put global stay_on_while_plugged_in 7
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
-          for apk in YSuite-capability-pilot ydownload-hosted-standard yfiles-hosted-standard YNFC-status-trial; do
+          for apk in YSuite-capability-pilot ydownload-hosted-standard yfiles-hosted-standard YNFC-status-trial \
+              yentrycleaner-hosted-status yfloat-hosted-status yminiguard-hosted-status ynotify-hosted-status ypower-hosted-status; do
             adb install "pilot-artifacts/$apk.apk"
           done
           python3 ysuite/tools/smoke_managed_pages.py --serial "$ANDROID_SERIAL"

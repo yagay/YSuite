@@ -101,6 +101,8 @@ public final class PilotActivity extends Activity {
                         ? t("在 YSuite 内查看文件夹授权","View folder access in YSuite")
                         : PilotCatalog.NFC_STATUS_PACKAGE.equals(plugin.pkg())
                         ? t("在 YSuite 内查看 NFC 状态","View NFC status in YSuite")
+                        : PilotCatalog.managedStatusOnly(plugin.pkg())
+                        ? t("查看 "+plugin.label()+" 概况","View "+plugin.label()+" overview")
                         : t("在 YSuite 内打开设置","Open settings in YSuite"),
                         ()->ManagedPluginDialog.show(this,plugin.pkg(),plugin.label()));
             if("com.yagay.ydownload.hostedtest".equals(plugin.pkg())&&YManagedPageWire.available(this,plugin.pkg()))
@@ -111,7 +113,7 @@ public final class PilotActivity extends Activity {
                     try { startActivity(new Intent(android.provider.Settings.ACTION_NFC_SETTINGS)); }
                     catch (RuntimeException e) { info(t("系统 NFC 设置不可用。","Android NFC settings are unavailable.")); }
                 });
-            else button(t("独立插件界面（旧入口）","Standalone extension UI (legacy)"),()->{
+            else if (!PilotCatalog.managedStatusOnly(plugin.pkg())) button(t("独立插件界面（旧入口）","Standalone extension UI (legacy)"),()->{
                 try { startActivity(new Intent(PilotCatalog.ENTRY).setPackage(plugin.pkg())); }
                 catch (RuntimeException e) { info(t("扩展已变更，请刷新。","Extension changed; refresh the list.")); }
             });

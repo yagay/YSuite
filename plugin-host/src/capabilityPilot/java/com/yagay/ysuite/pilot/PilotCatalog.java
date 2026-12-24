@@ -26,6 +26,14 @@ final class PilotCatalog {
             "com.yagay.yfiles.hostedtest", "com.yagay.ydownload.hostedtest");
     private static final String STANDARD_UI_ONLY = "com.yagay.ysuite.STANDARD_UI_ONLY";
     private static final String NFC_STATUS_ONLY = "com.yagay.ysuite.NFC_STATUS_ONLY";
+    private static final String MANAGED_STATUS_ONLY = "com.yagay.ysuite.MANAGED_STATUS_ONLY";
+    private static final Set<String> MANAGED_STATUS_PACKAGES = Set.of(
+            "com.yagay.YEntryCleaner.hostedtest",
+            "com.yagay.YFloat.hostedtest",
+            "com.yagay.YMiniGuard.hostedtest",
+            "com.yagay.YNotify.hostedtest",
+            "com.yagay.ypower.hostedtest");
+    static boolean managedStatusOnly(String pkg) { return MANAGED_STATUS_PACKAGES.contains(pkg); }
     static final String ENTRY = "com.yagay.ycommon.CAPABILITY_EXTENSION";
     static final Token OBSERVE = YCapabilityProtocol.parseToken("hook:pilot.observe@1");
     static final Token ROOT_PROBE = YCapabilityProtocol.parseToken("root:pilot.identity@1");
@@ -77,21 +85,28 @@ final class PilotCatalog {
                 accepted.add(new Plugin(a.packageName,a.loadLabel(pm).toString(),revision,info.versionName,declarations));
             } catch (IllegalArgumentException | PackageManager.NameNotFoundException ignored) { /* fail closed */ }
         }
-        Plugin status = nfcStatus();
-        if (status != null && accepted.stream().noneMatch(p -> NFC_STATUS_PACKAGE.equals(p.pkg()))) accepted.add(status);
+        var statusPackages = new HashSet<>(MANAGED_STATUS_PACKAGES);
+        statusPackages.add(NFC_STATUS_PACKAGE);
+        for (String pkg : statusPackages) {
+            var status = statusOnly(pkg);
+            if (status != null && accepted.stream().noneMatch(p -> pkg.equals(p.pkg()))) accepted.add(status);
+        }
         accepted.sort(Comparator.comparing(Plugin::pkg));
         return List.copyOf(accepted);
     }
     /** The optional status-only trial has no Activity, launcher, Hook declaration or Root grant. */
-    private Plugin nfcStatus() {
-        String pkg = NFC_STATUS_PACKAGE;
+    private Plugin statusOnly(String pkg) {
         if (!com.yagay.common.sdk.plugin.YManagedPageWire.available(context, pkg)) return null;
         try {
+            var provider = pm.resolveContentProvider(pkg + ".ycommon.managed-page", 0);
+            var permission = context.getPackageName() + ".OBSERVE";
+            if (provider == null || !permission.equals(provider.readPermission) ||
+                    !permission.equals(provider.writePermission)) return null;
             var info = pm.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES);
             var signers = info.signingInfo == null ? null : info.signingInfo.getApkContentsSigners();
             var app = pm.getApplicationInfo(pkg, PackageManager.GET_META_DATA);
             if (signers == null || signers.length != 1 || !app.enabled || app.metaData == null
-                    || !app.metaData.getBoolean(NFC_STATUS_ONLY)
+                    || !app.metaData.getBoolean(NFC_STATUS_PACKAGE.equals(pkg) ? NFC_STATUS_ONLY : MANAGED_STATUS_ONLY)
                     || app.metaData.containsKey(YCapabilityProtocol.DECLARATION)) return null;
             var revision = new Revision(new Identity(pkg, sha256(signers[0].toByteArray()), info.firstInstallTime),
                     info.getLongVersionCode(), info.lastUpdateTime);

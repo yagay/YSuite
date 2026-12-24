@@ -38,7 +38,7 @@ def main():
     def wait_label(names, scroll=False):
         observed = set()
         packages = set()
-        for i in range(8):
+        for i in range(15 if scroll else 8):
             try:
                 adb("shell", "uiautomator", "dump", "/data/local/tmp/ysuite_page_smoke.xml")
                 tree = ET.fromstring(adb("shell", "cat", "/data/local/tmp/ysuite_page_smoke.xml"))
@@ -56,7 +56,7 @@ def main():
             except (ET.ParseError, subprocess.CalledProcessError) as error:
                 print(f"UI hierarchy unavailable: {error}", flush=True)
             if scroll and i > 0:
-                adb("shell", "input", "swipe", "300", "740", "300", "345", "350")
+                adb("shell", "input", "swipe", "300", "1340", "300", "460", "350")
             time.sleep(.4)
         focus = [line.strip() for line in adb("shell", "dumpsys", "window").splitlines()
                  if "mCurrentFocus=" in line or "mFocusedApp=" in line]
@@ -87,6 +87,16 @@ def main():
          ("Saved folders", "已添加的文件夹")),
         (("View NFC status in YSuite", "在 YSuite 内查看 NFC 状态"),
          ("NFC status", "NFC 状态")),
+        (("View YEntryCleaner overview", "查看 YEntryCleaner 概况"),
+         ("Saved rules", "已保存规则")),
+        (("View YFloat overview", "查看 YFloat 概况"),
+         ("Snap to edge", "边缘吸附")),
+        (("View YMiniGuard overview", "查看 YMiniGuard 概况"),
+         ("Media bridge setting", "媒体桥接设置")),
+        (("View YNotify overview", "查看 YNotify 概况"),
+         ("Ignored apps", "已忽略应用数")),
+        (("View YPower overview", "查看 YPower 概况"),
+         ("Enabled profiles", "已启用的配置数")),
     ]
     for entry, evidence in cases:
         enter_pilot()

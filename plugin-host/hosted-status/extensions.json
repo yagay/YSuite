@@ -1,0 +1,7 @@
+{
+  "yentrycleaner": {"package": "com.yagay.YEntryCleaner.hostedtest", "label": "YEntryCleaner", "provider": "EntryCleanerStatus"},
+  "yfloat": {"package": "com.yagay.YFloat.hostedtest", "label": "YFloat", "provider": "FloatStatus"},
+  "yminiguard": {"package": "com.yagay.YMiniGuard.hostedtest", "label": "YMiniGuard", "provider": "MiniGuardStatus"},
+  "ynotify": {"package": "com.yagay.YNotify.hostedtest", "label": "YNotify", "provider": "NotifyStatus"},
+  "ypower": {"package": "com.yagay.ypower.hostedtest", "label": "YPower", "provider": "PowerStatus"}
+}

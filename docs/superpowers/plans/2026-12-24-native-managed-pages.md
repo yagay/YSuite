@@ -8,3 +8,28 @@
 Steps 1–2 deliberately retain the standalone download queue as a legacy path.
 The four settings are not evidence that the rest of YDownload or all eleven
 extensions have migrated.
+
+## Repository-only catalog expansion
+
+The initial eleven installed-plugin routes are split deliberately:
+
+| Plugin | Candidate host surface | Not evidence of |
+|---|---|---|
+| YDownload | Real settings and read-only queue | Full internal queue actions |
+| YFiles | Folder authorization summary | Internal file browser |
+| YNFC | Android NFC availability; optional system settings | Card functionality |
+| YEntryCleaner | Saved rule count and diagnostic preference | Applied component changes |
+| YFloat | Saved appearance preferences | Active overlay or gesture execution |
+| YMiniGuard | Saved guard and media-bridge preferences | Live media or background guard |
+| YNotify | Counts of exclusions and redactions | Access to notification content |
+| YPower | Saved profile count | Runtime injection or privilege operations |
+| YDiag | Existing bounded host diagnostic actions | Full diagnostic workflow |
+| YTaskManager | Existing bounded host summary action | Process management |
+| YParam | Existing scoped host text-scale trial | Full parameter editor |
+
+The five status APKs are independently installable, contain no activities,
+services, receivers, permission requests, or hook metadata, and never request
+any capabilities. Their pages show **the isolated trial’s own** local
+preferences and defaults. No legacy app data migration is attempted. A
+successful status-page smoke test is not evidence of feature parity;
+the production privilege migration gate remains unchanged.

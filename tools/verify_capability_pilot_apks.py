@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Verify exact capability pilot install identities, scopes and signature interoperability."""
+import json
 import os
 from pathlib import Path
 import re
@@ -32,6 +33,10 @@ if "--ynfc-status" in sys.argv[3:]:
 if "--standard-ui" in sys.argv[3:]:
     for plugin in ("yfiles","ydownload"):
         apk_names[plugin+"-hosted-standard.apk"]=("com.yagay."+plugin+".hostedtest","standard-ui")
+if "--managed-status" in sys.argv[3:]:
+    catalog = Path(__file__).resolve().parents[1] / "plugin-host/hosted-status/extensions.json"
+    for plugin, row in json.loads(catalog.read_text()).items():
+        apk_names[plugin+"-hosted-status.apk"]=(row["package"],"managed-status")
 def require_dex_class(apk, name):
     assert name and not name.startswith("."), (apk, "unqualified component", name)
     descriptor = "L" + name.replace(".", "/") + ";"
@@ -80,7 +85,7 @@ for name,(package,declaration) in apk_names.items():
                 alias=next(x for x in app.findall("activity-alias") if x.get(a+"name").endswith(".HostedCapabilityEntry"))
                 assert alias.get(a+"permission")==HOST+".OBSERVE"
             assert not any(n.get(a+"name")=="android.intent.category.LAUNCHER" for n in app.findall(".//intent-filter/category"))
-            if declaration != "":
+            if declaration not in {"", "managed-status"}:
                 assert any(n.get(a+"name")=="com.yagay.ycommon.CAPABILITY_EXTENSION" for n in app.findall(".//intent-filter/action"))
             metadata={p.get(a+"name"):p.get(a+"value") for p in app.findall("meta-data")}
             if declaration == "":
@@ -93,6 +98,16 @@ for name,(package,declaration) in apk_names.items():
                 assert endpoint.get(a+"authorities")==package+".ycommon.managed-page"
                 assert endpoint.get(a+"permission")==HOST+".OBSERVE"
                 assert endpoint.get(a+"exported")=="true" and endpoint.get(a+"grantUriPermissions")=="false"
+            elif declaration == "managed-status":
+                assert set(metadata)=={"com.yagay.ysuite.MANAGED_STATUS_ONLY"}
+                assert metadata["com.yagay.ysuite.MANAGED_STATUS_ONLY"] in {"true","0xffffffff","-1"}
+                assert not manifest.findall("uses-permission")
+                assert not any(app.findall(kind) for kind in ("receiver","service","activity","activity-alias"))
+                endpoint,=app.findall("provider")
+                assert endpoint.get(a+"authorities")==package+".ycommon.managed-page"
+                assert endpoint.get(a+"permission")==HOST+".OBSERVE"
+                assert endpoint.get(a+"exported")=="true" and endpoint.get(a+"grantUriPermissions")=="false"
+                require_dex_class(apk, endpoint.get(a+"name"))
             elif declaration == "standard-ui":
                 assert metadata.get("com.yagay.ysuite.STANDARD_UI_ONLY") in {"true","0xffffffff","-1"}
                 assert "com.yagay.ycommon.HOST_CAPABILITIES" not in metadata
