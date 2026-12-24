@@ -26,7 +26,7 @@ if "--yparam" in sys.argv[3:]:
 if "--ydiag" in sys.argv[3:]:
     apk_names["YDiag-hosted-trial.apk"]=("com.yagay.ydiag.hostedtest","1;root:ydiag.process-summary@1;hook:ydiag.activity-resume@1")
 if "--ytaskmanager" in sys.argv[3:]:
-    apk_names["YTaskManager-hosted-trial.apk"]=("com.yagay.YTaskManager.hostedtest","1;root:ytaskmanager.memory-summary@1")
+    apk_names["YTaskManager-hosted-trial.apk"]=("com.yagay.YTaskManager.hostedtest","1;root:ytaskmanager.system-summary@1")
 signers=set()
 for name,(package,declaration) in apk_names.items():
     apk=base/name

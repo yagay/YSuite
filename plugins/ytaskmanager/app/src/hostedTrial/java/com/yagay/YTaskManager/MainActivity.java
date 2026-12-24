@@ -24,7 +24,7 @@ public final class MainActivity extends Activity {
         int padding=(int)(20*getResources().getDisplayMetrics().density);
         column.setPadding(padding,padding,padding,padding);
         var title=new TextView(this);
-        title.setText(t("YTaskManager · 内存摘要","YTaskManager · Memory summary"));
+        title.setText(t("YTaskManager · 系统摘要","YTaskManager · System summary"));
         column.addView(title);
         summary=new TextView(this);
         column.addView(summary);
@@ -44,7 +44,7 @@ public final class MainActivity extends Activity {
         summary.setText(t("正在读取已授权结果…","Reading approved result…"));
         new Thread(()->{
             Bundle row=null;
-            try{row=getContentResolver().call(HOST,"memory.summary.read.v1",null,null);}
+            try{row=getContentResolver().call(HOST,"system.summary.read.v1",null,null);}
             catch(RuntimeException unavailable){ /* No account or Root prompt from an extension. */ }
             final Bundle snapshot=row;
             runOnUiThread(()->{
@@ -55,7 +55,9 @@ public final class MainActivity extends Activity {
                 if(snapshot==null||!snapshot.containsKey("ramTotalKiB")||remaining<=0||remaining>60_000){
                     summary.setText(none);return;
                 }
-                summary.setText("RAM: "+snapshot.getLong("ramUsedKiB")/1024+" / "+snapshot.getLong("ramTotalKiB")/1024+
+                int cpu=snapshot.getInt("cpuPercent",-1);
+                summary.setText("CPU: "+(cpu<0?t("不可用","Unavailable"):cpu+"%")+"\n"+
+                        "RAM: "+snapshot.getLong("ramUsedKiB")/1024+" / "+snapshot.getLong("ramTotalKiB")/1024+
                         " MiB\n"+t("交换区","Swap")+": "+snapshot.getLong("swapUsedKiB")/1024+
                         " / "+snapshot.getLong("swapTotalKiB")/1024+" MiB");
                 summary.postDelayed(()->{if(request==generation)summary.setText(none);},remaining);

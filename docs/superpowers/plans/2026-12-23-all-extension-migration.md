@@ -36,3 +36,5 @@ The optional YTaskManager page displays the four authorized summary fields throu
 ### One test batch versus replacing installed versions
 
 `verify_hosted_migration.py --require-candidate` requires complete routed behavior (not a partial trial) for every required feature, with the host adapter and regression evidence recorded per Hook/Root path. It does not require a prior physical run so the complete build can be tested as one batch. APK identity, signatures and no duplicate privileged entry must still be checked on the resulting packages. `--require-ready` is separate and requires device evidence and removal of standalone registration before a production replacement. The current pilot remains below either threshold.
+
+YTaskManager's test system card now includes a one-second aggregate CPU sample alongside memory and swap, under a dedicated system-summary grant. Invalid or regressing CPU counters report unavailable without fabricating zero; the memory snapshot may still be usable. This is a bounded read, not the continuous original dashboard or process-control migration.

@@ -16,8 +16,10 @@ final class PilotDiagRoot {
                 output -> YDiagSnapshot.read(output,target,targetUid));
     }
 
-    static YTaskMemory.Usage memory() throws IOException, InterruptedException {
-        return readFixed("/system/bin/cat /proc/meminfo",YTaskMemory::read);
+    static YTaskSystemSummary.Result systemSummary() throws IOException, InterruptedException {
+        return readFixed("/system/bin/sh -c 'printf \"CPU_BEFORE\\n\"; /system/bin/head -n 1 /proc/stat; "+
+                "/system/bin/sleep 1 || exit 1; printf \"CPU_AFTER\\n\"; /system/bin/head -n 1 /proc/stat; "+
+                "printf \"MEMORY\\n\"; exec /system/bin/cat /proc/meminfo'",YTaskSystemSummary::read);
     }
 
     private interface Read<T> { T parse(InputStream output) throws IOException; }

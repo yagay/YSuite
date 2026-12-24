@@ -107,7 +107,7 @@ public final class PilotActivity extends Activity {
             if(!probing&&selected.enabled().contains(PilotCatalog.YDIAG_SUMMARY))
                 button(t("YDiag：读取应用运行状态","YDiag: read app process status"),()->pickDiagTarget(plugin));
             if(!probing&&selected.enabled().contains(PilotCatalog.YTASK_MEMORY))
-                button(t("YTaskManager：读取系统内存摘要","YTaskManager: read system memory summary"),()->confirmTaskMemory(plugin));
+                button(t("YTaskManager：读取系统摘要","YTaskManager: read system summary"),()->confirmTaskMemory(plugin));
             if(selected.enabled().contains(PilotCatalog.YDIAG_RESUME)) {
                 button(t("YDiag：观察应用回到前台","YDiag: observe app resumes"),()->pickDiagResume(plugin));
                 button(t("停止前台观察","Stop observing app resumes"),()-> {PilotScopeService.get().invalidateDiag();render();});
@@ -222,9 +222,9 @@ public final class PilotActivity extends Activity {
             return;
         }
         var dialog=new AlertDialog.Builder(this)
-                .setTitle(t("读取系统内存摘要","Read system memory summary"))
-                .setMessage(t("YSuite 用 Root 读取一次内存和交换区总量。不读取进程内容，也不修改系统。",
-                        "YSuite uses Root once to read RAM and swap totals. No process contents or system changes."))
+                .setTitle(t("读取系统摘要","Read system summary"))
+                .setMessage(t("YSuite 用 Root 读取一次内存、交换区和约一秒的总体 CPU 占用。不读取进程内容，也不修改系统。",
+                        "YSuite uses Root once to read RAM, swap and about one second of aggregate CPU usage. No process contents or system changes."))
                 .setNegativeButton(android.R.string.cancel,null)
                 .setPositiveButton(android.R.string.ok,(d,which)->startTaskMemory(plugin)).show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setFilterTouchesWhenObscured(true);
@@ -233,7 +233,7 @@ public final class PilotActivity extends Activity {
     private void startTaskMemory(PilotCatalog.Plugin plugin) {
         if(probing)return;
         probing=true;
-        lastRoot=t("正在读取系统内存…","Reading system memory…");
+        lastRoot=t("正在读取系统摘要…","Reading system summary…");
         PilotProvider.memoryResult.clear();
         render();
         new Thread(()->{
@@ -242,14 +242,16 @@ public final class PilotActivity extends Activity {
             try {
                 if(!catalog.taskMemoryAllowed(plugin.revision()))result=stale;
                 else {
-                    var m=PilotDiagRoot.memory();
+                    var summary=PilotDiagRoot.systemSummary();
+                    var m=summary.memory();
                     if(catalog.taskMemoryAllowed(plugin.revision())){
-                        PilotProvider.memoryResult.publish(plugin.revision(),m,android.os.SystemClock.elapsedRealtime());
-                        result="RAM: "+m.ramUsedKiB()/1024+" / "+m.ramTotalKiB()/1024+" MiB\n"+
+                        PilotProvider.memoryResult.publish(plugin.revision(),summary,android.os.SystemClock.elapsedRealtime());
+                        result="CPU: "+(summary.cpuPercent()<0?t("不可用","Unavailable"):summary.cpuPercent()+"%")+"\n"+
+                                "RAM: "+m.ramUsedKiB()/1024+" / "+m.ramTotalKiB()/1024+" MiB\n"+
                                 t("交换区","Swap")+": "+m.swapUsedKiB()/1024+" / "+m.swapTotalKiB()/1024+" MiB";
                     }else result=stale;
                 }
-            } catch(IOException | RuntimeException ex){result=t("未能读取系统内存。","System memory summary unavailable.");}
+            } catch(IOException | RuntimeException ex){result=t("未能读取系统摘要。","System summary unavailable.");}
             catch(InterruptedException ex){Thread.currentThread().interrupt();result=t("读取已取消。","Read cancelled.");}
             final String outcome=result;
             runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()){probing=false;lastRoot=outcome;render();}});

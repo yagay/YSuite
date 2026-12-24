@@ -19,8 +19,8 @@ public final class PilotProvider extends ContentProvider {
     static final String BETA="com.yagay.ysuite.capabilityfixture.beta";
     static final AtomicLong hits=new AtomicLong();
     static final AtomicLong lastObservation=new AtomicLong();
-    static final HostedResult<Revision,YTaskMemory.Usage> memoryResult=new HostedResult<>();
-    private static final String MEMORY_READ="memory.summary.read.v1";
+    static final HostedResult<Revision,YTaskSystemSummary.Result> memoryResult=new HostedResult<>();
+    private static final String MEMORY_READ="system.summary.read.v1";
 
     @Override public boolean onCreate() { return true; }
 
@@ -43,7 +43,8 @@ public final class PilotProvider extends ContentProvider {
                 var revision=catalog.taskMemoryRevision();
                 var snapshot=memoryResult.read(revision,SystemClock.elapsedRealtime());
                 if(snapshot!=null&&catalog.taskMemoryAllowed(revision)){
-                    var value=snapshot.value();
+                    var value=snapshot.value().memory();
+                    b.putInt("cpuPercent",snapshot.value().cpuPercent());
                     b.putLong("expiresElapsed",snapshot.expires());
                     b.putLong("ramTotalKiB",value.ramTotalKiB());
                     b.putLong("ramUsedKiB",value.ramUsedKiB());
