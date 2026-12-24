@@ -139,3 +139,32 @@ fixtures must pass against the exact same SDK commit. On YSuite main, scheduled 
 runs can then promote only the two verified locks. Pushes preview but do not promote.
 Failed builds, changed refs or incompatible SDK contracts keep the old pins. Existing
 plugin pins and the legacy root build are not changed, and the workflow never publishes.
+
+### Signed manager upgrade
+
+The independent manager uses `com.yagay.YSuite.plugins` for Debug and Release.
+It must not replace the legacy embedded application `com.yagay.YSuite`.
+The capability pilot is Debug-only and remains separately installed
+(`com.yagay.YSuite.capabilitypilot`).
+
+Set `YSUITE_MANAGER_KEYSTORE_PATH`, `YSUITE_MANAGER_KEYSTORE_PASSWORD`,
+`YSUITE_MANAGER_KEY_ALIAS`, and `YSUITE_MANAGER_KEY_PASSWORD` in the private
+build environment, using the same signing key as the installed manager. No
+signing values belong in the repository. Then build `:assembleRelease` with the
+normal pinned YCommon Maven repository. The release variant is disabled
+without that signing configuration; it cannot fall back to a Debug key.
+
+Before delivering an update, compare the exact previously installed manager
+APK with the candidate:
+
+```sh
+python3 tools/verify_manager_upgrade.py original-manager.apk candidate.apk \
+    "$ANDROID_HOME/build-tools/36.0.0"
+```
+
+The verifier requires the intended package, a newer version code, a
+non-debuggable candidate and the same verified signer. This conservative gate
+does not try to migrate signing keys. If the original key is unavailable, do
+not uninstall the existing installation or present a new key as a compatible
+upgrade. This gate verifies upgrade identity, not whether any plugin has
+implemented its managed settings interface.
