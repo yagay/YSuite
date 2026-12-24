@@ -6,7 +6,11 @@ import com.yagay.ysuite.feature.yfiles.provider.document.DocumentTreeStore
 
 /** Summarizes explicit Android folder grants. URIs, folder names, contents and tokens stay in YFiles. */
 class FilesManagedPageProvider : YManagedPageProvider() {
-    override fun acceptsManager(packageName: String) = packageName == "com.yagay.YSuite.capabilitypilot"
+    override fun acceptsManager(packageName: String) = when (context?.packageName) {
+        "com.yagay.yfiles.hostedtest" -> packageName == "com.yagay.YSuite.capabilitypilot"
+        "com.yagay.yfiles" -> packageName == "com.yagay.YSuite.plugins"
+        else -> false
+    }
 
     override fun readPage(page: String): YManagedPage? {
         if (page != "settings") return null

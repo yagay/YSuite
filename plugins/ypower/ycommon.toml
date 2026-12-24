@@ -3,7 +3,7 @@ id = "ypower"
 profile = "standard"
 
 [sdk]
-version = "0.13.4"
+version = "0.13.7"
 
 [plugin]
 entry = "com.yagay.ypower.ui.MainActivity"

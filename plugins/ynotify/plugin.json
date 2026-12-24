@@ -8,8 +8,8 @@
   "versionCode": 1,
   "common": {
     "repository": "yagay/YCommon",
-    "commit": "c7928fb09dced6ad7d4a93406d0daf4f2b4372c5",
-    "version": "0.13.4"
+    "commit": "7b7ae56301c79092a68476605d7e15105d1b34fe",
+    "version": "0.13.7"
   },
   "migration": {
     "source": "apps/YNotify/feature",

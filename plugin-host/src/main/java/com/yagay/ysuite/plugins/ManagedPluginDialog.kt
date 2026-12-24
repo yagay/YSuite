@@ -31,8 +31,15 @@ object ManagedPluginDialog {
             setPadding(pad, pad, pad, pad)
         }
         val scroll = ScrollView(activity).apply { addView(body) }
-        val dialog = AlertDialog.Builder(activity).setTitle(label).setView(scroll)
-            .setNegativeButton(android.R.string.cancel, null).create()
+        val builder = AlertDialog.Builder(activity).setTitle(label).setView(scroll)
+            .setNegativeButton(android.R.string.cancel, null)
+        if (!queue && pkg == "com.yagay.ydownload" &&
+            SuiteManagedAccess.inspect(activity, pkg) == SuiteManagedAccess.State.READY) {
+            builder.setNeutralButton(R.string.suite_managed_download_queue) { _, _ ->
+                showDownloadQueue(activity, pkg, label)
+            }
+        }
+        val dialog = builder.create()
 
         fun message(value: String) {
             body.removeAllViews()

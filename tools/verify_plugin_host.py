@@ -15,7 +15,12 @@ assert any(a.get(ns+"name") == "com.yagay.ycommon.MANAGER_ENTRY" for a in manife
 assert {p.get(ns+"name") for p in manifest.findall("uses-permission")}=={
     "android.permission.INTERNET", "android.permission.REQUEST_INSTALL_PACKAGES", "android.permission.POST_NOTIFICATIONS",
     "android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
-}, "only selected build download and installer permissions"
+    "${applicationId}.MANAGED_PAGE",
+}, "only selected installer permissions and the manager's signed page permission"
+assert [(p.get(ns+"name"),p.get(ns+"protectionLevel")) for p in manifest.findall("permission")]==[
+    ("${applicationId}.MANAGED_PAGE","signature")
+]
+
 assert any(m.get(ns+"name")=="com.yagay.ycommon.LOCALE_HOST" and m.get(ns+"value")=="true" for m in manifest.findall("application/meta-data"))
 services=manifest.findall("application/service")
 assert len(services)==1 and services[0].get(ns+"name")==".hub.HubDownloadService"

@@ -70,6 +70,14 @@ if migration or launcher_icons:
         assert app_meta["com.yagay.ycommon.PLUGIN_LAUNCHER_ICONS"] == "true"
     if migration:
         assert launcher_icons, "Migrated YSuite plugins should retain the shared launcher policy"
+        managed, = [p for p in app.findall("provider")
+                   if p.get(a+"authorities")==spec["applicationId"]+".ycommon.managed-page"]
+        assert managed.get(a+"permission")=="com.yagay.YSuite.plugins.MANAGED_PAGE"
+        assert managed.get(a+"exported")=="true" and managed.get(a+"grantUriPermissions")=="false"
+        name = managed.get(a+"name")
+        assert name and not name.startswith(".")
+        assert any(("L"+name.replace(".","/")+";").encode() in body for body in dex), f"missing {name}"
+
         assert app.get(a+"name")=="com.yagay.ysuite.plugin.CommonPluginApplication"
         assert any(x.get(a+"name")=="com.yagay.ysuite.plugin.CommonDiagnosticsActivity" and x.get(a+"exported")=="false" for x in app.findall("activity"))
 

@@ -5,6 +5,7 @@ def hostedReadOnlyTrial = (spec.id == 'ydiag' && providers.gradleProperty('ysuit
         (spec.id == 'ytaskmanager' && providers.gradleProperty('ysuiteHostedYTaskTrial').orNull == 'true')
 def hostedStandard = (spec.id in ['yfiles','ydownload']) &&
         providers.gradleProperty('ysuiteHostedStandard').orNull == 'true'
+def managedProduction = !hostedYParamTrial && !hostedReadOnlyTrial && !hostedStandard
 if ((hostedYParamTrial || hostedReadOnlyTrial || hostedStandard) && gradle.startParameter.taskNames.any { it.toLowerCase(Locale.ROOT).contains('release') })
     throw new GradleException('Hosted extension trials are Debug-only')
 def signing = ['YPLUGIN_KEYSTORE_PATH','YPLUGIN_KEYSTORE_PASSWORD','YPLUGIN_KEY_ALIAS','YPLUGIN_KEY_PASSWORD'].collect { System.getenv(it) }
@@ -54,6 +55,11 @@ android {
         sourceSets.main.java.srcDir(new File(rootProject.projectDir, '../feature-build/src/main/java'))
         sourceSets.main.res.srcDir(new File(rootProject.projectDir, '../feature-build/src/main/res'))
     }
+    if (managedProduction && !(spec.id in ['yfiles','ydownload','yparam','yfloat'])) {
+        sourceSets.main.java.srcDir(new File(rootProject.projectDir, '../feature-build/src/managed/java'))
+    }
+    // These two providers share the existing feature-owned repositories across variants.
+    if (spec.id in ['yfiles', 'ydownload']) sourceSets.main.kotlin.srcDir('src/managedPage/java')
     packaging { jniLibs.pickFirsts += ['**/libbytehook.so'] }
     if (hostedYParamTrial || hostedReadOnlyTrial || hostedStandard) {
         buildTypes.debug.applicationIdSuffix = '.hostedtest'
@@ -67,6 +73,11 @@ if (hostedReadOnlyTrial || hostedYParamTrial || hostedStandard) {
     }
 }
 dependencies {
+    if (managedProduction) {
+        implementation("com.yagay.ycommon:common-core:${spec.common.version}")
+        if (spec.id in ['yfiles', 'ydownload']) implementation project(':next:feature:' + spec.id + ':impl')
+        if (spec.id == 'ydownload') implementation libs.kotlinx.coroutines.android
+    }
     if (!hostedReadOnlyTrial) {
         if (!hostedStandard) implementation project(':core')
         implementation project(':ui')

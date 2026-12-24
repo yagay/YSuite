@@ -34,7 +34,7 @@ class ManagedPagesTest(unittest.TestCase):
         endpoint = endpoints[0]
         self.assertEqual(endpoint.get(A + "permission"), "com.yagay.YSuite.capabilitypilot.OBSERVE")
         self.assertEqual(endpoint.get(A + "grantUriPermissions"), "false")
-        source = (base / "java/com/yagay/yfiles/FilesManagedPageProvider.kt").read_text()
+        source = (base.parent / "managedPage/java/com/yagay/yfiles/FilesManagedPageProvider.kt").read_text()
         self.assertIn("DocumentTreeStore(c).trees()", source)
         self.assertIn("persistedUriPermissions", source)
         self.assertNotIn("contentResolver.query", source)

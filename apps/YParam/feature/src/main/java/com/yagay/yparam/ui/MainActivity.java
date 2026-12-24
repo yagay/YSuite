@@ -43,6 +43,7 @@ public final class MainActivity extends YCommonAppCompatActivity implements YPar
     private final ExecutorService appLoader = Executors.newSingleThreadExecutor();
     private AppAdapter adapter;
     private AppCompatEditText search;
+    private ParamDisplayPreferences displayPreferences;
     private SwitchCompat includeSystem;
     private SwitchCompat configuredOnly;
     private TextView serviceState;
@@ -123,18 +124,25 @@ public final class MainActivity extends YCommonAppCompatActivity implements YPar
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        displayPreferences = new ParamDisplayPreferences(this);
         includeSystem = YViewLayout.switchRow(
                 filters,
                 getString(R.string.yparam_system_apps),
                 getString(R.string.yparam_system_apps_desc),
-                false,
-                (button, checked) -> applyFilter());
+                displayPreferences.read(ParamDisplayPreferences.SYSTEM),
+                (button, checked) -> {
+                    displayPreferences.set(ParamDisplayPreferences.SYSTEM, checked);
+                    applyFilter();
+                });
         configuredOnly = YViewLayout.switchRow(
                 filters,
                 getString(R.string.yparam_modified_only),
                 getString(R.string.yparam_modified_only_desc),
-                false,
-                (button, checked) -> applyFilter());
+                displayPreferences.read(ParamDisplayPreferences.CONFIGURED),
+                (button, checked) -> {
+                    displayPreferences.set(ParamDisplayPreferences.CONFIGURED, checked);
+                    applyFilter();
+                });
 
         progress = YViewLayout.progressIndicator(this);
         filters.addView(
@@ -210,6 +218,8 @@ public final class MainActivity extends YCommonAppCompatActivity implements YPar
 
     @Override protected void onResume() {
         super.onResume();
+        if (includeSystem != null) includeSystem.setChecked(displayPreferences.read(ParamDisplayPreferences.SYSTEM));
+        if (configuredOnly != null) configuredOnly.setChecked(displayPreferences.read(ParamDisplayPreferences.CONFIGURED));
         if (!all.isEmpty()) loadApps();
         updateServiceState();
     }

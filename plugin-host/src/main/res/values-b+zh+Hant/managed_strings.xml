@@ -1,0 +1,7 @@
+<resources>
+    <string name="suite_managed_update_required">請更新這個外掛，再從 YSuite 開啟它的設定。</string>
+    <string name="suite_managed_signer_mismatch">YSuite 和這個外掛的簽章不同，無法讀取內嵌設定。</string>
+    <string name="suite_managed_endpoint_unavailable">外掛的內嵌設定暫時無法使用。</string>
+    <string name="suite_managed_open_standalone">開啟獨立應用程式</string>
+    <string name="suite_managed_download_queue">下載佇列</string>
+</resources>

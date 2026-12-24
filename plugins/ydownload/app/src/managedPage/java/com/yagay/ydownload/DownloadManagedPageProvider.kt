@@ -13,7 +13,11 @@ class DownloadManagedPageProvider : YManagedPageProvider() {
 
     private val repository by lazy { YDownloadRepository(requireNotNull(context)) }
 
-    override fun acceptsManager(packageName: String) = packageName == "com.yagay.YSuite.capabilitypilot"
+    override fun acceptsManager(packageName: String) = when (context?.packageName) {
+        "com.yagay.ydownload.hostedtest" -> packageName == "com.yagay.YSuite.capabilitypilot"
+        "com.yagay.ydownload" -> packageName == "com.yagay.YSuite.plugins"
+        else -> false
+    }
 
     override fun readPage(page: String): YManagedPage? {
         if (page != "settings") return queuePage(page)

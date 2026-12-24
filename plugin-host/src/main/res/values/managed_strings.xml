@@ -1,0 +1,7 @@
+<resources>
+    <string name="suite_managed_update_required">Update this plugin to use its settings inside YSuite.</string>
+    <string name="suite_managed_signer_mismatch">YSuite and this plugin have different signing certificates. The internal settings page is blocked.</string>
+    <string name="suite_managed_endpoint_unavailable">The plugin settings page is currently unavailable.</string>
+    <string name="suite_managed_open_standalone">Open standalone app</string>
+    <string name="suite_managed_download_queue">Download queue</string>
+</resources>

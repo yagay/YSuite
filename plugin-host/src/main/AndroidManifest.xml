@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <permission android:name="${applicationId}.MANAGED_PAGE" android:protectionLevel="signature" />
+    <uses-permission android:name="${applicationId}.MANAGED_PAGE" />
     <queries>
         <intent>
             <action android:name="com.yagay.ycommon.PLUGIN_ENTRY" />

@@ -21,5 +21,10 @@
         <activity android:name="com.yagay.yfiles.MainActivity" />
         <activity android:name="com.yagay.ysuite.plugin.CommonDiagnosticsActivity"
             android:exported="false" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+        <meta-data android:name="com.yagay.ysuite.plugin.MANAGED_PAGE" android:value="true" />
+        <provider android:name="com.yagay.yfiles.FilesManagedPageProvider"
+            android:authorities="${applicationId}.ycommon.managed-page"
+            android:exported="true" android:grantUriPermissions="false"
+            android:permission="com.yagay.YSuite.plugins.MANAGED_PAGE" />
     </application>
 </manifest>

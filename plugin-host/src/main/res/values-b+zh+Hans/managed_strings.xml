@@ -1,0 +1,7 @@
+<resources>
+    <string name="suite_managed_update_required">请更新这个插件，再从 YSuite 打开它的设置。</string>
+    <string name="suite_managed_signer_mismatch">YSuite 和这个插件的签名不同，无法读取内嵌设置。</string>
+    <string name="suite_managed_endpoint_unavailable">插件的内嵌设置暂不可用。</string>
+    <string name="suite_managed_open_standalone">打开独立应用</string>
+    <string name="suite_managed_download_queue">下载队列</string>
+</resources>
