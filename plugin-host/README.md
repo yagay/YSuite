@@ -139,3 +139,23 @@ fixtures must pass against the exact same SDK commit. On YSuite main, scheduled 
 runs can then promote only the two verified locks. Pushes preview but do not promote.
 Failed builds, changed refs or incompatible SDK contracts keep the old pins. Existing
 plugin pins and the legacy root build are not changed, and the workflow never publishes.
+
+## GitHub projects and builds
+
+The home screen's Projects and builds row opens the integrated Hub screen.
+The existing YagaYHub project list, Actions/artifact selection, background
+download and explicit system installer were adapted from upstream
+`yagay/YagaYHub@cbc9bc540d562537fb00fbcd636e4e006793d96a`. GitHub authorization
+is performed locally; no secret is injected into the APK. The browser still
+opens in YBrowser; users of the legacy browser bind new chats by pasting a
+verified ChatGPT URL into the manager, rather than relying on callbacks hardcoded
+to the old package. The old repositories and installed APKs need not be removed.
+
+The build catalog is derived from existing `plugins/*/plugin.json` descriptors
+only for build selection, never for installed-plugin discovery. Manager and each
+plugin match only their own exact Actions artifact name. Package identity and
+installed certificate/version are checked before an extracted APK is offered to
+the system installer. Plugin release destinations are not changed.
+
+See [legacy export bridge](../hub-migration/README.md) for non-secret data
+transfer. YSuite never opens another app's private storage.

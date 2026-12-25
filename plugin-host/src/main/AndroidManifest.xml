@@ -5,6 +5,11 @@
         <intent>
             <action android:name="com.yagay.ycommon.PLUGIN_ENTRY" />
         </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <package android:name="com.yagay.YBrowser" />
     </queries>
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
@@ -46,5 +51,8 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <activity android:name="com.yagay.YagaYHub.HubActivity" android:exported="false" />
+        <service android:name="com.yagay.YagaYHub.ArtifactDownloadService"
+            android:exported="false" android:foregroundServiceType="dataSync" />
     </application>
 </manifest>

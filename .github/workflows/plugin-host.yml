@@ -2,10 +2,10 @@ name: Build YSuite manager (ARM64 Debug)
 on:
   push:
     branches: [main, "hardening/**"]
-    paths: ['plugin-host/**', 'config/generated/standalone-features.tsv', 'tools/verify_plugin_host.py', 'tools/verify_capability_pilot_apks.py', 'tools/smoke_managed_pages.py', 'tools/tests/test_managed_pages_smoke.py', 'tools/verify_hosted_migration.py', 'tools/tests/test_hosted_migration_status.py', 'config/privilege-migration/**', 'tools/track_manager_common.py', '.github/workflows/plugin-host.yml']
+    paths: ['plugin-host/**', 'hub-migration/**', 'plugins/**', 'config/generated/standalone-features.tsv', 'tools/verify_plugin_host.py', 'tools/verify_capability_pilot_apks.py', 'tools/smoke_managed_pages.py', 'tools/tests/test_managed_pages_smoke.py', 'tools/verify_hosted_migration.py', 'tools/tests/test_hosted_migration_status.py', 'config/privilege-migration/**', 'tools/track_manager_common.py', 'tools/generate_hub_build_catalog.py', 'tools/tests/test_hub_integration.py', '.github/workflows/plugin-host.yml']
   pull_request:
     branches: [main]
-    paths: ['plugin-host/**', 'config/generated/standalone-features.tsv', 'tools/verify_plugin_host.py', 'tools/verify_capability_pilot_apks.py', 'tools/smoke_managed_pages.py', 'tools/tests/test_managed_pages_smoke.py', 'tools/verify_hosted_migration.py', 'tools/tests/test_hosted_migration_status.py', 'config/privilege-migration/**', 'tools/track_manager_common.py', '.github/workflows/plugin-host.yml']
+    paths: ['plugin-host/**', 'hub-migration/**', 'plugins/**', 'config/generated/standalone-features.tsv', 'tools/verify_plugin_host.py', 'tools/verify_capability_pilot_apks.py', 'tools/smoke_managed_pages.py', 'tools/tests/test_managed_pages_smoke.py', 'tools/verify_hosted_migration.py', 'tools/tests/test_hosted_migration_status.py', 'config/privilege-migration/**', 'tools/track_manager_common.py', 'tools/generate_hub_build_catalog.py', 'tools/tests/test_hub_integration.py', '.github/workflows/plugin-host.yml']
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -39,6 +39,7 @@ jobs:
             python3 -m unittest discover -s ysuite/tools/tests -p test_hosted_migration_status.py
             python3 ysuite/tools/verify_hosted_migration.py
           fi
+          python3 ysuite/tools/tests/test_hub_integration.py
           python3 -c 'import json; print("commit="+json.load(open("ysuite/plugin-host/ycommon.lock.json"))["commit"])' >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
@@ -108,6 +109,7 @@ jobs:
         env:
           YAGAY_GITHUB_CLIENT_ID: ${{ vars.YAGAY_GITHUB_CLIENT_ID }}
         run: |
+          gradle -p ysuite/hub-migration assembleRelease --stacktrace
           bash ysuite/tools/retry_ci_dependency.sh gradle -p ysuite/plugin-host -PycommonRepository="$PWD/ycommon/common-build/build/sdk-repository" assembleDebug --stacktrace
           APK=$(find ysuite/plugin-host/build/outputs/apk/debug -name '*.apk' -type f | head -n1)
           test -s "$APK"
