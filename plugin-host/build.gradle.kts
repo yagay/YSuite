@@ -45,6 +45,16 @@ require(!privateWebLogin || privateWebSecret.matches(Regex("[a-zA-Z0-9_-]{20,128
 require(!privateWebLogin || (privatePort != null && (privatePort == 0 || privatePort in 1024..65535))) {
     "Private callback port must be 0 (dynamic) or between 1024 and 65535"
 }
+
+// Keep the independently installed manager distinct from the legacy embedded Suite.
+val managerSigning = listOf(
+    "YSUITE_MANAGER_KEYSTORE_PATH", "YSUITE_MANAGER_KEYSTORE_PASSWORD",
+    "YSUITE_MANAGER_KEY_ALIAS", "YSUITE_MANAGER_KEY_PASSWORD"
+).map { providers.environmentVariable(it).orNull.orEmpty() }
+val managerSigningReady = managerSigning.all { it.isNotBlank() }
+require(managerSigning.none { it.isNotBlank() } || managerSigningReady) {
+    "Incomplete manager release signing configuration"
+}
 android {
     buildFeatures { buildConfig = true }
     if (capabilityPilot) {
@@ -65,25 +75,40 @@ android {
         buildConfigField("String","PRIVATE_GITHUB_CLIENT_ID","\"$privateWebId\"")
         buildConfigField("String","PRIVATE_GITHUB_CLIENT_SECRET","\"$privateWebSecret\"")
         buildConfigField("int","PRIVATE_GITHUB_CALLBACK_PORT",(privatePort ?: 0).toString())
-        applicationId = "com.yagay.YSuite"
+        applicationId = if (capabilityPilot) "com.yagay.YSuite.capabilitypilot" else "com.yagay.YSuite.plugins"
         minSdk = 31
         targetSdk = 37
         versionCode = 64
         versionName = "1.4.3-manager"
         ndk { abiFilters.add("arm64-v8a") }
     }
+    if (managerSigningReady && !capabilityPilot) {
+        signingConfigs.create("managerRelease") {
+            storeFile = file(managerSigning[0])
+            storePassword = managerSigning[1]
+            keyAlias = managerSigning[2]
+            keyPassword = managerSigning[3]
+        }
+    }
     buildTypes {
-        // Debug can coexist with the embedded Suite while the user migrates its data.
         getByName("debug") {
-            applicationIdSuffix = if (capabilityPilot) ".capabilitypilot" else ".plugins"
             if (capabilityPilot) buildConfigField("boolean","CAPABILITY_PILOT","true")
         }
-        getByName("release") { isMinifyEnabled = false }
+        getByName("release") {
+            isMinifyEnabled = false
+            if (managerSigningReady && !capabilityPilot) signingConfig = signingConfigs.getByName("managerRelease")
+        }
     }
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) {
+        // Never generate a release with a default Debug key, no key, or the pilot identity.
+        it.enable = managerSigningReady && !capabilityPilot
     }
 }
 dependencies {
