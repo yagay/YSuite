@@ -254,7 +254,10 @@ internal class YDownloadNotificationManager(
                 .getLaunchIntentForPackage(
                     context.packageName,
                 )
-                ?: return null
+                ?: if (context.packageName == "com.yagay.ydownload.hostedtest") {
+                    Intent().setClassName(context, "com.yagay.ydownload.HostedStandardActivity")
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                } else return null
         return PendingIntent.getActivity(
             context,
             0,

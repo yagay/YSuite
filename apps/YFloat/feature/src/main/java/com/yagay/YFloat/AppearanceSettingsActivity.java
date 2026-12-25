@@ -5,11 +5,11 @@ import com.yagay.yui.YViewSection;
 import android.os.Bundle;
 import android.widget.LinearLayout;
 
-import androidx.appcompat.app.AppCompatActivity;
+import com.yagay.yui.YCommonAppCompatActivity;
 
 
 /** App appearance plus text-toolbar density and menu-management settings. */
-public final class AppearanceSettingsActivity extends AppCompatActivity {
+public final class AppearanceSettingsActivity extends YCommonAppCompatActivity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
 

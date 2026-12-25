@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "id": "yminiguard",
+  "name": "YMiniGuard",
+  "applicationId": "com.yagay.YMiniGuard",
+  "profile": "standard",
+  "version": "0.1.0",
+  "versionCode": 1,
+  "common": {
+    "repository": "yagay/YCommon",
+    "commit": "b104f63d46df41539287073b75adef312d9a3844",
+    "version": "0.13.8"
+  },
+  "migration": {
+    "source": "apps/YMiniGuard/feature",
+    "module": ":yminiguard-feature",
+    "entry": "com.yagay.YMiniGuard.MainActivity",
+    "runtime": "com.yagay.YMiniGuard.GuardRuntime",
+    "description": "Mini-window keep-alive and background playback guard",
+    "capabilities": [
+      "ROOT",
+      "LSPOSED",
+      "NOTIFICATIONS",
+      "NOTIFICATION_LISTENER"
+    ],
+    "hooks": [
+      "com.yagay.YMiniGuard.GuardModule"
+    ],
+    "scopes": []
+  }
+}

@@ -1,0 +1,13 @@
+[project]
+id = "ypower"
+profile = "standard"
+
+[sdk]
+version = "0.13.8"
+
+[plugin]
+entry = "com.yagay.ypower.ui.MainActivity"
+generateManifest = true
+autoHost = true
+repository = "yagay/YSuite"
+launcherIcons = true

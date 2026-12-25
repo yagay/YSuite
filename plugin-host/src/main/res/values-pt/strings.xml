@@ -57,4 +57,11 @@
   <string name="update_unavailable">Não foi possível verificar atualizações. Abra a página de versões.</string>
   <string name="update_no_release">Nenhuma versão estável numérica encontrada.</string>
   <string name="update_result">%1$s · versão %2$s</string>
+    <string name="plugin_desktop_icon">Gerir ícones do ecrã inicial</string>
+    <string name="plugin_icon_hint">Assinale para ocultar um ícone ou desmarque para o mostrar.</string>
+    <string name="plugin_icon_empty">Nenhum suplemento instalado é compatível. Instale ou atualize um suplemento compatível.</string>
+    <string name="plugin_icon_unavailable">Esta versão não permite gerir ícones.</string>
+    <string name="home_layout">Disposição inicial</string>
+    <string name="home_layout_grid">Grelha</string>
+    <string name="home_layout_list">Lista</string>
 </resources>

@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "ynfc",
+  "name": "YNFC",
+  "applicationId": "com.yagay.YNFC",
+  "profile": "standard",
+  "version": "0.1.0",
+  "versionCode": 1,
+  "common": {
+    "repository": "yagay/YCommon",
+    "commit": "b104f63d46df41539287073b75adef312d9a3844",
+    "version": "0.13.8"
+  },
+  "migration": {
+    "source": "apps/YNFC/feature",
+    "module": ":ynfc-feature",
+    "entry": "com.yagay.YNFC.MainActivity",
+    "runtime": "com.yagay.YNFC.YNFCSuiteRuntime",
+    "description": "NFC access-card and controller emulation",
+    "capabilities": [
+      "ROOT",
+      "LSPOSED",
+      "NFC"
+    ],
+    "hooks": [
+      "com.yagay.YNFC.xposed.NfcInjectionModule"
+    ],
+    "scopes": []
+  }
+}

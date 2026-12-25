@@ -3,6 +3,10 @@
 YSuite 负责管理；YCommon 提供公共 SDK。这里的每个子目录都是独立 Gradle 工程、独立应用 ID、
 独立 APK、独立版本及签名，不加入旧根工程 settings.gradle，也不编入 plugin-host。
 手机端通过 Common manifest 自动发现已安装插件，不从此目录、固定配置名单或网络名单加载。
+从这里创建的插件默认启用 YCommon 的 `[plugin] launcherIcons = true`：生成默认显示的桌面别名，
+可从 YSuite 切换，或在插件内的 Common 设置恢复。不要另外声明一个 MAIN/LAUNCHER。
+普通 YCommon 应用不启用此项就保持原有桌面入口；YSuite 仓库不再内置另一套图标协议。
+
 
 ## 创建及构建
 
@@ -23,6 +27,28 @@ python3 tools/plugin_manager.py build yexample --sdk-repo ../YCommon/common-buil
 模板只提供接入、基础状态/语言/日志界面和依赖，业务功能及权限由插件自主实现。
 Hook 模板为无行为入口，scope 必须明确指定，不注入 YSuite 或其他无关包。
 每个插件可编辑自身 ycommon.toml 中的模块配置，彼此不限制调用。
+
+## 原有 11 个插件按新项目接入
+
+原有功能现在各自拥有 `plugins/<id>/settings.gradle`、独立 `:app`、
+`plugin.json` 和标准 `ycommon.toml`，用 `com.yagay.ycommon.android` 生成
+发现协议，直接打开原功能 Activity，不经过旧 `standalone/host` 转发器。
+功能源码继续在原目录维护，同一份源码也可供旧版兼容构建，避免复制两套。
+插件功能不依赖 YSuite 运行。迁移后的 APK 默认显示桌面图标；安装后从 YSuite → 插件打开，
+在 YSuite → 设置 → 桌面图标管理中，勾选隐藏、不勾选显示；同签名直接切换，签名不同需在插件内确认。
+不需要 Root，也可在插件内 YCommon → 显示桌面图标恢复。只切换本插件的桌面入口，不停用 APK、
+Hook 或管理器发现入口。仅保留原功能仍依赖的生命周期/能力桥接，
+不把管理器、其他插件或旧壳编入新 APK。
+
+所有迁移插件从同一 Common SDK 接入：语言和同步设置使用标准 Common 功能，
+常规 View 页面使用 Common 窗口安全区，Compose 仍由现有单层 Scaffold 管内容边距。
+YCommon 入口可打开应用语言或保存诊断 ZIP。ZIP 收集 Common 运行日志及已有的
+Hook 状态证据；缺少证据不等同于失败。不主动收集其他应用文件、任意 root 日志、
+剪贴板、通知正文、卡片数据，也不改权限或 Hook 作用域。YDiag 的用户发起的
+历史会话报告等属于业务功能，继续保留。正式签名必须使用原插件自己的签名。
+
+真机验收：插件独立打开；语言切换回到原页面生效；横屏、三键／手势导航和键盘
+不遮挡且没有双重边距；手动导出一次，确认 ZIP 中记录了实际日志和证据覆盖情况。
 
 ## 独立版本与发布
 

@@ -7,7 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper
 import com.yagay.ysuite.feature.yfiles.api.YFileConflictStrategy
 import com.yagay.ysuite.feature.yfiles.api.YFileOperationProgress
 import com.yagay.ysuite.feature.yfiles.api.YFileRef
-import com.yagay.ysuite.feature.yfiles.engine.DefaultYFilesEngine
+import com.yagay.ysuite.feature.yfiles.api.YFilesEngine
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
@@ -72,7 +72,7 @@ data class YFilesTransferTask(
 
 class YFilesTransferQueue(
     context: Context,
-    private val engine: DefaultYFilesEngine,
+    private val engine: YFilesEngine,
 ) {
     private val helper =
         Database(

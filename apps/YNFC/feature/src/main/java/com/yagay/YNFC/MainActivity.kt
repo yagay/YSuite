@@ -263,6 +263,10 @@ class MainActivity : YComposeActivity() {
 
     private fun saveDiagnosticWithoutSharing(onDone: () -> Unit) {
         stopReadMode("diagnostic_save")
+        if (com.yagay.yui.YUiCommonBridge.exportDiagnostics(this)) {
+            onDone()
+            return
+        }
         diagnosticExporter.export(::buildStatusSummary) { result ->
             runOnUiThread {
                 onDone()

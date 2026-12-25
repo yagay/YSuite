@@ -7,7 +7,7 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
+import com.yagay.yui.YCommonAppCompatActivity;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.lifecycle.LiveData;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -29,7 +29,7 @@ import com.yagay.yui.YViewPage;
 
 import java.util.List;
 
-public class AppHistoryActivity extends AppCompatActivity {
+public class AppHistoryActivity extends YCommonAppCompatActivity {
     private final EventAdapter adapter = new EventAdapter();
     private LiveData<List<EventRecord>> source;
     private String pkg;

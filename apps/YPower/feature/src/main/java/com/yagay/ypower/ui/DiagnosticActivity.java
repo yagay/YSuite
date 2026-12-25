@@ -17,7 +17,7 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
+import com.yagay.yui.YCommonAppCompatActivity;
 
 import com.yagay.ypower.R;
 import com.yagay.ypower.diag.DiagnosticEngine;
@@ -37,7 +37,7 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public class DiagnosticActivity extends AppCompatActivity {
+public class DiagnosticActivity extends YCommonAppCompatActivity {
     private String packageName;
     private Spinner levelSpinner;
     private Spinner viewSpinner;

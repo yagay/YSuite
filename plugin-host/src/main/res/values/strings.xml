@@ -56,4 +56,11 @@
   <string name="update_unavailable">Could not check releases. Open the project release page.</string>
   <string name="update_no_release">No numeric stable release found.</string>
   <string name="update_result">%1$s · release %2$s</string>
+    <string name="plugin_desktop_icon">Home screen icon management</string>
+    <string name="plugin_icon_hint">Tick to hide an icon. Untick to show it.</string>
+    <string name="plugin_icon_empty">No installed plugins support icon management. Install or update a compatible plugin.</string>
+    <string name="plugin_icon_unavailable">This version does not support icon management.</string>
+    <string name="home_layout">Home layout</string>
+    <string name="home_layout_grid">Grid</string>
+    <string name="home_layout_list">List</string>
 </resources>

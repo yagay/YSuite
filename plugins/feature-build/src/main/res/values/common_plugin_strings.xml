@@ -1,0 +1,13 @@
+<resources>
+    <string name="ysp_common_settings">Common settings</string>
+    <string name="ysp_common_export">Export app diagnostic ZIP</string>
+    <string name="ysp_common_saved">Diagnostic ZIP saved</string>
+    <string name="ysp_common_failed">Could not save diagnostic ZIP</string>
+    <string name="ysp_common_busy">A diagnostic export is already running</string>
+    <string name="ysp_consent_title">Allow YSuite to manage settings?</string>
+    <string name="ysp_consent_message">Allow %2$s to read and edit the settings that %1$s has made available. This excludes Root, LSPosed, files, and notification content. You can revoke access in this plugin.</string>
+    <string name="ysp_consent_allow">Allow settings access</string>
+    <string name="ysp_consent_revoke">Revoke YSuite access</string>
+    <string name="ysp_consent_revoke_confirm">Stop YSuite from reading or editing the settings shared by this plugin?</string>
+    <string name="ysp_consent_revoked">YSuite access revoked</string>
+</resources>

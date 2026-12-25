@@ -1,10 +1,10 @@
 name: Independent plugins CI
 on:
   push:
-    branches: [main]
-    paths: ['plugins/**', 'templates/plugin/**', 'tools/plugin_manager.py', 'tools/verify_plugin_apk.py', 'tools/tests/test_plugin_manager.py', '.github/workflows/plugins-*.yml']
+    branches: [main, hardening/native-project-manager, hardening/user-granted-managed-settings]
+    paths: ['plugins/**', 'templates/plugin/**', 'apps/**', 'libs/**', 'gradle/**', 'next/**', 'tools/plugin_manager.py', 'tools/verify_plugin_apk.py', 'tools/smoke_managed_consent.py', 'tools/retry_ci_dependency.sh', 'tools/tests/test_*plugin*.py', '.github/workflows/plugins-*.yml']
   pull_request:
-    paths: ['plugins/**', 'templates/plugin/**', 'tools/plugin_manager.py', 'tools/verify_plugin_apk.py', 'tools/tests/test_plugin_manager.py', '.github/workflows/plugins-*.yml']
+    paths: ['plugins/**', 'templates/plugin/**', 'apps/**', 'libs/**', 'gradle/**', 'next/**', 'tools/plugin_manager.py', 'tools/verify_plugin_apk.py', 'tools/smoke_managed_consent.py', 'tools/retry_ci_dependency.sh', 'tools/tests/test_*plugin*.py', '.github/workflows/plugins-*.yml']
   workflow_dispatch:
     inputs:
       plugin:
@@ -13,6 +13,9 @@ on:
         type: string
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref == 'refs/heads/hardening/native-project-manager' }}
 jobs:
   plan:
     runs-on: ubuntu-24.04
@@ -32,9 +35,9 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           PLUGIN: ${{ inputs.plugin }}
         run: |
-          python3 -m unittest discover -s tools/tests -p test_plugin_manager.py
+          python3 -m unittest discover -s tools/tests -p 'test_*plugin*.py'
           args=()
-          if [ -n "$BASE" ]; then args+=(--base "$BASE"); fi
+          if [ "$GITHUB_REF" != refs/heads/hardening/user-granted-managed-settings ] && [ -n "$BASE" ]; then args+=(--base "$BASE"); fi
           if [ -n "$PLUGIN" ]; then args+=(--plugin "$PLUGIN"); fi
           python3 tools/plugin_manager.py plan "${args[@]}" --github-output "$GITHUB_OUTPUT"
           python3 -c 'import json; print("commit="+json.load(open("templates/plugin/common.lock.json"))["commit"])' >> "$GITHUB_OUTPUT"
@@ -43,6 +46,7 @@ jobs:
     if: needs.plan.outputs.count != '0'
     strategy:
       fail-fast: false
+      max-parallel: 5
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     uses: ./.github/workflows/plugins-build.yml
     with:
@@ -56,3 +60,75 @@ jobs:
       plugin: ci-fixture
       commit: ${{ needs.plan.outputs.commit }}
       fixture: true
+  consent-smoke:
+    if: github.ref == 'refs/heads/hardening/user-granted-managed-settings'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ysuite
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: yagay/YCommon
+          ref: b104f63d46df41539287073b75adef312d9a3844
+          path: ycommon
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: yparam-arm64-debug
+          path: artifacts/yparam
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.4.1'
+      - name: Build standard manager and verify distinct certificates
+        run: |
+          python3 -m unittest discover -s ysuite/tools/tests -p test_managed_consent.py
+          test "$(git -C ycommon rev-parse HEAD)" = "$(python3 -c 'import json; print(json.load(open("ysuite/plugin-host/ycommon.lock.json"))["commit"])')"
+          sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
+          "$sdkmanager" --install 'platforms;android-37.0' 'build-tools;36.0.0'
+          bash ysuite/tools/retry_ci_dependency.sh gradle -p ycommon/common-build :core:publishAllPublicationsToSdkLocalRepository :ui:publishAllPublicationsToSdkLocalRepository :services:publishAllPublicationsToSdkLocalRepository :bom:publishAllPublicationsToSdkLocalRepository
+          bash ysuite/tools/retry_ci_dependency.sh gradle -p ysuite/plugin-host -PycommonRepository="$PWD/ycommon/common-build/build/sdk-repository" assembleDebug
+          host=$(find ysuite/plugin-host/build/outputs/apk/debug -name '*.apk' |head -n 1)
+          test -n "$host"; test -s artifacts/yparam/app-debug.apk
+          cp "$host" artifacts/YSuite.apk
+          signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          host_cert=$("$signer" verify --print-certs artifacts/YSuite.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          plugin_cert=$("$signer" verify --print-certs artifacts/yparam/app-debug.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          test -n "$host_cert"; test -n "$plugin_cert"; test "$host_cert" != "$plugin_cert"
+      - name: Verify real cross-signature consent in an isolated emulator
+        timeout-minutes: 14
+        run: |
+          sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
+          image='system-images;android-35;google_apis;x86_64'
+          "$sdkmanager" --install emulator "$image"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/consent-android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | "$(dirname "$sdkmanager")/avdmanager" create avd -f \
+            -n ysuite_consent_smoke -p "$ANDROID_AVD_HOME/ysuite_consent_smoke.avd" -k "$image" -d pixel_6
+          sudo chmod a+rw /dev/kvm
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          export ANDROID_SERIAL=emulator-5562
+          "$ANDROID_HOME/emulator/emulator" -avd ysuite_consent_smoke -port 5562 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > /tmp/ysuite-consent-emulator.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; tail -n 35 /tmp/ysuite-consent-emulator.log' EXIT
+          for attempt in $(seq 1 100); do
+            kill -0 "$pid" 2>/dev/null || exit 1
+            [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]] && break
+            sleep 2
+          done
+          [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]
+          adb shell settings put global stay_on_while_plugged_in 7
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb install artifacts/yparam/app-debug.apk
+          adb install artifacts/YSuite.apk
+          python3 ysuite/tools/smoke_managed_consent.py --serial "$ANDROID_SERIAL"

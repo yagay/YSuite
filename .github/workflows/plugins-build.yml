@@ -8,6 +8,8 @@ on:
       commit:
         required: true
         type: string
+      base: {type: string, default: ''}
+      candidate-version: {type: string, default: ''}
       fixture:
         type: boolean
         default: false
@@ -20,9 +22,12 @@ jobs:
     env:
       PLUGIN: ${{ inputs.plugin }}
       FIXTURE: ${{ inputs.fixture }}
+      CANDIDATE: ${{ inputs.commit }}
+      CANDIDATE_VERSION: ${{ inputs.candidate-version }}
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.base || github.sha }}
           path: ysuite
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -44,20 +49,25 @@ jobs:
           "$SDKMANAGER" --install 'platforms;android-37.0' 'build-tools;36.0.0'
       - name: Prepare fixture and pinned dependencies
         run: |
+          if [ -n "$CANDIDATE_VERSION" ]; then
+            test "$FIXTURE" = true
+            python3 ysuite/tools/track_manager_common.py --root ysuite overlay "$CANDIDATE" "$CANDIDATE_VERSION"
+          fi
           if [ "$FIXTURE" = true ]; then
             python3 ysuite/tools/plugin_manager.py create "$PLUGIN" --name Fixture --package com.yagay.fixture --profile hook --scope com.example.fixture
             python3 ysuite/tools/plugin_manager.py create ci-standard --name Standard --package com.yagay.fixture.standard
           fi
-          python3 ysuite/tools/plugin_manager.py prepare "$PLUGIN" --sdk-source "$PWD/ycommon"
+          bash ysuite/tools/retry_ci_dependency.sh python3 ysuite/tools/plugin_manager.py prepare "$PLUGIN" --sdk-source "$PWD/ycommon"
       - name: Build independent APK
         run: |
-          python3 ysuite/tools/plugin_manager.py build "$PLUGIN" --sdk-repo "$PWD/ycommon/common-build/build/sdk-repository"
+          bash ysuite/tools/retry_ci_dependency.sh python3 ysuite/tools/plugin_manager.py build "$PLUGIN" --sdk-repo "$PWD/ycommon/common-build/build/sdk-repository"
           if [ "$FIXTURE" = true ]; then
-            python3 ysuite/tools/plugin_manager.py build ci-standard --sdk-repo "$PWD/ycommon/common-build/build/sdk-repository"
+            bash ysuite/tools/retry_ci_dependency.sh python3 ysuite/tools/plugin_manager.py build ci-standard --sdk-repo "$PWD/ycommon/common-build/build/sdk-repository"
           fi
           python3 ysuite/tools/verify_plugin_apk.py "ysuite/plugins/$PLUGIN" debug
           if [ "$FIXTURE" = true ]; then python3 ysuite/tools/verify_plugin_apk.py ysuite/plugins/ci-standard debug; fi
       - uses: actions/upload-artifact@v4
+        if: inputs.candidate-version == ''
         with:
           name: ${{ inputs.plugin }}-arm64-debug
           path: ysuite/plugins/${{ inputs.plugin }}/app/build/outputs/apk/debug/*.apk

@@ -1,0 +1,204 @@
+{
+  "schema": 1,
+  "boundary": "captive adapters only; no extension dex and no Root shell IPC",
+  "extensions": [
+    {
+      "id": "ydiag",
+      "package": "com.yagay.ydiag",
+      "hookEntries": [
+        "com.yagay.ydiag.xposed.YDiagModule"
+      ],
+      "scopeHints": [],
+      "hook": {
+        "status": "not_routed",
+        "parity": "host-owned observation sink; per-target display, scope and process evidence",
+        "trial": "Completed Activity resume observations only, with a two-minute expiry and a scoped user app."
+      },
+      "root": {
+        "status": "not_routed",
+        "parity": "bounded diagnostic reads and redaction",
+        "trial": "Host-confirmed, one-shot process count and main status for one authorized non-system app; no continuous monitor or evidence export."
+      },
+      "keepStandaloneRegistration": true
+    },
+    {
+      "id": "ydownload",
+      "package": "com.yagay.ydownload",
+      "hookEntries": [
+        "com.yagay.ydownload.xposed.YDownloadModule"
+      ],
+      "scopeHints": [],
+      "hook": {
+        "status": "not_routed",
+        "parity": "explicit DownloadProvider scope, existing queue and progress remain in extension"
+      },
+      "root": {
+        "status": "not_routed",
+        "parity": "bounded device operations; no arbitrary-file request"
+      },
+      "keepStandaloneRegistration": true
+    },
+    {
+      "id": "yentrycleaner",
+      "package": "com.yagay.YEntryCleaner",
+      "hookEntries": [
+        "com.yagay.YEntryCleaner.xposed.YEntryCleanerModule",
+        "com.yagay.YEntryCleaner.xposed.ComponentStateGuardModule",
+        "com.yagay.YEntryCleaner.xposed.ComponentDiscoveryFilterModule",
+        "com.yagay.YEntryCleaner.xposed.SuiteRuntimeProbeBridgeModule"
+      ],
+      "scopeHints": [],
+      "hook": {
+        "status": "not_routed",
+        "parity": "system component filtering and package state; cross-package rule/settings transport"
+      },
+      "root": {
+        "status": "not_routed",
+        "parity": "component allowlist, recovery and no broad package changes"
+      },
+      "keepStandaloneRegistration": true
+    },
+    {
+      "id": "yfiles",
+      "package": "com.yagay.yfiles",
+      "hookEntries": [
+        "com.yagay.yfiles.xposed.YFilesModule"
+      ],
+      "scopeHints": [
+        "com.android.documentsui",
+        "com.google.android.documentsui"
+      ],
+      "hook": {
+        "status": "not_routed",
+        "parity": "separate DocumentsUI scopes from independent file browsing UI"
+      },
+      "root": {
+        "status": "not_routed",
+        "parity": "typed file operations with user-approved selection; no raw shell IPC"
+      },
+      "keepStandaloneRegistration": true
+    },
+    {
+      "id": "yfloat",
+      "package": "com.yagay.YFloat",
+      "hookEntries": [
+        "com.yagay.YFloat.hook.YFloatModule"
+      ],
+      "scopeHints": [],
+      "hook": {
+        "status": "not_routed",
+        "parity": "overlay and accessibility lifecycle; feature resources remain in its own APK"
+      },
+      "root": {
+        "status": "not_routed",
+        "parity": "typed user-confirmed actions only; never generic shell"
+      },
+      "keepStandaloneRegistration": true
+    },
+    {
+      "id": "yminiguard",
+      "package": "com.yagay.YMiniGuard",
+      "hookEntries": [
+        "com.yagay.YMiniGuard.GuardModule"
+      ],
+      "scopeHints": [],
+      "hook": {
+        "status": "not_routed",
+        "parity": "integration with player/window lifecycle; keep-notification and pause/recovery proof"
+      },
+      "root": {
+        "status": "not_routed",
+        "parity": "bounded task/media operations, no background shell"
+      },
+      "keepStandaloneRegistration": true
+    },
+    {
+      "id": "ynfc",
+      "package": "com.yagay.YNFC",
+      "hookEntries": [
+        "com.yagay.YNFC.xposed.NfcInjectionModule"
+      ],
+      "scopeHints": [],
+      "hook": {
+        "status": "not_routed",
+        "parity": "NFC configuration and service lifecycle have device-specific behavior; no global enable"
+      },
+      "root": {
+        "status": "not_routed",
+        "parity": "do not expose generic HAL scripts; separate device-specific parity evidence required"
+      },
+      "keepStandaloneRegistration": true
+    },
+    {
+      "id": "ynotify",
+      "package": "com.yagay.YNotify",
+      "hookEntries": [
+        "com.yagay.YNotify.xposed.YNotifyModule"
+      ],
+      "scopeHints": [],
+      "hook": {
+        "status": "not_routed",
+        "parity": "hook observations and enabled Notification/Accessibility services; don't duplicate collection"
+      },
+      "root": {
+        "status": "not_required",
+        "parity": "none"
+      },
+      "keepStandaloneRegistration": true
+    },
+    {
+      "id": "yparam",
+      "package": "com.yagay.yparam",
+      "hookEntries": [
+        "com.yagay.yparam.hook.YParamModule"
+      ],
+      "scopeHints": [],
+      "hook": {
+        "status": "not_routed",
+        "parity": "target-only Hook rules; validate conflicting overrides and keys independently"
+      },
+      "root": {
+        "status": "not_required",
+        "parity": "none"
+      },
+      "keepStandaloneRegistration": true
+    },
+    {
+      "id": "ypower",
+      "package": "com.yagay.ypower",
+      "hookEntries": [
+        "com.yagay.ypower.hook.YPowerModule",
+        "com.yagay.ypower.hook.SupplementalSecurityModule",
+        "com.yagay.ypower.hook.DeepObservationModule"
+      ],
+      "scopeHints": [],
+      "hook": {
+        "status": "not_routed",
+        "parity": "three modules share power and observation paths; separate reads and mutations"
+      },
+      "root": {
+        "status": "not_routed",
+        "parity": "typed, independent power operations and rollback"
+      },
+      "keepStandaloneRegistration": true
+    },
+    {
+      "id": "ytaskmanager",
+      "package": "com.yagay.YTaskManager",
+      "hookEntries": [
+        "com.yagay.YTaskManager.xposed.TaskManagerModule"
+      ],
+      "scopeHints": [],
+      "hook": {
+        "status": "not_routed",
+        "parity": "single host-owned process observation registration and evidence"
+      },
+      "root": {
+        "status": "not_routed",
+        "parity": "split process reads from destructive actions; verify target identity",
+        "trial": "Host-confirmed RAM, swap and short CPU sample; no process controls."
+      },
+      "keepStandaloneRegistration": true
+    }
+  ]
+}

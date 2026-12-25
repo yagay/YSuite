@@ -1,0 +1,92 @@
+name: Verify latest YCommon for the YSuite manager
+on:
+  schedule:
+    - cron: '7 5 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main, 'hardening/**']
+    paths:
+      - .github/workflows/track-ycommon.yml
+      - .github/workflows/plugin-host.yml
+      - .github/workflows/plugins-build.yml
+      - plugin-host/src/**
+      - tools/track_manager_common.py
+      - tools/tests/test_track_manager_common.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: track-ysuite-common-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    outputs:
+      base: ${{ steps.plan.outputs.base }}
+      sdk: ${{ steps.plan.outputs.sdk }}
+      version: ${{ steps.plan.outputs.version }}
+      update: ${{ steps.plan.outputs.update }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ysuite
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: yagay/YCommon
+          ref: refs/heads/main
+          path: ycommon
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the pins and select an immutable candidate
+        id: plan
+        run: |
+          python3 -m unittest discover -s ysuite/tools/tests -p test_track_manager_common.py
+          options=()
+          if [ "$GITHUB_REF" != refs/heads/main ]; then options+=(--allow-pending); fi
+          python3 ysuite/tools/track_manager_common.py --root ysuite resolve ycommon "$GITHUB_OUTPUT" "${options[@]}"
+  manager:
+    needs: resolve
+    if: needs.resolve.outputs.update == 'true'
+    uses: ./.github/workflows/plugin-host.yml
+    with:
+      base: ${{ needs.resolve.outputs.base }}
+      candidate: ${{ needs.resolve.outputs.sdk }}
+      candidate-version: ${{ needs.resolve.outputs.version }}
+  plugin-template:
+    needs: resolve
+    if: needs.resolve.outputs.update == 'true'
+    uses: ./.github/workflows/plugins-build.yml
+    with:
+      base: ${{ needs.resolve.outputs.base }}
+      commit: ${{ needs.resolve.outputs.sdk }}
+      candidate-version: ${{ needs.resolve.outputs.version }}
+      plugin: ci-fixture
+      fixture: true
+  promote:
+    needs: [resolve, manager, plugin-template]
+    if: github.repository == 'yagay/YSuite' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.resolve.outputs.update == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.base }}
+      - name: Advance only the verified pins, with no build or release privileges
+        env:
+          BASE: ${{ needs.resolve.outputs.base }}
+          SDK: ${{ needs.resolve.outputs.sdk }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+        run: |
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$BASE"
+          test "$(git ls-remote https://github.com/yagay/YCommon.git refs/heads/main | cut -f1)" = "$SDK"
+          python3 tools/track_manager_common.py overlay "$SDK" "$VERSION"
+          git add -- plugin-host/ycommon.lock.json templates/plugin/common.lock.json
+          git diff --cached --check
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Advance verified YCommon manager and template pins to $VERSION"
+          git push origin HEAD:refs/heads/main

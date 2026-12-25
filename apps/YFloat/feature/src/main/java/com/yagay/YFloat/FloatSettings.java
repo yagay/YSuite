@@ -351,9 +351,23 @@ public final class FloatSettings {
         }
     }
 
+    private static final Object MANAGED_DISPLAY_LOCK = new Object();
+
     public void setBoolean(String key, boolean value) {
+        if (K_SNAP.equals(key) || K_VIBRATE.equals(key)) {
+            synchronized (MANAGED_DISPLAY_LOCK) { p.edit().putBoolean(key, value).apply(); }
+            return;
+        }
         if (YFloatVisualSettings.writeBoolean(context, key, value)) return;
         if (key != null && !key.isBlank()) p.edit().putBoolean(key, value).apply();
+    }
+
+    public static boolean compareAndSetDisplayPreference(Context context, String key, boolean expected, boolean value) {
+        if (!K_SNAP.equals(key) && !K_VIBRATE.equals(key)) return false;
+        synchronized (MANAGED_DISPLAY_LOCK) {
+            SharedPreferences prefs = context.getApplicationContext().getSharedPreferences(PREF, Context.MODE_PRIVATE);
+            return prefs.getBoolean(key, true) == expected && prefs.edit().putBoolean(key, value).commit();
+        }
     }
 
     public void setInt(String key, int value) {

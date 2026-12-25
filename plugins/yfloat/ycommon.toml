@@ -1,0 +1,13 @@
+[project]
+id = "yfloat"
+profile = "standard"
+
+[sdk]
+version = "0.13.8"
+
+[plugin]
+entry = "com.yagay.YFloat.MainActivity"
+generateManifest = true
+autoHost = true
+repository = "yagay/YSuite"
+launcherIcons = true

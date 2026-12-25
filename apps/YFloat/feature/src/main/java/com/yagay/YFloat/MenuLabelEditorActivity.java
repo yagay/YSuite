@@ -14,7 +14,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
+import com.yagay.yui.YCommonAppCompatActivity;
 
 import com.google.android.material.button.MaterialButton;
 
@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.Set;
 
 /** Edits YFloat-only display names without changing package/activity identity. */
-public final class MenuLabelEditorActivity extends AppCompatActivity {
+public final class MenuLabelEditorActivity extends YCommonAppCompatActivity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         rebuild();

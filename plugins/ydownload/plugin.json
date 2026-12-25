@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "ydownload",
+  "name": "YDownload",
+  "applicationId": "com.yagay.ydownload",
+  "profile": "standard",
+  "version": "0.1.0",
+  "versionCode": 1,
+  "common": {
+    "repository": "yagay/YCommon",
+    "commit": "b104f63d46df41539287073b75adef312d9a3844",
+    "version": "0.13.8"
+  },
+  "migration": {
+    "source": "apps/YDownload/feature",
+    "module": ":ydownload-feature",
+    "entry": "com.yagay.ydownload.MainActivity",
+    "runtime": "com.yagay.ydownload.YDownloadSuiteRuntime",
+    "description": "Download manager, resumable HTTP engine, and DownloadProvider compatibility bridge",
+    "capabilities": [
+      "ROOT",
+      "LSPOSED",
+      "NOTIFICATIONS"
+    ],
+    "hooks": [
+      "com.yagay.ydownload.xposed.YDownloadModule"
+    ],
+    "scopes": []
+  }
+}

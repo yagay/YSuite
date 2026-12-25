@@ -55,7 +55,15 @@ def check(path):
     require(spec["profile"] in PROFILES, "Unknown profile")
     cfg = tomllib.loads((path/"ycommon.toml").read_text())
     require(cfg["project"]["id"] == spec["id"] and cfg["sdk"]["version"] == spec["common"]["version"], "YCommon descriptor drift")
-    require(cfg["plugin"]["generateManifest"] and cfg["plugin"]["entry"] == spec["applicationId"]+".MainActivity", "Plugin entry drift")
+    migration = spec.get("migration")
+    entry = spec["applicationId"] + ".MainActivity"
+    if migration:
+        require(re.fullmatch(r"apps/[A-Za-z0-9_-]+/feature", migration["source"]), "Invalid migrated source")
+        require(re.fullmatch(r":[a-z][a-z0-9-]*-feature", migration["module"]), "Invalid migrated module")
+        require(all(re.fullmatch(PACKAGE, migration[k]) for k in ("entry", "runtime")), "Invalid migrated runtime")
+        require(all(re.fullmatch(PACKAGE, hook) for hook in migration["hooks"]), "Invalid migrated hook")
+        entry = migration["entry"]
+    require(cfg["plugin"]["generateManifest"] and cfg["plugin"]["entry"] == entry, "Plugin entry drift")
     require((path/"settings.gradle").is_file() and (path/"app/build.gradle").is_file(), "Missing independent Gradle project")
     require("id 'com.yagay.ycommon.android' version '"+spec["common"]["version"]+"'" in (path/"app/build.gradle").read_text(), "Gradle SDK drift")
     return spec
@@ -108,7 +116,7 @@ def create(root, plugin, name, package, profile, scopes):
             (metadata/"module.prop").write_text("minApiVersion=102\ntargetApiVersion=102\nstaticScope=true\nexceptionMode=PROTECTIVE\nautoHotReload=true\n")
             java=staged/"app/src/main/java"/package.replace(".","/")/"PluginHook.java"
             java.write_text("package "+package+";\nimport io.github.libxposed.api.XposedModule;\n/** Empty entry: implement feature hooks separately. */\npublic final class PluginHook extends XposedModule {}\n")
-        (staged/"ycommon.toml").write_text(f'[project]\nid = "{plugin}"\nprofile = "{PROFILES[profile]}"\n\n[sdk]\nversion = "{lock["version"]}"\n\n[modules]\n{modules}\n[plugin]\ngenerateManifest = true\nentry = "{package}.MainActivity"\nautoHost = true\nrepository = "yagay/YSuite"\n',encoding="utf-8")
+        (staged/"ycommon.toml").write_text(f'[project]\nid = "{plugin}"\nprofile = "{PROFILES[profile]}"\n\n[sdk]\nversion = "{lock["version"]}"\n\n[modules]\n{modules}\n[plugin]\ngenerateManifest = true\nentry = "{package}.MainActivity"\nautoHost = true\nlauncherIcons = true\nrepository = "yagay/YSuite"\n',encoding="utf-8")
         check(staged)
         staged.rename(dest)
     return dest
@@ -151,7 +159,10 @@ def build(path, repo, gradle, release):
     spec=check(path)
     require(repo.is_dir(), "SDK Maven repository missing")
     variant="Release" if release else "Debug"
-    run(gradle,"-p",path,"-PycommonRepository="+str(repo.resolve()),":app:ycommonDoctor",":app:assemble"+variant,"--stacktrace")
+    properties = ["-PycommonRepository="+str(repo.resolve())]
+    if spec.get("migration") and not release and os.environ.get("GITHUB_REF_TYPE") == "branch":
+        properties += ["-PySuitePluginActionsBranch="+os.environ["GITHUB_REF_NAME"]]
+    run(gradle,"-p",path,*properties,":app:ycommonDoctor",":app:assemble"+variant,"--stacktrace")
     apks=list((path/"app/build/outputs/apk"/variant.lower()).glob("*.apk"))
     require(len(apks)==1,"Expected exactly one standalone APK")
     print(apks[0])
@@ -160,7 +171,19 @@ def build(path, repo, gradle, release):
 def select(root, paths=None, only=None):
     specs=inventory(root)
     tooling=paths is None or any(p.startswith(("templates/plugin/","tools/tests/test_plugin_manager.py","tools/plugin_manager.py","tools/verify_plugin_apk.py",".github/workflows/plugins-")) for p in paths)
-    chosen=[s for s in specs if (not only or s["id"]==only) and (only or tooling or any(p.startswith("plugins/"+s["id"]+"/") for p in paths))]
+    def affected(spec):
+        if any(p.startswith("plugins/"+spec["id"]+"/") for p in paths):
+            return True
+        migration = spec.get("migration")
+        if not migration:
+            return False
+        shared = ("plugins/feature-build/", "libs/", "gradle/", migration["source"]+"/")
+        if spec["id"] in {"yfiles","ydownload"}:
+            shared += ("next/",)
+        if spec["id"] == "yfloat":
+            shared += ("apps/YFloat/ppocr-sdk/",)
+        return any(p.startswith(shared) for p in paths)
+    chosen=[s for s in specs if (not only or s["id"]==only) and (only or tooling or affected(s))]
     require(not only or chosen,"Unknown plugin")
     return {"include":[{"id":s["id"],"commit":s["common"]["commit"],"version":s["common"]["version"]} for s in chosen]},bool(tooling and not only)
 
@@ -186,7 +209,7 @@ def main():
         print(json.dumps(inventory(root),ensure_ascii=False,indent=2))
         if a.action=="list":
             for f in sorted((root/"plugins").iterdir()):
-                if f.is_dir() and not f.name.startswith(".") and not (f/"plugin.json").exists():print("Imported / not integrated:",f.name)
+                if f.is_dir() and not f.name.startswith(".") and f.name!="feature-build" and not (f/"plugin.json").exists():print("Imported / not integrated:",f.name)
     elif a.action=="plan":
         paths=None
         if a.base and a.base.strip("0"):

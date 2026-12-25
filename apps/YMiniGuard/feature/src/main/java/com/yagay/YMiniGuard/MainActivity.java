@@ -16,7 +16,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** OPlus FlexibleWindow control panel. */
-public final class MainActivity extends Activity {
+public final class MainActivity extends com.yagay.yui.YCommonNativeActivity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     // A heartbeat may arrive after the Activity is first shown; refresh while visible.
     private final Runnable statusTicker = new Runnable() {
@@ -228,6 +228,7 @@ public final class MainActivity extends Activity {
     }
 
     private void exportDiagnostics() {
+        if (com.yagay.yui.YUiCommonBridge.exportDiagnostics(this)) return;
         if (diagnosticsExport != null) diagnosticsExport.setEnabled(false);
         Toast.makeText(this, R.string.ymg_diag_collecting, Toast.LENGTH_SHORT).show();
 

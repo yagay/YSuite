@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "id": "ypower",
+  "name": "YPower",
+  "applicationId": "com.yagay.ypower",
+  "profile": "standard",
+  "version": "0.1.0",
+  "versionCode": 1,
+  "common": {
+    "repository": "yagay/YCommon",
+    "commit": "b104f63d46df41539287073b75adef312d9a3844",
+    "version": "0.13.8"
+  },
+  "migration": {
+    "source": "apps/YPower/feature",
+    "module": ":ypower-feature",
+    "entry": "com.yagay.ypower.ui.MainActivity",
+    "runtime": "com.yagay.ypower.YPowerRuntime",
+    "description": "App enhancements, detection, and runtime diagnostics",
+    "capabilities": [
+      "ROOT",
+      "LSPOSED"
+    ],
+    "hooks": [
+      "com.yagay.ypower.hook.YPowerModule",
+      "com.yagay.ypower.hook.SupplementalSecurityModule",
+      "com.yagay.ypower.hook.DeepObservationModule"
+    ],
+    "scopes": []
+  }
+}

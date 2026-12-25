@@ -1,0 +1,51 @@
+// Shared source modules are compiled from their canonical directories, never copied into an APK project.
+def workspace = settingsDir.parentFile.parentFile
+def spec = new groovy.json.JsonSlurper().parse(new File(settingsDir, 'plugin.json'))
+rootProject.name = spec.id
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+        maven { url = uri('https://jitpack.io') }
+        maven {
+            url = uri(providers.gradleProperty('ycommonRepository').getOrElse('.sdk-repository'))
+            content { includeGroup('com.yagay.ycommon') }
+        }
+    }
+    versionCatalogs { libs { from(files(new File(workspace, 'gradle/libs.versions.toml'))) } }
+}
+include ':app'
+def bind = { String path,String dir ->
+    include path
+    if (path.startsWith(':next:')) {
+        def current = path
+        while (current.count(':') > 1) {
+            current = current.substring(0,current.lastIndexOf(':'))
+            project(current).projectDir = new File(workspace,current.substring(1).replace(':','/'))
+        }
+    }
+    project(path).projectDir = new File(workspace, dir)
+}
+bind(':api','libs/yapi')
+bind(':ui','libs/yui')
+bind(':core','libs/ycore')
+bind(spec.migration.module,spec.migration.source)
+if (spec.id == 'yfloat') bind(':yfloat-ppocr-sdk','apps/YFloat/ppocr-sdk')
+// Resolve the existing project's dependency closure; unrelated features are not configured.
+def nextSeen = [] as Set
+def includeNext
+includeNext = { File projectDirectory ->
+    File buildFile = new File(projectDirectory,'build.gradle.kts')
+    if (!buildFile.isFile()) return
+    def matches = buildFile.getText('UTF-8') =~ /project\("(:next:[a-z0-9:-]+)"\)/
+    matches.each { match ->
+        String path = match[1]
+        if (nextSeen.add(path)) {
+            String relative = path.substring(1).replace(':','/')
+            bind(path,relative)
+            includeNext(new File(workspace,relative))
+        }
+    }
+}
+includeNext(new File(workspace,spec.migration.source))

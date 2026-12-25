@@ -1,0 +1,9 @@
+<resources>
+    <string name="yparam_hosted_trial">YSuite 托管试验</string>
+    <string name="yparam_hosted_scope">只提交字体缩放。可在 Alpha 查看；普通应用须在 YSuite 另行授权。</string>
+    <string name="yparam_hosted_apply">提交字体缩放</string>
+    <string name="yparam_hosted_reset">恢复测试目标默认值</string>
+    <string name="yparam_hosted_invalid">请输入 85 到 160 之间的数字。</string>
+    <string name="yparam_hosted_accepted">YSuite 已接受规则，请到 Alpha 查看实测结果。</string>
+    <string name="yparam_hosted_denied">没有应用，请检查 YSuite 授权、连接或写入冲突。</string>
+</resources>

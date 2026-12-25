@@ -30,6 +30,7 @@ import java.util.WeakHashMap
 object YView {
     @JvmStatic
     fun applyComposeWindow(activity: Activity) {
+        if (YUiCommonBridge.prepare(activity, isDark(activity))) return
         val window = activity.window
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = Color.TRANSPARENT
@@ -46,6 +47,7 @@ object YView {
     fun applyViewWindow(activity: Activity) {
         applyComposeWindow(activity)
         val content = activity.findViewById<View>(android.R.id.content) ?: return
+        if (YUiCommonBridge.bind(content)) return
         val left = content.paddingLeft
         val top = content.paddingTop
         val right = content.paddingRight

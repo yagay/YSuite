@@ -1,0 +1,25 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <permission android:name="com.yagay.YSuite.capabilitypilot.OBSERVE" android:protectionLevel="signature"/>
+    <uses-permission android:name="com.yagay.YSuite.capabilitypilot.OBSERVE"/>
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES"/>
+    <queries>
+        <provider android:authorities="com.yagay.YNFC.hostedtest.ycommon.managed-page"/>
+        <provider android:authorities="com.yagay.YEntryCleaner.hostedtest.ycommon.managed-page"/>
+        <provider android:authorities="com.yagay.YFloat.hostedtest.ycommon.managed-page"/>
+        <provider android:authorities="com.yagay.YMiniGuard.hostedtest.ycommon.managed-page"/>
+        <provider android:authorities="com.yagay.YNotify.hostedtest.ycommon.managed-page"/>
+        <provider android:authorities="com.yagay.ypower.hostedtest.ycommon.managed-page"/>
+        <package android:name="com.yagay.yparam"/>
+        <package android:name="com.yagay.ydiag"/>
+        <package android:name="com.yagay.YTaskManager"/>
+        <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
+        <intent><action android:name="com.yagay.ycommon.CAPABILITY_EXTENSION"/></intent>
+    </queries>
+    <application>
+        <activity android:name="com.yagay.ysuite.pilot.PilotActivity" android:exported="false"/>
+        <provider android:name="com.yagay.ysuite.pilot.PilotProvider"
+            android:authorities="${applicationId}.extension.pilot" android:exported="true"
+            android:permission="com.yagay.YSuite.capabilitypilot.OBSERVE"
+            android:grantUriPermissions="false"/>
+    </application>
+</manifest>

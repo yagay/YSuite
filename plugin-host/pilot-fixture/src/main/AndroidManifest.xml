@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="com.yagay.YSuite.capabilitypilot.OBSERVE"/>
+    <queries><provider android:authorities="com.yagay.YSuite.capabilitypilot.extension.pilot"/></queries>
+    <application android:label="${pilotLabel}" android:allowBackup="false">
+        <meta-data android:name="com.yagay.ycommon.HOST_CAPABILITIES"
+            android:value="${pilotDeclarations}"/>
+        <activity android:name=".ProbeActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="com.yagay.ycommon.CAPABILITY_EXTENSION"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

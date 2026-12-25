@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "ydiag",
+  "name": "YDiag",
+  "applicationId": "com.yagay.ydiag",
+  "profile": "standard",
+  "version": "0.1.0",
+  "versionCode": 1,
+  "common": {
+    "repository": "yagay/YCommon",
+    "commit": "b104f63d46df41539287073b75adef312d9a3844",
+    "version": "0.13.8"
+  },
+  "migration": {
+    "source": "apps/YDiag/feature",
+    "module": ":ydiag-feature",
+    "entry": "com.yagay.ydiag.ui.MainActivity",
+    "runtime": "com.yagay.ydiag.YDiagRuntime",
+    "description": "App logs and fault diagnostics",
+    "capabilities": [
+      "ROOT",
+      "LSPOSED"
+    ],
+    "hooks": [
+      "com.yagay.ydiag.xposed.YDiagModule"
+    ],
+    "scopes": []
+  }
+}

@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="${hostedLabel}" android:allowBackup="false"
+        android:usesCleartextTraffic="false">
+        <meta-data android:name="com.yagay.ysuite.MANAGED_STATUS_ONLY" android:value="true"/>
+        <provider android:name="${hostedProvider}" android:authorities="${applicationId}.ycommon.managed-page"
+            android:exported="true" android:grantUriPermissions="false"
+            android:permission="com.yagay.YSuite.capabilitypilot.OBSERVE"/>
+    </application>
+</manifest>

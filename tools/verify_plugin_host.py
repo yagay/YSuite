@@ -12,12 +12,26 @@ manifest = ET.parse(host / "src/main/AndroidManifest.xml").getroot()
 assert not manifest.findall("queries/package"), "fixed package discovery is forbidden"
 assert any(a.get(ns+"name") == "com.yagay.ycommon.PLUGIN_ENTRY" for a in manifest.findall("queries/intent/action"))
 assert any(a.get(ns+"name") == "com.yagay.ycommon.MANAGER_ENTRY" for a in manifest.findall("application/activity/intent-filter/action"))
-assert {p.get(ns+"name") for p in manifest.findall("uses-permission")}=={"android.permission.INTERNET"}, "only normal update networking permission"
+assert {p.get(ns+"name") for p in manifest.findall("uses-permission")}=={
+    "android.permission.INTERNET", "android.permission.REQUEST_INSTALL_PACKAGES", "android.permission.POST_NOTIFICATIONS",
+    "android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+    "${applicationId}.MANAGED_PAGE",
+}, "only selected installer permissions and the manager's signed page permission"
+assert [(p.get(ns+"name"),p.get(ns+"protectionLevel")) for p in manifest.findall("permission")]==[
+    ("${applicationId}.MANAGED_PAGE","signature")
+]
+
 assert any(m.get(ns+"name")=="com.yagay.ycommon.LOCALE_HOST" and m.get(ns+"value")=="true" for m in manifest.findall("application/meta-data"))
-assert not manifest.findall("application/service")
-providers = manifest.findall("application/provider")
-assert len(providers)==1
-provider=providers[0]
+services=manifest.findall("application/service")
+assert len(services)==1 and services[0].get(ns+"name")==".hub.HubDownloadService"
+assert services[0].get(ns+"exported")=="false" and services[0].get(ns+"foregroundServiceType")=="dataSync"
+providers = {p.get(ns+"name"):p for p in manifest.findall("application/provider")}
+assert len(providers)==2
+installer=providers["androidx.core.content.FileProvider"]
+assert installer.get(ns+"exported")=="false" and installer.get(ns+"grantUriPermissions")=="true"
+paths=ET.parse(host / "src/main/res/xml/hub_apk_paths.xml").getroot()
+assert [(p.tag,p.get("path")) for p in paths]==[("files-path","hub-artifacts/installer/")]
+provider=providers["com.yagay.common.sdk.locale.YLocaleHostProvider"]
 assert provider.get(ns+"name")=="com.yagay.common.sdk.locale.YLocaleHostProvider"
 assert provider.get(ns+"authorities")=="${applicationId}.ycommon.locale"
 assert provider.get(ns+"exported")=="true" and provider.get(ns+"grantUriPermissions")=="false"
@@ -26,15 +40,32 @@ entries = standalone.findall("application/activity")
 assert any(a.get(ns+"name")=="com.yagay.ycommon.PLUGIN_ENTRY" for entry in entries for a in entry.findall("intent-filter/action"))
 assert not list((host / "src/main").rglob("java_init.list"))
 gradle = (host / "build.gradle.kts").read_text()
-assert "project(" not in gradle and "libxposed" not in gradle
+assert "project(" not in gradle
+assert gradle.count("libxposed")==2 and 'if (capabilityPilot) add("debugCompileOnly","io.github.libxposed:api:102.0.0")' in gradle
+settings_gradle = (host / "settings.gradle.kts").read_text()
+assert re.search(r'exclusiveContent\s*\{.*?filter\s*\{\s*includeGroup\("com\.yagay\.ycommon"\)', settings_gradle, re.S), "Pinned YCommon must resolve only from the SDK repository"
 lock = json.loads((host / "ycommon.lock.json").read_text())
 assert re.fullmatch("[0-9a-f]{40}",lock["commit"])
-assert f'common-bom:{lock["version"]}' in gradle
+assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", lock["version"])
+assert 'file("ycommon.lock.json")' in gradle and 'common-bom:$commonVersion' in gradle
 source=(host/"src/main/java/com/yagay/ysuite/plugins/PluginHostActivity.kt").read_text()
 assert "YWindowInsets.install(window,root)" in source
 assert "setOnApplyWindowInsetsListener" not in source
 assert "discoverDeclared()" in source and "discover(known)" not in source and 'assets.open("plugins.json")' not in source
 assert "planDiscovered(discovered)" in source and "readProcessStatus(plugin)" in source
+settings = source.split("            3 -> {", 1)[1].split("    private fun languageLabel", 1)[0]
+card = source.split("    private fun row(", 1)[1].split("    private fun open(", 1)[0]
+assert re.search(r"val card = ui\.card\(content\)\s+card\.addView\(ui\.actionRow\(getString\(R\.string\.plugin_desktop_icon\)", settings), "Settings must expose desktop icon management even when no plugin supports it"
+assert "showLauncherIconList()" in settings and "launcherIcons" not in card, "Replace per-card toggles with a single manager entry"
+assert "CheckBox(this)" in source and "R.string.plugin_icon_unavailable" in source and "R.string.plugin_icon_empty" in source
+assert re.search(r"isChecked = !shown\b",source), "Checked means hidden, not shown"
+assert "val requestedShown = !isChecked" in source and "requestLauncherIcon(pkg,shown,requestedShown)" in source
+home = source.split("        when(page) {",1)[1].split("            1 -> {",1)[0]
+assert "0 -> renderHome()" in home, "Home should have a layout distinct from plugin management"
+assert 'prefs.getString("home_layout","grid")' in source and '.putString("home_layout",choice)' in source
+assert 'R.string.home_layout_grid' in source and 'R.string.home_layout_list' in source
+assert "installed.chunked(2)" in source and "setOnClickListener { open(plugin) }" in source
+assert "YPluginLauncherIcons.manageable" in source and "YPluginLauncherIcons.request" in source
 assert "common-services" in gradle and "common-hook" not in gradle and "common-dexkit" not in gradle
 print("Plugin-only host contracts passed: declaration discovery, no project catalog, no Hook runtime")
 
@@ -51,3 +82,50 @@ default=locale_inventory(res/"values/strings.xml")
 for locale in ("b+zh+Hans","b+zh+Hant","zh-rCN","ja","ko","de","fr","es","pt","ru"):
     assert locale_inventory(res/("values-"+locale)/"strings.xml")==default, locale
 print(f"Host localization coverage: {len(default)} keys in 10 languages")
+
+# New GitHub screens have English fallback wherever no translation is shipped.
+hub_default=locale_inventory(res/"values/hub_strings.xml")
+for locale in ("b+zh+Hans","b+zh+Hant","zh-rCN"):
+    assert locale_inventory(res/("values-"+locale)/"hub_strings.xml")==hub_default, locale
+assert "compose" not in gradle.lower()
+activities={a.get(ns+"name"):a for a in manifest.findall("application/activity")}
+assert set(activities)=={".PluginHostActivity",".ManagedPluginPageActivity",".hub.HubWebReturnActivity"}
+assert activities[".ManagedPluginPageActivity"].get(ns+"exported")=="false"
+assert not activities[".ManagedPluginPageActivity"].findall("intent-filter")
+
+callback=activities[".hub.HubWebReturnActivity"]
+assert callback.get(ns+"enabled")=="${ysuitePrivateWebLogin}" and callback.get(ns+"noHistory")=="true"
+route=callback.find("intent-filter/data")
+assert route is not None and route.get(ns+"scheme")=="ysuite-private-github" and route.get(ns+"path")=="/complete"
+assert 'manifestPlaceholders["ysuitePrivateWebLogin"] = privateWebLogin.toString()' in gradle
+assert '"Private GitHub web login is not allowed in CI"' in gradle
+assert not list((host/"src/main").rglob("HubActivity.kt"))
+print(f"Native Hub strings: {len(hub_default)} mapped keys, no embedded Hub activity")
+
+hub_pages = (host / "src/main/java/com/yagay/ysuite/plugins/hub/HubPages.kt").read_text()
+project_details = hub_pages.split("    private fun details(",1)[1].split("    private fun chooseTarget(",1)[0]
+assert "projectDialog(repo,body)" in project_details, "Project actions must use the themed dialog shell"
+assert "setTitle(repo).setView(scroll)" not in project_details, "Do not wrap Common cards in the raw platform dialog shell"
+shell = hub_pages.split("    private fun projectDialog(",1)[1].split("    private fun chooseTarget(",1)[0]
+assert "theme.card(" in shell and "theme.label(" in shell and "theme.action(" in shell
+assert "body.setPadding" in shell and "ScrollView(" in shell
+
+
+# The pilot never modifies the regular host APK or exposes a Root method to plugins.
+pilot = host / "src/capabilityPilot"
+pilot_manifest=ET.parse(pilot/"AndroidManifest.xml").getroot()
+assert all(activity.get(ns+"exported")=="false" for activity in pilot_manifest.findall("application/activity"))
+assert set((pilot/"resources/META-INF/xposed/scope.list").read_text().splitlines())=={
+    "com.yagay.ysuite.capabilityfixture.alpha","com.yagay.ysuite.capabilityfixture.beta"
+}
+broker_dir=pilot/"java/com/yagay/ysuite/pilot"
+provider=(broker_dir/"PilotProvider.java").read_text()
+root_action=(broker_dir/"PilotActivity.java").read_text()
+assert '"active".equals(method)' in provider and '"observed".equals(method)' in provider
+assert "Binder.getCallingUid()" in provider and "ProcessBuilder" not in provider
+assert root_action.count('new ProcessBuilder("su","-c","id -u")')==1
+assert "catalog.rootAllowed(" in root_action and "confirmProbe(" in root_action
+
+scoped_app=(broker_dir/"PilotScopeService.java").read_text()
+assert ".getScope()" in scoped_app and ".requestScope(" not in scoped_app and ".removeScope(" not in scoped_app
+assert "FLAG_SYSTEM" in scoped_app and "legacyInstalled" in scoped_app

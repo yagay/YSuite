@@ -25,7 +25,7 @@ import android.widget.PopupMenu;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
-import androidx.appcompat.app.AppCompatActivity;
+import com.yagay.yui.YCommonAppCompatActivity;
 
 import com.google.android.material.button.MaterialButton;
 
@@ -37,7 +37,7 @@ import java.util.List;
 import java.util.Set;
 
 /** Unified menu manager using the same visual hierarchy as the rest of YFloat. */
-public final class MenuPickerActivity extends AppCompatActivity {
+public final class MenuPickerActivity extends YCommonAppCompatActivity {
     public static final String EXTRA_SECTION = "section";
     public static final String EXTRA_MODE = "mode";
     public static final String SECTION_CUSTOM = "custom";

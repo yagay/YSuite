@@ -1,0 +1,12 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.NFC"/>
+    <uses-feature android:name="android.hardware.nfc" android:required="false"/>
+    <queries><package android:name="com.yagay.YSuite.capabilitypilot"/></queries>
+    <application android:label="YNFC (Status Trial)" android:allowBackup="false">
+        <meta-data android:name="com.yagay.ysuite.NFC_STATUS_ONLY" android:value="true"/>
+        <provider android:name="com.yagay.ysuite.hostednfc.NfcStatusProvider"
+            android:authorities="${applicationId}.ycommon.managed-page"
+            android:exported="true" android:grantUriPermissions="false"
+            android:permission="com.yagay.YSuite.capabilitypilot.OBSERVE"/>
+    </application>
+</manifest>

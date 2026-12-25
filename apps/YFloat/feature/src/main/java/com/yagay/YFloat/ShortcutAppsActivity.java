@@ -14,14 +14,14 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import androidx.appcompat.app.AppCompatActivity;
+import com.yagay.yui.YCommonAppCompatActivity;
 import com.yagay.yui.YViewLayout;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 /** User-managed list: add installed apps, remove and reorder shortcuts. */
-public final class ShortcutAppsActivity extends AppCompatActivity {
+public final class ShortcutAppsActivity extends YCommonAppCompatActivity {
     private final List<String> selected = new ArrayList<>();
     private LinearLayout entries;
     private int dp(int n) { return ScreenGeometry.dp(this, n); }

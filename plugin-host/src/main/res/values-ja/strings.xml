@@ -57,4 +57,11 @@
   <string name="update_unavailable">更新を確認できません。リリースページを開いてください。</string>
   <string name="update_no_release">数値バージョンの安定版が見つかりません。</string>
   <string name="update_result">%1$s · リリース %2$s</string>
+    <string name="plugin_desktop_icon">ホーム画面のアイコン管理</string>
+    <string name="plugin_icon_hint">チェックすると非表示にし、外すと表示します。</string>
+    <string name="plugin_icon_empty">対応するプラグインがありません。対応版をインストールまたは更新してください。</string>
+    <string name="plugin_icon_unavailable">このバージョンはアイコン管理に対応していません。</string>
+    <string name="home_layout">ホームのレイアウト</string>
+    <string name="home_layout_grid">グリッド</string>
+    <string name="home_layout_list">リスト</string>
 </resources>

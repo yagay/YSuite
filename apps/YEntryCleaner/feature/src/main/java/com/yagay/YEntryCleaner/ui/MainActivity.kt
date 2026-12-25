@@ -179,8 +179,10 @@ class MainActivity : YComposeActivity() {
                             { export.launch("YEntryCleaner-backup.json") },
                             collectingDiagnostics,
                             {
-                                val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
-                                diagnosticExport.launch("YEntryCleaner-diagnostic-$stamp.zip")
+                                if (!com.yagay.yui.YUiCommonBridge.exportDiagnostics(this@MainActivity)) {
+                                    val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
+                                    diagnosticExport.launch("YEntryCleaner-diagnostic-$stamp.zip")
+                                }
                             },
                             { fileCheck.launch(arrayOf("*/*")) }
                         )

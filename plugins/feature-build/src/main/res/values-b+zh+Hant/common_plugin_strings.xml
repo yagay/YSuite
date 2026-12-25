@@ -1,0 +1,13 @@
+<resources>
+    <string name="ysp_common_settings">通用設定</string>
+    <string name="ysp_common_export">匯出應用程式診斷 ZIP</string>
+    <string name="ysp_common_saved">診斷 ZIP 已儲存</string>
+    <string name="ysp_common_failed">無法儲存診斷 ZIP</string>
+    <string name="ysp_common_busy">正在匯出診斷</string>
+    <string name="ysp_consent_title">允許 YSuite 管理設定？</string>
+    <string name="ysp_consent_message">允許 %2$s 讀取與修改 %1$s 已開放的設定。不包含 Root、LSPosed、檔案或通知內容。可隨時在此外掛撤銷。</string>
+    <string name="ysp_consent_allow">允許讀取與管理設定</string>
+    <string name="ysp_consent_revoke">撤銷 YSuite 授權</string>
+    <string name="ysp_consent_revoke_confirm">停止 YSuite 讀取與修改此外掛分享的設定？</string>
+    <string name="ysp_consent_revoked">已撤銷 YSuite 授權</string>
+</resources>

@@ -35,7 +35,7 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public final class TargetAppsActivity extends Activity {
+public final class TargetAppsActivity extends com.yagay.yui.YCommonNativeActivity {
     static final String EXTRA_MODE = "mode";
     static final String MODE_FOREGROUND = "foreground";
     static final String MODE_BACKGROUND_PLAYBACK = "background_playback";

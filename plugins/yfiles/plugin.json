@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "id": "yfiles",
+  "name": "YFiles",
+  "applicationId": "com.yagay.yfiles",
+  "profile": "standard",
+  "version": "0.1.0",
+  "versionCode": 1,
+  "common": {
+    "repository": "yagay/YCommon",
+    "commit": "b104f63d46df41539287073b75adef312d9a3844",
+    "version": "0.13.8"
+  },
+  "migration": {
+    "source": "apps/YFiles/feature",
+    "module": ":yfiles-feature",
+    "entry": "com.yagay.yfiles.MainActivity",
+    "runtime": "com.yagay.yfiles.YFilesSuiteRuntime",
+    "description": "Enhanced file manager, Root browser, and DocumentsUI compatibility bridge",
+    "capabilities": [
+      "ROOT",
+      "LSPOSED",
+      "ALL_FILES",
+      "FILE_SHARE"
+    ],
+    "hooks": [
+      "com.yagay.yfiles.xposed.YFilesModule"
+    ],
+    "scopes": [
+      "com.android.documentsui",
+      "com.google.android.documentsui"
+    ]
+  }
+}

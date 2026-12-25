@@ -57,4 +57,11 @@
   <string name="update_unavailable">無法檢查更新，可開啟專案發布頁面。</string>
   <string name="update_no_release">未找到數字版本的正式發布。</string>
   <string name="update_result">%1$s · 發布版本 %2$s</string>
+    <string name="plugin_desktop_icon">桌面圖示管理</string>
+    <string name="plugin_icon_hint">勾選隱藏圖示，未勾選則顯示。</string>
+    <string name="plugin_icon_empty">沒有支援圖示管理的已安裝外掛。請安裝或更新至支援的版本。</string>
+    <string name="plugin_icon_unavailable">目前版本不支援圖示管理。</string>
+    <string name="home_layout">首頁版面配置</string>
+    <string name="home_layout_grid">網格</string>
+    <string name="home_layout_list">清單</string>
 </resources>

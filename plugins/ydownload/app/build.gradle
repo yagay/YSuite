@@ -1,0 +1,6 @@
+plugins {
+    id 'com.android.application' version '9.2.1'
+    id 'org.jetbrains.kotlin.plugin.compose'
+    id 'com.yagay.ycommon.android' version '0.13.8'
+}
+apply from: '../../feature-build/app.gradle'

@@ -1,0 +1,9 @@
+<resources>
+    <string name="yparam_hosted_trial">Hosted capability trial</string>
+    <string name="yparam_hosted_scope">Font scale only. Verify in Alpha, or authorize one already scoped user app separately in YSuite.</string>
+    <string name="yparam_hosted_apply">Request font scale</string>
+    <string name="yparam_hosted_reset">Reset test scale</string>
+    <string name="yparam_hosted_invalid">Enter a number from 85 to 160.</string>
+    <string name="yparam_hosted_accepted">YSuite accepted the rule. Check the live result in Alpha.</string>
+    <string name="yparam_hosted_denied">Not applied. Check the grant, host connection or another writer in YSuite.</string>
+</resources>

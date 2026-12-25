@@ -12,7 +12,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.appcompat.app.AppCompatActivity;
+import com.yagay.yui.YCommonAppCompatActivity;
 import com.google.android.material.button.MaterialButton;
 import com.yagay.yui.YViewLayout;
 import com.yagay.yui.YViewSection;
@@ -34,7 +34,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Renders one page at a time on a worker, executes OCR without any HTTP API,
  * and never holds a full PDF worth of rendered Bitmaps in RAM.
  */
-public final class PaddlePdfImportActivity extends AppCompatActivity {
+public final class PaddlePdfImportActivity extends YCommonAppCompatActivity {
     private enum Format { MARKDOWN, JSON, HTML, CSV }
     private final ExecutorService io = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "YFloat-Paddle-PDF");

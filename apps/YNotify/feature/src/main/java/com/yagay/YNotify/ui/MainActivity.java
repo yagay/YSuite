@@ -19,7 +19,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
+import com.yagay.yui.YCommonAppCompatActivity;
 import androidx.appcompat.widget.AppCompatEditText;
 import androidx.lifecycle.LiveData;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -54,7 +54,7 @@ import com.yagay.YNotify.util.ServiceGrantStatus;
 import java.util.ArrayList;
 import java.util.List;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends YCommonAppCompatActivity {
     private static final String FILTER_ALL = EventFilters.ALL;
     private static final String FILTER_HEADS_UP = EventFilters.HEADS_UP;
     private static final String FILTER_BUBBLE = EventFilters.BUBBLE;
@@ -336,6 +336,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void setupDiagnosticsExport() {
         btnExportDiagnostics.setOnClickListener(v -> {
+            if (com.yagay.yui.YUiCommonBridge.exportDiagnostics(this)) return;
             btnExportDiagnostics.setEnabled(false);
             diagnosticsStatus.setText(R.string.ynotify_collecting_diagnostics);
             DiagnosticsExporter.export(this, new DiagnosticsExporter.Callback() {

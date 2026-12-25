@@ -18,7 +18,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
+import com.yagay.yui.YCommonAppCompatActivity;
 import androidx.appcompat.widget.AppCompatEditText;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -55,7 +55,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * YUI-hosted, recyclable app selector. Loading identities and disk profiles happens once
  * off the main thread; filtering and scrolling never rebuild the whole Android View tree.
  */
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends YCommonAppCompatActivity {
     private RecyclerView list;
     private AppAdapter adapter;
     private AppCompatEditText search;

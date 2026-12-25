@@ -1,6 +1,12 @@
 package com.yagay.ysuite.plugins
 
 import android.app.Activity
+import android.graphics.Color
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.text.TextUtils
+import android.util.TypedValue
+import android.view.Gravity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.Context
@@ -9,9 +15,14 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.View
 import com.yagay.common.sdk.window.YWindowInsets
+import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
+import android.widget.Space
+import android.widget.TextView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.CheckBox
 import android.widget.Toast
 import android.text.Editable
 import android.text.TextWatcher
@@ -26,6 +37,7 @@ import com.yagay.common.sdk.locale.YLocaleFormatter
 import com.yagay.common.core.R as CommonR
 import java.util.Locale
 import java.util.TimeZone
+import com.yagay.common.sdk.plugin.YManagedPageWire
 import com.yagay.common.sdk.plugin.YPluginRegistry
 import com.yagay.common.sdk.plugin.YPluginProtocol
 import com.yagay.common.sdk.plugin.YPluginPlan
@@ -38,6 +50,12 @@ import java.util.concurrent.Executors
 import java.lang.ref.WeakReference
 import org.json.JSONArray
 import org.json.JSONObject
+import com.yagay.ysuite.plugins.hub.HubPages
+import com.yagay.ysuite.plugins.hub.HubRules
+import com.yagay.ysuite.plugins.hub.HubProjectPlugin
+import com.yagay.ysuite.plugins.hub.HubTarget
+import com.yagay.ysuite.plugins.hub.HubStore
+import com.yagay.common.sdk.plugin.YPluginLauncherIcons
 
 class PluginHostActivity : Activity() {
     private val worker = Executors.newFixedThreadPool(2)
@@ -47,18 +65,31 @@ class PluginHostActivity : Activity() {
     private lateinit var content: LinearLayout
     private var safeRoot: View? = null
     private var repositories = emptyMap<String,YPluginRegistry.Repository>()
+    private var projectPlugins = emptyMap<String,HubProjectPlugin>()
     private var plan: YPluginPlan.Result? = null
     private val processObservations = mutableMapOf<String,YProcessStatusJournal.Summary>()
     private var updateRunning = false
     private data class Discovery(val plugins:List<YPluginRegistry.Plugin>,val descriptors:Map<String,YPluginProtocol.Descriptor>,
-        val repositories:Map<String,YPluginRegistry.Repository>,val plan:YPluginPlan.Result)
+        val repositories:Map<String,YPluginRegistry.Repository>,val projects:Map<String,HubProjectPlugin>,val icons:Map<String,Boolean>,val homeIcons:Map<String,Drawable>,val plan:YPluginPlan.Result)
     private var plugins = emptyList<YPluginRegistry.Plugin>()
     private var descriptors = emptyMap<String,YPluginProtocol.Descriptor>()
     private var scanRunning = false
+    private var scanAgain = false
+    private val iconRequestCode = 727
+    private var iconRequestPending = false
+    private var launcherIcons = emptyMap<String,Boolean>()
+    private var homeIcons = emptyMap<String,Drawable>()
+    private var iconDialog: AlertDialog? = null
+    private var iconList: LinearLayout? = null
     private var statusRunning = false
     private var exporting = false
     private var page = 0
     private var query = ""
+    private var githubMode = false
+    private lateinit var hub: HubPages
+    private val hubListener=android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if(key=="download_status" && live && page==2) render()
+    }
     private val sdkObservations = mutableMapOf<String,YPluginRegistry.SdkStatus>()
     private val observations = mutableMapOf<String,YPluginProtocol.Status>()
     private val prefs get() = getSharedPreferences("plugin_host_ui",MODE_PRIVATE)
@@ -72,9 +103,14 @@ class PluginHostActivity : Activity() {
         super.onCreate(state)
         page = state?.getInt("page")?.coerceIn(0,3) ?: 0
         query = state?.getString("query") ?: ""
+        githubMode = state?.getBoolean("githubMode") ?: false
+        iconRequestPending = state?.getBoolean("iconRequestPending") ?: false
+        if (intent.getBooleanExtra("hub_diagnostics",false)) page = 2
         registry = YPluginRegistry(applicationContext)
         theme = UiTheme(this,prefs)
         ui = CommonUiComponents(theme)
+        hub = HubPages(this,theme,ui,::render)
+        HubStore(this).prefs.registerOnSharedPreferenceChangeListener(hubListener)
         val root = theme.column().apply { setBackgroundColor(theme.page) }
         YWindowInsets.install(window,root)
         safeRoot=root
@@ -93,11 +129,18 @@ class PluginHostActivity : Activity() {
         setContentView(root)
         SharedNavigation.render(nav,theme,ids[page])
         render()
+        if (page == 3 && state?.getBoolean("iconDialogOpen") == true) showLauncherIconList()
     }
 
-    override fun onResume() { super.onResume(); refresh() }
+    override fun onResume() { super.onResume(); if (page == 2) render(); refresh() }
+    override fun onRequestPermissionsResult(requestCode:Int,permissions:Array<out String>,results:IntArray) {
+        super.onRequestPermissionsResult(requestCode,permissions,results)
+        hub.permissionResult(requestCode)
+    }
     override fun onSaveInstanceState(outState: Bundle) {
-        outState.putInt("page",page); outState.putString("query",query)
+        outState.putInt("page",page); outState.putString("query",query); outState.putBoolean("githubMode",githubMode)
+        outState.putBoolean("iconDialogOpen",iconDialog?.isShowing == true)
+        outState.putBoolean("iconRequestPending",iconRequestPending)
         super.onSaveInstanceState(outState)
     }
     override fun onWindowFocusChanged(hasFocus:Boolean) {
@@ -105,14 +148,20 @@ class PluginHostActivity : Activity() {
         if(hasFocus && ::theme.isInitialized) YWindowInsets.appearance(window,theme.dark)
     }
     override fun onDestroy() {
+        iconDialog?.dismiss()
         safeRoot?.let { YWindowInsets.unbind(it) }
         safeRoot=null
         worker.shutdownNow()
+        if (::hub.isInitialized) {
+            HubStore(this).prefs.unregisterOnSharedPreferenceChangeListener(hubListener)
+            hub.close()
+        }
         super.onDestroy()
     }
 
     private fun refresh() {
-        if (scanRunning || !live) return
+        if (!live) return
+        if (scanRunning) { scanAgain = true; return }
         scanRunning = true
         val ref = WeakReference(this)
         val reader = registry
@@ -121,7 +170,18 @@ class PluginHostActivity : Activity() {
                 val discovered=reader.discoverDeclared().filter { it.installed() }.sortedBy { it.candidate().label().lowercase(Locale.ROOT) }
                 val declared=discovered.associate { it.candidate().packageName() to reader.describe(it) }
                 val repos=discovered.mapNotNull { plugin -> reader.repository(plugin)?.let { plugin.candidate().packageName() to it } }.toMap()
-                Discovery(discovered,declared,repos,reader.planDiscovered(discovered))
+                val app = ref.get()?.applicationContext ?: return@execute
+                val projects = discovered.mapNotNull { plugin -> projectFor(app,plugin,repos[plugin.candidate().packageName()]) }
+                    .associateBy { it.pkg }
+                val icons = discovered.mapNotNull { plugin ->
+                    val pkg = plugin.candidate().packageName()
+                    YPluginLauncherIcons.manageable(app,pkg)?.let { pkg to it }
+                }.toMap()
+                val homeIcons = discovered.mapNotNull { plugin ->
+                    val pkg = plugin.candidate().packageName()
+                    runCatching { app.packageManager.getApplicationIcon(pkg) }.getOrNull()?.let { pkg to it }
+                }.toMap()
+                Discovery(discovered,declared,repos,projects,icons,homeIcons,reader.planDiscovered(discovered))
             }
             val activity = ref.get() ?: return@execute
             activity.runOnUiThread {
@@ -131,6 +191,9 @@ class PluginHostActivity : Activity() {
                     val next=discovery.plugins
                     activity.descriptors=discovery.descriptors
                     activity.repositories=discovery.repositories
+                    activity.projectPlugins=discovery.projects
+                    activity.launcherIcons=discovery.icons
+                    activity.homeIcons=discovery.homeIcons
                     activity.plan=discovery.plan
                     val current=next.map { it.candidate().packageName() }.toSet()
                     activity.observations.keys.retainAll(current)
@@ -148,25 +211,64 @@ class PluginHostActivity : Activity() {
                     activity.plugins = next
                     activity.render()
                 }.onFailure { activity.toast(activity.getString(R.string.scan_failed,it.javaClass.simpleName)) }
+                activity.renderLauncherIconList()
+                if (activity.scanAgain) {
+                    activity.scanAgain = false
+                    activity.refresh()
+                }
             }
         }
     }
 
+    private fun projectFor(context: Context,plugin: YPluginRegistry.Plugin,repo: YPluginRegistry.Repository?): HubProjectPlugin? {
+        val candidate = plugin.candidate()
+        val pkg = candidate.packageName()
+        val key = repo?.let { HubRules.repo(it.owner()+"/"+it.name()) }
+        val entry = plugin.entry()
+        if (repo == null && plugin.support() == YPluginProtocol.Support.COMPATIBLE &&
+            entry?.className == "com.yagay.ysuite.standalone.StandaloneLauncherActivity" && entry.packageName == pkg) {
+            val route = runCatching {
+                val app = context.packageManager.getApplicationInfo(pkg,android.content.pm.PackageManager.GET_META_DATA)
+                val metadata = app.metaData ?: return@runCatching null
+                HubRules.standaloneBuild(entry.className,candidate.id(),
+                    metadata.getString("com.yagay.ysuite.standalone.FEATURE_ID"),
+                    metadata.getString("com.yagay.ysuite.standalone.ACTIONS_ARTIFACT"),
+                    app.loadLabel(context.packageManager).toString(),
+                    metadata.getString("com.yagay.ysuite.standalone.ACTIONS_BRANCH"))
+            }.getOrNull()
+            if (route != null && HubRules.target(pkg,route.workflow(),route.branch(),route.artifact())) {
+                return HubProjectPlugin(candidate.label(),pkg,route.repo(),
+                    HubTarget(route.repo(),pkg,route.workflow(),route.branch(),route.artifact()))
+            }
+        }
+        if (repo == null || key == null) return null
+        val id = candidate.id()
+        val preset = if (key == "yagay/ysuite" && id.matches(Regex("[a-z][a-z0-9-]{0,63}")) &&
+            PluginReleaseSource.prefix(context,plugin,repo) != null)
+            HubTarget(key,pkg,"plugins-ci.yml",declaredActionsBranch(context,pkg),"$id-arm64-debug") else null
+        return HubProjectPlugin(candidate.label(),pkg,key,preset)
+    }
+
+    private fun declaredActionsBranch(context: Context,pkg: String): String =
+        runCatching {
+            context.packageManager.getApplicationInfo(pkg,android.content.pm.PackageManager.GET_META_DATA)
+                .metaData?.getString("com.yagay.ysuite.ACTIONS_BRANCH")
+        }.getOrNull()?.takeIf { it.matches(Regex("[A-Za-z0-9][A-Za-z0-9._/-]{0,179}")) && !it.contains("..") } ?: "main"
+
     private fun render() {
         content.removeAllViews()
         when(page) {
-            0 -> {
-                content.addView(theme.sectionTitle(getString(R.string.my_plugins)))
-                content.addView(theme.pageSummary(getString(R.string.installed_count,plugins.count { it.installed() })))
-                if (plugins.none { it.installed() }) content.addView(theme.pageSummary(if(scanRunning) getString(R.string.checking) else getString(R.string.no_plugins)))
-                plugins.filter { it.installed() }.forEach { row(content,it,false) }
-            }
+            0 -> renderHome()
             1 -> {
                 content.addView(theme.sectionTitle(getString(R.string.manage_plugins)))
                 content.addView(ui.actionRow(getString(R.string.refresh_list),getString(R.string.refresh_note),"refresh",click={refresh()}))
-                if(plugins.isEmpty()) content.addView(theme.pageSummary(if(scanRunning) getString(R.string.checking) else getString(R.string.no_plugins)))
+                val mode=ui.card(content)
+                mode.addView(ui.actionRow(getString(if (githubMode) R.string.hub_installed_tab else R.string.hub_projects),
+                    getString(if (githubMode) R.string.hub_projects else R.string.hub_installed_tab),"apps",click={githubMode=!githubMode;render()}))
+                if(githubMode) hub.startProjects()
+                else if(plugins.isEmpty()) content.addView(theme.pageSummary(if(scanRunning) getString(R.string.checking) else getString(R.string.no_plugins)))
                 val search = EditText(this).apply {
-                    hint = getString(R.string.search_plugins); isSingleLine = true
+                    hint = getString(if(githubMode) R.string.hub_search else R.string.search_plugins); isSingleLine = true
                     setTextColor(theme.text); setHintTextColor(theme.secondary); setText(query)
                 }
                 content.addView(search)
@@ -174,7 +276,9 @@ class PluginHostActivity : Activity() {
                 content.addView(list)
                 fun filter() {
                     list.removeAllViews()
-                    plugins.filter { query.isBlank() || it.candidate().label().contains(query,true) ||
+                    if (githubMode) {
+                        hub.list(list,query,projectPlugins.values.groupBy { it.repo })
+                    } else plugins.filter { query.isBlank() || it.candidate().label().contains(query,true) ||
                         it.candidate().packageName().contains(query,true) }.forEach { row(list,it,true) }
                 }
                 search.addTextChangedListener(object:TextWatcher {
@@ -186,6 +290,7 @@ class PluginHostActivity : Activity() {
             }
             2 -> {
                 content.addView(theme.sectionTitle(getString(R.string.diagnostic_center)))
+                hub.diagnostic(content)
                 val summary = ui.card(content)
                 val diagnostics = runCatching { YCommonAndroid.get().diagnostics() }.getOrNull()
                 summary.addView(theme.pageSummary(getString(R.string.host_sdk,diagnostics?.state()?.name ?: getString(R.string.unknown))))
@@ -218,6 +323,12 @@ class PluginHostActivity : Activity() {
             3 -> {
                 content.addView(theme.sectionTitle(getString(R.string.global_settings)))
                 val card = ui.card(content)
+                card.addView(ui.actionRow(getString(R.string.plugin_desktop_icon),getString(R.string.plugin_icon_hint),"apps",click={showLauncherIconList()}))
+                if (BuildConfig.CAPABILITY_PILOT) {
+                    card.addView(ui.actionRow(getString(R.string.capability_pilot),getString(R.string.capability_pilot_note),"tune",click={
+                        startActivity(Intent().setClassName(packageName,"com.yagay.ysuite.pilot.PilotActivity"))
+                    }))
+                }
                 card.addView(ui.actionRow(getString(R.string.appearance),getString(R.string.appearance_note),"tune",click={
                     AlertDialog.Builder(this).setTitle(getString(R.string.appearance)).setSingleChoiceItems(
                         arrayOf(getString(R.string.system),getString(R.string.light),getString(R.string.dark),getString(R.string.black)),prefs.getInt("ui_theme",0).coerceIn(0,3)
@@ -243,8 +354,174 @@ class PluginHostActivity : Activity() {
                 card.addView(ui.actionRow(getString(R.string.install_update),getString(R.string.install_note),"download",click={release("YSuite")}))
                 card.addView(ui.actionRow(getString(R.string.host_app),getString(R.string.android_settings),"settings",click={details(packageName)}))
                 content.addView(theme.pageSummary(getString(R.string.migration_note)))
+                hub.settings(content)
             }
         }
+    }
+
+    private fun renderHome() {
+        val installed = plugins.filter { it.installed() }
+        val isGrid = prefs.getString("home_layout","grid") != "list"
+        val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        header.addView(theme.sectionTitle(getString(R.string.my_plugins)),LinearLayout.LayoutParams(0,-2,1f))
+        header.addView(Button(this,null,android.R.attr.borderlessButtonStyle).apply {
+            val current = getString(if (isGrid) R.string.home_layout_grid else R.string.home_layout_list)
+            text = current
+            contentDescription = getString(R.string.home_layout) + ": " + current
+            isAllCaps = false
+            setTextColor(theme.text)
+            minHeight = theme.dp(48)
+            setOnClickListener {
+                AlertDialog.Builder(this@PluginHostActivity)
+                    .setTitle(R.string.home_layout)
+                    .setSingleChoiceItems(arrayOf(getString(R.string.home_layout_grid),getString(R.string.home_layout_list)),
+                        if (isGrid) 0 else 1) { dialog, index ->
+                        val choice = if (index == 0) "grid" else "list"
+                        prefs.edit().putString("home_layout",choice).apply()
+                        dialog.dismiss()
+                        render()
+                    }.show()
+            }
+        },LinearLayout.LayoutParams(-2,-2))
+        content.addView(header)
+        content.addView(theme.pageSummary(getString(R.string.installed_count,installed.size)))
+        if (installed.isEmpty()) {
+            content.addView(theme.pageSummary(getString(if (scanRunning) R.string.checking else R.string.no_plugins)))
+            return
+        }
+        if (!isGrid) {
+            installed.forEach { plugin ->
+                content.addView(homeTile(plugin,false),LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = theme.dp(6) })
+            }
+            return
+        }
+        installed.chunked(2).forEach { pair ->
+            val row = LinearLayout(this)
+            pair.forEachIndexed { index, plugin ->
+                row.addView(homeTile(plugin,true),LinearLayout.LayoutParams(0,-1,1f).apply {
+                    if (index == 0) marginEnd = theme.dp(8)
+                })
+            }
+            if (pair.size == 1) row.addView(Space(this),LinearLayout.LayoutParams(0,0,1f))
+            content.addView(row,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = theme.dp(8) })
+        }
+    }
+
+    private fun homeTile(plugin:YPluginRegistry.Plugin,grid:Boolean): LinearLayout {
+        val label = plugin.candidate().label()
+        val pkg = plugin.candidate().packageName()
+        val tile = LinearLayout(this).apply {
+            orientation = if (grid) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+            gravity = if (grid) Gravity.CENTER else Gravity.CENTER_VERTICAL
+            minimumHeight = theme.dp(if (grid) 96 else 54)
+            setPadding(theme.dp(12),theme.dp(8),theme.dp(12),theme.dp(8))
+            background = GradientDrawable().apply {
+                setColor(theme.page)
+                cornerRadius = theme.dp(12).toFloat()
+                val text = theme.text
+                setStroke(theme.dp(1),Color.argb(46,Color.red(text),Color.green(text),Color.blue(text)))
+            }
+            val feedback = TypedValue()
+            if (context.theme.resolveAttribute(android.R.attr.selectableItemBackground,feedback,true) && feedback.resourceId != 0) {
+                foreground = context.getDrawable(feedback.resourceId)
+            }
+            isFocusable = true
+            contentDescription = label
+            setOnClickListener { open(plugin) }
+        }
+        val icon = ImageView(this).apply {
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            val found = homeIcons[pkg]
+            if (found == null) setImageResource(android.R.drawable.sym_def_app_icon)
+            else setImageDrawable(found.constantState?.newDrawable(resources)?.mutate() ?: found)
+        }
+        val iconSize = theme.dp(if (grid) 36 else 30)
+        tile.addView(icon,LinearLayout.LayoutParams(iconSize,iconSize).apply {
+            if (grid) bottomMargin = theme.dp(6) else marginEnd = theme.dp(10)
+        })
+        val name = TextView(this).apply {
+            text = label
+            setTextColor(theme.text)
+            textSize = 14f
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+            if (grid) gravity = Gravity.CENTER
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        tile.addView(name,if (grid) LinearLayout.LayoutParams(-1,-2) else LinearLayout.LayoutParams(0,-2,1f))
+        return tile
+    }
+
+    private fun showLauncherIconList() {
+        if (iconDialog?.isShowing == true) return
+        val list = theme.column().apply {
+            setPadding(theme.dp(20),theme.dp(8),theme.dp(20),theme.dp(8))
+        }
+        val scroll = ScrollView(this).apply { addView(list) }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.plugin_desktop_icon)
+            .setView(scroll)
+            .setPositiveButton(android.R.string.ok,null)
+            .create()
+        iconDialog = dialog
+        iconList = list
+        dialog.setOnDismissListener {
+            if (iconDialog === dialog) {
+                iconDialog = null
+                iconList = null
+            }
+        }
+        dialog.show()
+        refresh()
+        renderLauncherIconList()
+    }
+
+    private fun renderLauncherIconList() {
+        val list = iconList ?: return
+        list.removeAllViews()
+        list.addView(theme.pageSummary(getString(R.string.plugin_icon_hint)))
+        if (launcherIcons.isEmpty()) {
+            list.addView(theme.pageSummary(getString(if (scanRunning) R.string.checking else R.string.plugin_icon_empty)))
+        }
+        for (plugin in plugins) {
+            val candidate = plugin.candidate()
+            val pkg = candidate.packageName()
+            val shown = launcherIcons[pkg]
+            if (shown == null) {
+                list.addView(ui.actionRow(candidate.label(),getString(R.string.plugin_icon_unavailable),"apps"))
+                continue
+            }
+            list.addView(CheckBox(this).apply {
+                text = candidate.label()
+                setTextColor(theme.text)
+                isChecked = !shown
+                isEnabled = !iconRequestPending
+                minimumHeight = theme.dp(48)
+                filterTouchesWhenObscured = true
+                setOnClickListener {
+                    val requestedShown = !isChecked
+                    isChecked = !shown // Keep observed state until the plugin confirms and we read it again.
+                    requestLauncherIcon(pkg,shown,requestedShown)
+                }
+            }, LinearLayout.LayoutParams(-1,-2))
+        }
+    }
+
+    private fun requestLauncherIcon(pkg:String,shown:Boolean,requested:Boolean) {
+        if (iconRequestPending) return
+        if (YPluginLauncherIcons.manageable(this,pkg) != shown) {
+            refresh()
+            return
+        }
+        iconRequestPending = true
+        renderLauncherIconList()
+        runCatching { startActivityForResult(YPluginLauncherIcons.request(pkg,requested),iconRequestCode) }
+            .onFailure {
+                iconRequestPending = false
+                renderLauncherIconList()
+                toast(getString(R.string.settings_failed))
+                refresh()
+            }
     }
 
     private fun languageLabel(choice:String):String = when(choice) {
@@ -280,6 +557,9 @@ class PluginHostActivity : Activity() {
                     runCatching { startActivity(registry.integrationSettings(plugin)) }.onFailure { toast(getString(R.string.settings_failed)) }
                 }))
             }
+            projectPlugins[c.packageName()]?.let { project ->
+                card.addView(ui.actionRow(getString(R.string.hub_project),project.repo,"apps",click={hub.details(project)}))
+            }
             repositories[c.packageName()]?.let { repo ->
                 card.addView(ui.actionRow(getString(R.string.check_updates),repo.owner()+"/"+repo.name(),"download",click={checkUpdate(plugin,repo)}))
             }
@@ -287,6 +567,21 @@ class PluginHostActivity : Activity() {
     }
 
     private fun open(plugin:YPluginRegistry.Plugin) {
+        val pkg = plugin.candidate().packageName()
+        if (SuiteManagedAccess.isOriginal(pkg)) {
+            // Route official plugins internally even when their installed build cannot provide settings.
+            startActivity(ManagedPluginPageActivity.open(this, pkg))
+            return
+        }
+        // Extensions outside this repository retain the existing route.
+        if (plugin.sameSigner() && YManagedPageWire.available(this, pkg)) {
+            ManagedPluginDialog.show(this, pkg, plugin.candidate().label())
+        } else {
+            openStandalone(plugin)
+        }
+    }
+
+    private fun openStandalone(plugin: YPluginRegistry.Plugin) {
         runCatching { startActivity(registry.openIntent(plugin)) }.onFailure { toast(getString(R.string.no_entry)) }
     }
     private fun details(pkg:String) {
@@ -356,6 +651,13 @@ class PluginHostActivity : Activity() {
     @Deprecated("SAF result")
     override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?) {
         super.onActivityResult(requestCode,resultCode,data)
+        if (requestCode == iconRequestCode) {
+            iconRequestPending = false
+            // A cancellation or a successful request both require reading Android again.
+            refresh()
+            return
+        }
+        if(hub.activityResult(requestCode,resultCode,data))return
         val destination = data?.data ?: return
         if(requestCode!=42 || resultCode!=RESULT_OK || exporting) return
         exporting = true
@@ -376,6 +678,7 @@ class PluginHostActivity : Activity() {
                     val sdk = sdkStatus[p.candidate().packageName()]
                     json.put(JSONObject().put("sdkRuntime",sdk?.state()?:"UNKNOWN").put("sdkLogState",sdk?.logState()?:"UNKNOWN").put("package",p.candidate().packageName()).put("installed",p.installed())
                         .put("version",p.version()).put("protocol",p.support().name).put("sameSigner",p.sameSigner())
+                        .put("managedPage",SuiteManagedAccess.inspect(app,p.candidate().packageName()).name)
                         .put("runtime",s?.runtime()?.name ?: "UNKNOWN").put("observedAt",s?.observedAtMillis() ?: 0)
                         .put("processRecent",processStatus[p.candidate().packageName()]?.recent()?:0)
                         .put("processExpired",processStatus[p.candidate().packageName()]?.expired()?:0)
@@ -391,6 +694,7 @@ class PluginHostActivity : Activity() {
                         "foundation.json" to JSONObject(fields).toString(2),
                         "device.json" to JSONObject().put("family",device.family().name).put("api",device.api()).put("manufacturer",device.manufacturer())
                             .put("model",device.model()).put("nfc",device.nfc()).put("arm64",device.arm64()).toString(2))
+                    files["manager-download.json"]=JSONObject().put("state",HubStore(app).prefs.getString("download_status","none")).toString(2)
                     files.putAll(sdk.collectLogTails())
                     files
                 }

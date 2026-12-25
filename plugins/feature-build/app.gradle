@@ -1,0 +1,98 @@
+def spec = new groovy.json.JsonSlurper().parse(rootProject.file('plugin.json'))
+def migration = spec.migration
+def hostedYParamTrial = spec.id == 'yparam' && providers.gradleProperty('ysuiteHostedYParamTrial').orNull == 'true'
+def hostedReadOnlyTrial = (spec.id == 'ydiag' && providers.gradleProperty('ysuiteHostedYDiagTrial').orNull == 'true') ||
+        (spec.id == 'ytaskmanager' && providers.gradleProperty('ysuiteHostedYTaskTrial').orNull == 'true')
+def hostedStandard = (spec.id in ['yfiles','ydownload']) &&
+        providers.gradleProperty('ysuiteHostedStandard').orNull == 'true'
+def managedProduction = !hostedYParamTrial && !hostedReadOnlyTrial && !hostedStandard
+if ((hostedYParamTrial || hostedReadOnlyTrial || hostedStandard) && gradle.startParameter.taskNames.any { it.toLowerCase(Locale.ROOT).contains('release') })
+    throw new GradleException('Hosted extension trials are Debug-only')
+def signing = ['YPLUGIN_KEYSTORE_PATH','YPLUGIN_KEYSTORE_PASSWORD','YPLUGIN_KEY_ALIAS','YPLUGIN_KEY_PASSWORD'].collect { System.getenv(it) }
+if (signing.any { it } && !signing.every { it }) throw new GradleException('Incomplete release signing configuration')
+def branch = providers.gradleProperty('ySuitePluginActionsBranch').getOrElse('main')
+if (!(branch ==~ /[A-Za-z0-9][A-Za-z0-9._\/-]{0,179}/) || branch.contains('..')) throw new GradleException('Invalid Actions branch')
+android {
+    namespace 'com.yagay.ysuite.plugin'
+    compileSdk { version = release(37) { minorApiLevel = 0 } }
+    defaultConfig {
+        applicationId spec.applicationId
+        minSdk 31
+        targetSdk 37
+        versionCode spec.versionCode as int
+        versionName spec.version
+        ndk { abiFilters.add('arm64-v8a') }
+        manifestPlaceholders['ySuitePluginActionsBranch'] = branch
+        resValue 'string', 'ysuite_migrated_app_name', spec.name
+        resValue 'string', 'ysuite_migrated_app_description', migration.description
+    }
+    buildFeatures { resValues = true }
+    if (signing.every { it }) {
+        signingConfigs {
+            release {
+                storeFile rootProject.file(signing[0])
+                storePassword signing[1]
+                keyAlias signing[2]
+                keyPassword signing[3]
+            }
+        }
+        buildTypes.release.signingConfig signingConfigs.release
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    if (hostedReadOnlyTrial) {
+        sourceSets.main.manifest.srcFile('src/hostedTrial/AndroidManifest.xml')
+        sourceSets.main.java.setSrcDirs(['src/hostedTrial/java'])
+    } else if (hostedStandard) {
+        sourceSets.main.manifest.srcFile('src/hostedStandard/AndroidManifest.xml')
+        sourceSets.main.java.setSrcDirs(['src/hostedStandard/java'])
+        // AGP built-in Kotlin does not pick up Kotlin from a custom Java source root.
+        sourceSets.main.kotlin.setSrcDirs(['src/hostedStandard/java'])
+        buildFeatures { compose = true }
+    } else {
+        sourceSets.main.java.srcDir(new File(rootProject.projectDir, '../feature-build/src/main/java'))
+        sourceSets.main.res.srcDir(new File(rootProject.projectDir, '../feature-build/src/main/res'))
+    }
+    if (managedProduction) {
+        sourceSets.main.java.srcDir(new File(rootProject.projectDir, '../feature-build/src/managed/java'))
+    }
+    // These two providers share the existing feature-owned repositories across variants.
+    if (spec.id in ['yfiles', 'ydownload']) sourceSets.main.kotlin.srcDir('src/managedPage/java')
+    packaging { jniLibs.pickFirsts += ['**/libbytehook.so'] }
+    if (hostedYParamTrial || hostedReadOnlyTrial || hostedStandard) {
+        buildTypes.debug.applicationIdSuffix = '.hostedtest'
+        if (hostedYParamTrial) sourceSets.debug.manifest.srcFile('src/hostedTrial/AndroidManifest.xml')
+        packaging.resources.excludes += ['META-INF/xposed/**', 'assets/xposed_init']
+    }
+}
+if (hostedReadOnlyTrial || hostedYParamTrial || hostedStandard) {
+    androidComponents.beforeVariants(androidComponents.selector().withBuildType('release')) { variant ->
+        variant.enable = false
+    }
+}
+dependencies {
+    if (managedProduction) {
+        implementation("com.yagay.ycommon:common-core:${spec.common.version}")
+        if (spec.id in ['yfiles', 'ydownload']) implementation project(':next:feature:' + spec.id + ':impl')
+        if (spec.id == 'ydownload') implementation libs.kotlinx.coroutines.android
+    }
+    if (!hostedReadOnlyTrial) {
+        if (!hostedStandard) implementation project(':core')
+        implementation project(':ui')
+        if (!hostedStandard) implementation project(migration.module)
+        if (hostedStandard) {
+            implementation project(':next:core:logging:api')
+            implementation project(':next:core:logging:android')
+            implementation project(':next:feature:' + spec.id + ':impl')
+            implementation project(':next:core:platform:api')
+            if (spec.id == 'ydownload') {
+                implementation('com.yagay.ycommon:common-core:' + spec.common.version)
+                implementation libs.kotlinx.coroutines.android
+            }
+            implementation platform(libs.androidx.compose.bom)
+            implementation libs.androidx.compose.ui
+        }
+    }
+}

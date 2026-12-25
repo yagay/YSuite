@@ -20,6 +20,14 @@ class PluginTests(unittest.TestCase):
             self.assertIn("extends YSafeActivity",next((path/"app/src/main/java").rglob("MainActivity.java")).read_text())
             self.assertEqual((path/"app/src/main/resources/META-INF/xposed/java_init.list").exists(),profile=="hook")
         self.assertEqual(len(p.inventory(self.root)),len(p.PROFILES))
+    def test_new_managed_plugins_use_common_launcher_opt_in(self):
+        path=self.create("new-plugin")
+        cfg=p.tomllib.loads((path/"ycommon.toml").read_text())
+        self.assertTrue(cfg["plugin"]["launcherIcons"])
+        manifest=(path/"app/src/main/AndroidManifest.xml").read_text()
+        self.assertNotIn("android.intent.category.LAUNCHER",manifest)
+        self.assertNotIn("PluginLauncher",manifest)
+
     def test_matrix(self):
         self.create("one");self.create("two")
         matrix,fixture=p.select(self.root,["plugins/one/app/foo"])
