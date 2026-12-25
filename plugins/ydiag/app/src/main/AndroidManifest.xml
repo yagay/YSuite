@@ -25,12 +25,12 @@
         <activity android:name="com.yagay.ysuite.plugin.CommonDiagnosticsActivity"
             android:exported="false" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
         <meta-data android:name="com.yagay.ysuite.plugin.MANAGED_PAGE" android:value="true" />
-        <provider android:name="com.yagay.ysuite.plugin.SuiteManagedOverviewProvider"
+        <provider android:name="com.yagay.ydiag.ui.DiagManagedPageProvider"
             android:authorities="${applicationId}.ycommon.managed-page"
             android:exported="true" android:grantUriPermissions="false"
             android:permission="com.yagay.YSuite.plugins.MANAGED_PAGE" />
         <meta-data android:name="com.yagay.ysuite.plugin.MANAGED_CONSENT" android:value="true" />
-        <provider android:name="com.yagay.ysuite.plugin.SuiteManagedOverviewConsentProvider"
+        <provider android:name="com.yagay.ydiag.ui.DiagManagedPageConsentProvider"
             android:authorities="${applicationId}.ycommon.managed-consent"
             android:exported="false" android:grantUriPermissions="false">
             <grant-uri-permission android:path="/settings" />

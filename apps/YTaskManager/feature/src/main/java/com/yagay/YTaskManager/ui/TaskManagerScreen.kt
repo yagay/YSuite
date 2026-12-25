@@ -982,7 +982,7 @@ private fun SettingsDialog(
     onRefreshInterval: (Long) -> Unit,
     onConfirmKill: (Boolean) -> Unit,
 ) {
-    val intervals = listOf(1000L, 2500L, 5000L, 10000L)
+    val intervals = com.yagay.YTaskManager.data.SettingsRepository.SUPPORTED_REFRESH_INTERVALS
     val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.7f).dp
     YBottomSheet(onDismissRequest = onDismiss) {
         Column(

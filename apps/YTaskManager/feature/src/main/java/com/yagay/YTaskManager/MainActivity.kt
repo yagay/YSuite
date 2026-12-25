@@ -16,6 +16,7 @@ class MainActivity : YComposeActivity() {
     override fun onResume() {
         super.onResume()
         // KernelSU/Root authorization may have changed while the system permission UI was open.
+        taskViewModel.reloadDisplayPreferences()
         taskViewModel.refresh()
     }
 }

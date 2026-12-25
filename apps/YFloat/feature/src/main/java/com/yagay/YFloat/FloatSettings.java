@@ -370,7 +370,29 @@ public final class FloatSettings {
         }
     }
 
+    public static int readManagedIconNumber(Context context, String key) {
+        synchronized (MANAGED_DISPLAY_LOCK) {
+            if (K_ALPHA.equals(key)) return YFloatVisualSettings.readInt(context, key, 62);
+            if (K_SIZE.equals(key)) return YFloatVisualSettings.readInt(context, key, 48);
+            throw new IllegalArgumentException("Not a managed icon setting");
+        }
+    }
+
+    public static boolean compareAndSetManagedIconNumber(Context context, String key, int expected, int next) {
+        boolean alpha = K_ALPHA.equals(key), size = K_SIZE.equals(key);
+        if ((!alpha && !size) || next < (alpha ? 1 : 16) || next > (alpha ? 100 : 192)) return false;
+        synchronized (MANAGED_DISPLAY_LOCK) {
+            if (readManagedIconNumber(context, key) != expected) return false;
+            return expected == next || (YFloatVisualSettings.writeInt(context, key, next)
+                && readManagedIconNumber(context, key) == next);
+        }
+    }
+
     public void setInt(String key, int value) {
+        if (K_ALPHA.equals(key) || K_SIZE.equals(key)) {
+            synchronized (MANAGED_DISPLAY_LOCK) { YFloatVisualSettings.writeInt(context, key, value); }
+            return;
+        }
         if (YFloatVisualSettings.writeInt(context, key, value)) return;
         if (key != null && !key.isBlank()) p.edit().putInt(key, value).apply();
     }

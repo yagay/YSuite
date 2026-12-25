@@ -36,5 +36,13 @@
             <grant-uri-permission android:path="/settings" />
         </provider>
         <activity android:name="com.yagay.ysuite.plugin.SuiteManagedConsentActivity" android:exported="true" />
+        <provider android:name="com.yagay.ysuite.feature.yfiles.provider.document.ManagedDocumentsEndpoint"
+            android:authorities="${applicationId}.ysuite.documents-v1"
+            android:exported="false" android:grantUriPermissions="false">
+            <grant-uri-permission android:path="/selected" />
+        </provider>
+        <activity android:name="com.yagay.ysuite.feature.yfiles.provider.document.ManagedDocumentsApproval"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:exported="true" />
     </application>
 </manifest>

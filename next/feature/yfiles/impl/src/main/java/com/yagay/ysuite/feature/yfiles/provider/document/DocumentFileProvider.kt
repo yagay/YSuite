@@ -403,8 +403,17 @@ class DocumentFileProvider(
             }.getOrNull()
         }
 
+    /** For the managed surface only; caller has already checked persisted tree permission. */
+    internal suspend fun managedChildren(directory: YFileRef, maxRows: Int): Outcome<List<YFileNode>> =
+        ioOutcome("document_list_failed") {
+            require(maxRows in 1..201)
+            listDirect(directory, maxRows, rememberParents = false)
+        }
+
     private fun listDirect(
         directory: YFileRef,
+        maxRows: Int = Int.MAX_VALUE,
+        rememberParents: Boolean = true,
     ): List<YFileNode> {
         val directoryUri = uri(directory)
         val documentId =
@@ -429,7 +438,7 @@ class DocumentFileProvider(
                 return@use emptyList()
             }
             buildList {
-                while (cursor.moveToNext()) {
+                while (size < maxRows && cursor.moveToNext()) {
                     val childId = cursor.string(
                         DocumentsContract.Document
                             .COLUMN_DOCUMENT_ID,
@@ -440,9 +449,7 @@ class DocumentFileProvider(
                                 directoryUri,
                                 childId,
                             )
-                    parentByPath[
-                        childUri.toString()
-                    ] = directory.path
+                    if (rememberParents) parentByPath[childUri.toString()] = directory.path
                     add(
                         cursorNode(
                             cursor,

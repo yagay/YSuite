@@ -34,6 +34,7 @@
             </intent-filter>
         </activity>
         <activity android:name=".ManagedPluginPageActivity" android:exported="false" />
+        <activity android:name=".ManagedFilesActivity" android:exported="false" />
         <activity android:name=".PluginHostActivity" android:exported="true">
             <meta-data android:name="com.yagay.ycommon.MANAGER_PROTOCOL" android:value="1" />
             <intent-filter>
