@@ -37,6 +37,7 @@ jobs:
           python3 ysuite/tools/verify_plugin_host.py
           python3 ysuite/tools/tests/test_plugin_lifecycle.py
           python3 ysuite/tools/tests/test_suite_capability_packs.py
+          python3 ysuite/tools/tests/test_original_source_gradle.py
           if [ -f ysuite/config/privilege-migration/batch-v1.json ]; then
             python3 -m unittest discover -s ysuite/tools/tests -p test_hosted_migration_status.py
             python3 ysuite/tools/verify_hosted_migration.py
@@ -107,6 +108,8 @@ jobs:
             echo "Private login guard unexpectedly permitted CI"; exit 1
           fi
           grep -F "Private GitHub web login is not allowed in CI" /tmp/private-gate.log
+      - name: Configure and check original-source project graph
+        run: gradle -p ysuite/plugin-host -PycommonRepository="$PWD/ycommon/common-build/build/sdk-repository" projects --stacktrace
       - name: Assemble plugin-only arm64 debug host
         env:
           YAGAY_GITHUB_CLIENT_ID: ${{ vars.YAGAY_GITHUB_CLIENT_ID }}

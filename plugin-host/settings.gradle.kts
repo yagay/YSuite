@@ -1,4 +1,9 @@
 pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+// Fail before evaluating any original-module build files or resolving plugins.
+require(!(System.getenv("YSUITE_PRIVATE_GITHUB_WEB_LOGIN") == "1" &&
+    (!System.getenv("GITHUB_ACTIONS").isNullOrEmpty() || !System.getenv("CI").isNullOrEmpty()))) {
+    "Private GitHub web login is not allowed in CI"
+}
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     versionCatalogs {
@@ -35,7 +40,13 @@ listOf(
     "core:presentation", "core:ui", "feature:yfiles:api", "feature:yfiles:impl",
     "feature:ydownload:api", "feature:ydownload:impl",
 ).forEach { module ->
-    val path = ":next:$module"
+    var path = ":next:$module"
     include(path)
-    project(path).projectDir = file("../next/" + module.replace(':', '/'))
+    // Gradle 9 validates every project directory, even implicit parent projects.
+    while (path.isNotEmpty()) {
+        val dir = file("../" + path.removePrefix(":").replace(':', '/'))
+        require(dir.isDirectory) { "Missing original source directory for $path" }
+        project(path).projectDir = file("../" + path.removePrefix(":").replace(':', '/'))
+        path = path.substringBeforeLast(':')
+    }
 }
