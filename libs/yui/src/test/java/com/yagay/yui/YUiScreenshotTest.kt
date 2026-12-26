@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,6 +24,13 @@ class YUiScreenshotTest {
 
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Before
+    fun applyHostTheme() {
+        // The shared catalog embeds real Material Views. ComponentActivity's
+        // default test theme is not the Material theme used by the Suite host.
+        composeRule.runOnUiThread { composeRule.activity.setTheme(R.style.Theme_YUI) }
+    }
 
     @Test
     fun catalog_compact_light() {
