@@ -64,4 +64,8 @@
     <string name="home_layout">ホームのレイアウト</string>
     <string name="home_layout_grid">グリッド</string>
     <string name="home_layout_list">リスト</string>
+    <string name="suite_pack_notify">YNotify</string>
+    <string name="suite_pack_notify_description">Suite で通知履歴を表示します。Android 設定で通知へのアクセスを許可してください。</string>
+    <string name="suite_pack_nfc">YNFC</string>
+    <string name="suite_pack_nfc_description">Suite が前面にあるときに NFC タグを読み取ります。</string>
 </resources>

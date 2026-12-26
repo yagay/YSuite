@@ -1,0 +1,31 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="ynfc_foreground_title">YNFC · NFC 讀取</string>
+    <string name="ynfc_foreground_back">返回 YSuite</string>
+    <string name="ynfc_foreground_status">狀態</string>
+    <string name="ynfc_foreground_adapter">NFC 介面卡</string>
+    <string name="ynfc_foreground_unsupported">不支援</string>
+    <string name="ynfc_foreground_permission">YSuite 沒有 NFC 權限</string>
+    <string name="ynfc_foreground_off">已關閉</string>
+    <string name="ynfc_foreground_ready">已開啟</string>
+    <string name="ynfc_foreground_settings">開啟 Android NFC 設定</string>
+    <string name="ynfc_foreground_settings_failed">無法開啟 Android 設定</string>
+    <string name="ynfc_foreground_reader">讀標籤模式</string>
+    <string name="ynfc_foreground_scanning">將標籤靠近手機背面。</string>
+    <string name="ynfc_foreground_privacy">僅在前景讀取一個標籤，不儲存或匯出標籤識別資料和內容。</string>
+    <string name="ynfc_foreground_stop">停止掃描</string>
+    <string name="ynfc_foreground_start">開始掃描</string>
+    <string name="ynfc_foreground_again">再次讀取</string>
+    <string name="ynfc_foreground_technologies">技術類型</string>
+    <string name="ynfc_foreground_unknown">未知</string>
+    <string name="ynfc_foreground_no_ndef">未回報支援</string>
+    <string name="ynfc_foreground_ndef_unknown">支援，無快取記錄數</string>
+    <string name="ynfc_foreground_record_count">%1$d 筆記錄</string>
+    <string name="ynfc_foreground_diagnostics">本次工作階段診斷</string>
+    <string name="ynfc_foreground_detections">標籤偵測次數</string>
+    <string name="ynfc_foreground_clear">清除工作階段</string>
+    <string name="ynfc_foreground_export">匯出去識別化文字診斷</string>
+    <string name="ynfc_foreground_exported">診斷已儲存</string>
+    <string name="ynfc_foreground_export_failed">無法匯出診斷</string>
+    <string name="ynfc_foreground_read_failed">無法啟動 NFC 讀取模式</string>
+</resources>

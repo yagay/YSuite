@@ -64,4 +64,8 @@
     <string name="home_layout">Disposição inicial</string>
     <string name="home_layout_grid">Grelha</string>
     <string name="home_layout_list">Lista</string>
+    <string name="suite_pack_notify">YNotify</string>
+    <string name="suite_pack_notify_description">Histórico de notificações no Suite. Conceda o acesso nas definições do Android.</string>
+    <string name="suite_pack_nfc">YNFC</string>
+    <string name="suite_pack_nfc_description">Leia etiquetas NFC em primeiro plano no Suite.</string>
 </resources>

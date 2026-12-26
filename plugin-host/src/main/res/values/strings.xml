@@ -63,4 +63,8 @@
     <string name="home_layout">Home layout</string>
     <string name="home_layout_grid">Grid</string>
     <string name="home_layout_list">List</string>
+    <string name="suite_pack_notify">YNotify</string>
+    <string name="suite_pack_notify_description">Notification history in Suite. Grant notification access in Android Settings.</string>
+    <string name="suite_pack_nfc">YNFC</string>
+    <string name="suite_pack_nfc_description">Read NFC tags in the foreground using Suite.</string>
 </resources>

@@ -13,6 +13,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.yagay.YNotify.R;
+import com.yagay.YNotify.YNotifyHostControl;
 import com.yagay.YNotify.data.EventRecord;
 import com.yagay.YNotify.data.EventStore;
 import com.yagay.YNotify.data.EventTypes;
@@ -42,8 +43,14 @@ public class EventDetailActivity extends YCommonAppCompatActivity {
     private long eventId = -1L;
     private EventRecord current;
 
+    @Override protected void onResume() {
+        super.onResume();
+        if (!YNotifyHostControl.available(this)) finish();
+    }
+
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (!YNotifyHostControl.available(this)) { finish(); return; }
         eventId = getIntent().getLongExtra("id", -1);
         if (eventId < 0) { finish(); return; }
         buildUi();

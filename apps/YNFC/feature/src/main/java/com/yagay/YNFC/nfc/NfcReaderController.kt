@@ -5,33 +5,17 @@ import android.nfc.NfcAdapter
 import android.nfc.Tag
 import android.nfc.tech.NfcA
 import com.yagay.YNFC.CardModel
+import com.yagay.YNFC.nfc.foreground.ForegroundNfcReader
 
 /** Purpose-built NFC-A reader mode for the app's explicit one-card scan flow. */
-class NfcReaderController(private val activity: Activity) {
-    private val adapter: NfcAdapter? = NfcAdapter.getDefaultAdapter(activity)
-    @Volatile private var readerEnabled = false
+class NfcReaderController(activity: Activity) {
+    private val transport = ForegroundNfcReader(activity)
 
-    @Synchronized
-    fun enable(onCard: (CardModel) -> Unit): Result<Unit> = runCatching {
-        if (readerEnabled) return@runCatching
-        val nfc = adapter ?: error("NFC adapter unavailable")
-        nfc.enableReaderMode(
-            activity,
-            { tag ->
-                parse(tag)?.let { card -> activity.runOnUiThread { onCard(card) } }
-            },
-            NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK,
-            null
-        )
-        readerEnabled = true
-    }
+    fun enable(onCard: (CardModel) -> Unit): Result<Unit> = transport.start(
+        NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK, ::parse, onCard
+    )
 
-    @Synchronized
-    fun disable() {
-        if (!readerEnabled) return
-        runCatching { adapter?.disableReaderMode(activity) }
-        readerEnabled = false
-    }
+    fun disable() = transport.stop()
 
     private fun parse(tag: Tag): CardModel? {
         val uid = tag.id?.joinToString("") { "%02X".format(it) }?.uppercase().orEmpty()

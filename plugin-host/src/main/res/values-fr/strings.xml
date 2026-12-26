@@ -64,4 +64,8 @@
     <string name="home_layout">Disposition de l’accueil</string>
     <string name="home_layout_grid">Grille</string>
     <string name="home_layout_list">Liste</string>
+    <string name="suite_pack_notify">YNotify</string>
+    <string name="suite_pack_notify_description">Historique des notifications dans Suite. Autorisez l’accès dans les paramètres Android.</string>
+    <string name="suite_pack_nfc">YNFC</string>
+    <string name="suite_pack_nfc_description">Lisez les tags NFC au premier plan dans Suite.</string>
 </resources>

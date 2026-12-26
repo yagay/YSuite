@@ -29,7 +29,7 @@ if (providers.gradleProperty("capabilityPilot").orNull == "true") include(":pilo
 
 
 // Reuse original project sources, rather than importing a standalone APK or copying a UI.
-mapOf(":api" to "libs/yapi", ":ui" to "libs/yui", ":core" to "libs/ycore").forEach { (path, dir) ->
+mapOf(":api" to "libs/yapi", ":ui" to "libs/yui", ":core" to "libs/ycore", ":ynotify-original" to "apps/YNotify/feature").forEach { (path, dir) ->
     include(path)
     project(path).projectDir = file("../$dir")
 }
@@ -38,7 +38,7 @@ listOf(
     "core:logging:api", "core:logging:android", "core:platform:api", "core:permissions:api",
     "core:designsystem", "core:productui", "core:resources", "core:settings",
     "core:presentation", "core:ui", "feature:yfiles:api", "feature:yfiles:impl",
-    "feature:ydownload:api", "feature:ydownload:impl",
+    "feature:ydownload:api", "feature:ydownload:impl", "feature:ynfc:foreground",
 ).forEach { module ->
     var path = ":next:$module"
     include(path)

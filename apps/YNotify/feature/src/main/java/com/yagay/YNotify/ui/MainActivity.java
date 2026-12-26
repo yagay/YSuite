@@ -27,6 +27,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.yagay.YNotify.YNotifyApp;
 import com.yagay.YNotify.R;
+import com.yagay.YNotify.YNotifyHostControl;
 import com.yagay.YNotify.collector.UiAccessibilityService;
 import com.yagay.YNotify.data.AppSummary;
 import com.yagay.YNotify.data.EventRecord;
@@ -97,12 +98,14 @@ public class MainActivity extends YCommonAppCompatActivity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (!YNotifyHostControl.available(this)) { finish(); return; }
         buildUi();
         list.setLayoutManager(new LinearLayoutManager(this));
         list.setAdapter(eventAdapter);
 
         btnNotificationAccess.setOnClickListener(v -> openNotificationListenerSettings());
-        btnAccessibility.setOnClickListener(v -> openAccessibilityServiceSettings());
+        if (!YNotifyHostControl.isManager(this))
+            btnAccessibility.setOnClickListener(v -> openAccessibilityServiceSettings());
 
         bottomNav.setOnItemSelectedListener(item -> {
             mode = item.getItemId();
@@ -137,7 +140,7 @@ public class MainActivity extends YCommonAppCompatActivity {
 
         setupRetention();
         setupHistoryRepair();
-        setupDiagnosticsExport();
+        if (!YNotifyHostControl.isManager(this)) setupDiagnosticsExport();
         btnClearAll.setOnClickListener(v -> YViewDialogs.builder(this)
                 .setTitle(R.string.ynotify_clear_confirm_title)
                 .setMessage(R.string.ynotify_clear_confirm_message)
@@ -156,6 +159,11 @@ public class MainActivity extends YCommonAppCompatActivity {
                 getString(R.string.ynotify_app_name),
                 null);
         toolbar = page.toolbar;
+        if (YNotifyHostControl.isManager(this)) {
+            toolbar.setNavigationIcon(R.drawable.ic_back);
+            toolbar.setNavigationContentDescription(R.string.ynotify_back);
+            toolbar.setNavigationOnClickListener(v -> finish());
+        }
 
         LinearLayout main = YViewLayout.contentColumn(this, false);
         page.content.addView(main, new ViewGroup.LayoutParams(
@@ -170,7 +178,7 @@ public class MainActivity extends YCommonAppCompatActivity {
                 this,
                 getString(R.string.ynotify_ui_messages));
         YViewLayout.addAction(captureStatus, btnNotificationAccess);
-        YViewLayout.addAction(captureStatus, btnAccessibility);
+        if (!YNotifyHostControl.isManager(this)) YViewLayout.addAction(captureStatus, btnAccessibility);
         main.addView(captureStatus, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -190,10 +198,10 @@ public class MainActivity extends YCommonAppCompatActivity {
 
         // A content-source selector precedes its type-specific filters.
         // The same YUI filter component renders both layers.
-        groupFilterBar = YViewLayout.filterBar(this, List.of(
-                getString(R.string.ynotify_filter_all),
-                getString(R.string.ynotify_filter_notification),
-                getString(R.string.ynotify_group_ui_events)), 0);
+        groupFilterBar = YViewLayout.filterBar(this, YNotifyHostControl.isManager(this)
+                ? List.of(getString(R.string.ynotify_filter_all), getString(R.string.ynotify_filter_notification))
+                : List.of(getString(R.string.ynotify_filter_all), getString(R.string.ynotify_filter_notification),
+                          getString(R.string.ynotify_group_ui_events)), 0);
         notificationPanel = new NotificationFilterPanel(this,this::observeTimeline);
         uiFilterBar = YViewLayout.filterBar(this, List.of(
                 getString(R.string.ynotify_filter_all_ui_events),
@@ -248,7 +256,7 @@ public class MainActivity extends YCommonAppCompatActivity {
                 this,
                 getString(R.string.ynotify_diagnostics_location));
         diagnostics.body.addView(diagnosticsStatus);
-        YViewLayout.addSection(settingsRoot, diagnostics);
+        if (!YNotifyHostControl.isManager(this)) YViewLayout.addSection(settingsRoot, diagnostics);
 
         YViewSection repair = YViewLayout.section(
                 this,
@@ -295,7 +303,7 @@ public class MainActivity extends YCommonAppCompatActivity {
         TextView scope = YViewLayout.text(
                 this,
                 getString(R.string.ynotify_scope_help));
-        settingsRoot.addView(scope);
+        if (!YNotifyHostControl.isManager(this)) settingsRoot.addView(scope);
 
         bottomNav = YViewLayout.bottomNavigation(this, R.menu.bottom_nav);
         page.root.addView(bottomNav, new LinearLayout.LayoutParams(
@@ -375,6 +383,7 @@ public class MainActivity extends YCommonAppCompatActivity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (!YNotifyHostControl.available(this)) { finish(); return; }
         ensureNotificationListenerBound();
         updatePermissionStatus();
     }
@@ -391,7 +400,7 @@ public class MainActivity extends YCommonAppCompatActivity {
     }
 
     private void updatePermissionStatus() {
-        boolean suiteHost = "com.yagay.YSuite".equals(getPackageName());
+        boolean suiteHost = YNotifyHostControl.isManager(this) || "com.yagay.YSuite".equals(getPackageName());
 
         boolean granted = ServiceGrantStatus.notificationListenerEnabled(this);
         boolean connected = ListenerStateStore.isConnected(this);
@@ -418,6 +427,13 @@ public class MainActivity extends YCommonAppCompatActivity {
                     : getString(R.string.ynotify_connected_name, notificationName));
         } else {
             btnNotificationAccess.setText(R.string.ynotify_authorized_reconnecting);
+        }
+
+        if (YNotifyHostControl.isManager(this)) {
+            runtimeStatus.setText(btnNotificationAccess.getText());
+            captureStatus.setVisibility(mode == R.id.nav_settings
+                    || (mode == R.id.nav_timeline && !connected) ? View.VISIBLE : View.GONE);
+            return;
         }
 
         boolean a11yGranted = ServiceGrantStatus.accessibilityEnabled(this);

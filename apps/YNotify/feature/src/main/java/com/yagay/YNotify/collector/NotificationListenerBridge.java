@@ -9,6 +9,7 @@ import android.os.Bundle;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 
+import com.yagay.YNotify.YNotifyHostControl;
 import com.yagay.YNotify.data.CapturePolicy;
 import com.yagay.YNotify.data.EventRecord;
 import com.yagay.YNotify.data.EventStore;
@@ -34,7 +35,7 @@ public final class NotificationListenerBridge {
     private NotificationListenerBridge() {}
 
     public static void onListenerConnected(NotificationListenerService host) {
-        if (host == null) return;
+        if (!YNotifyHostControl.captureAllowed(host)) return;
         connected = true;
         long now = System.currentTimeMillis();
         long disconnectedAt = ListenerStateStore.markConnected(host);
@@ -42,7 +43,7 @@ public final class NotificationListenerBridge {
             EventStore.recordGap(host, disconnectedAt, now, "NotificationListener disconnected");
         }
         EventStore.cleanup(host,
-                host.getSharedPreferences("settings", Context.MODE_PRIVATE)
+                host.getSharedPreferences(YNotifyHostControl.isManager(host) ? "ynotify_settings" : "settings", Context.MODE_PRIVATE)
                         .getInt("retention_days", 90));
         try {
             StatusBarNotification[] active = host.getActiveNotifications();
@@ -70,7 +71,7 @@ public final class NotificationListenerBridge {
             StatusBarNotification sbn,
             NotificationListenerService.RankingMap rankingMap
     ) {
-        if (host == null) return;
+        if (!YNotifyHostControl.captureAllowed(host)) return;
         ListenerStateStore.markEvent(host);
         if (sbn != null) {
             ListenerStateStore.markNotificationReceived(host, sbn.getPackageName(), sbn.getKey());
@@ -84,21 +85,24 @@ public final class NotificationListenerBridge {
             NotificationListenerService.RankingMap rankingMap,
             int reason
     ) {
-        if (host == null) return;
+        if (!YNotifyHostControl.captureAllowed(host)) return;
         ListenerStateStore.markEvent(host);
         if (sbn == null) return;
         long when = System.currentTimeMillis();
         String key = sbn.getKey();
-        CAPTURE.execute(() -> EventStore.markRemovedBlocking(host, key, when, reason));
+        CAPTURE.execute(() -> {
+            if (YNotifyHostControl.captureAllowed(host)) EventStore.markRemovedBlocking(host, key, when, reason);
+        });
     }
 
     public static void onNotificationRankingUpdate(
             NotificationListenerService host,
             NotificationListenerService.RankingMap rankingMap
     ) {
-        if (host == null) return;
+        if (!YNotifyHostControl.captureAllowed(host)) return;
         ListenerStateStore.markEvent(host);
         CAPTURE.execute(() -> {
+            if (!YNotifyHostControl.captureAllowed(host)) return;
             try {
                 StatusBarNotification[] active = host.getActiveNotifications();
                 if (active != null) {
@@ -124,7 +128,7 @@ public final class NotificationListenerBridge {
             StatusBarNotification sbn,
             NotificationListenerService.RankingMap rankingMap
     ) {
-        if (host == null || sbn == null || host.getPackageName().equals(sbn.getPackageName())) return;
+        if (!YNotifyHostControl.captureAllowed(host) || sbn == null || host.getPackageName().equals(sbn.getPackageName())) return;
         if (CapturePolicy.isIgnored(host, sbn.getPackageName())) return;
 
         EventRecord record;
@@ -139,6 +143,7 @@ public final class NotificationListenerBridge {
             applyRanking(host, record, sbn, rankingMap);
             record.contentHash = ContentHasher.hash(record);
             if (CapturePolicy.isRedacted(host, record.packageName)) CapturePolicy.redact(record);
+            if (!YNotifyHostControl.captureAllowed(host)) return;
             EventStore.saveBlocking(host, record);
             ListenerStateStore.markNotificationSaved(host, record.packageName, record.notificationKey);
         } catch (Throwable saveError) {

@@ -18,7 +18,14 @@ internal object SuiteCapabilityPacks {
         R.string.suite_files_title, R.string.suite_files_owner, SuiteFilesCapabilityActivity::class.java)
     val DOWNLOAD = Spec("downloads.original", "com.yagay.ydownload.capability", "com.yagay.ydownload",
         R.string.suite_pack_downloads, R.string.suite_pack_downloads_description, SuiteDownloadCapabilityActivity::class.java)
-    val all = listOf(FILES, DOWNLOAD)
+    val NOTIFY = Spec("notifications.original", "com.yagay.ynotify.capability", "com.yagay.YNotify",
+        R.string.suite_pack_notify, R.string.suite_pack_notify_description, com.yagay.YNotify.ui.MainActivity::class.java)
+    val NFC = Spec("nfc.reader", "com.yagay.ynfc.capability", "com.yagay.YNFC",
+        R.string.suite_pack_nfc, R.string.suite_pack_nfc_description, SuiteNfcCapabilityActivity::class.java)
+    val all = listOf(FILES, DOWNLOAD, NOTIFY, NFC)
+
+    @JvmStatic
+    fun notificationPackAvailable(context: Context) = installed(context, NOTIFY) != null
     private const val PROTOCOL = "com.yagay.ysuite.CAPABILITY_PROTOCOL"
     private const val ID = "com.yagay.ysuite.CAPABILITY_ID"
     const val FLAGS = PackageManager.GET_META_DATA or PackageManager.GET_PERMISSIONS or

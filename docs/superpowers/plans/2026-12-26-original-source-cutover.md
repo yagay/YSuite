@@ -27,3 +27,19 @@ validated, independent package install/update/uninstall to be exercised and
 system access to stop when the pack is removed. The declaration APKs remain
 free of code and permissions. Common 1.x is a separate verified dependency
 migration, not a blind replacement of the pinned 0.x version.
+
+## Latest candidate boundaries
+
+- YNotify uses its original Timeline, Apps, Settings, detail screens, notification
+  parser, and history database code under the manager UID. The OS notification
+  listener grant is separate from the standalone app. The manager contributes no
+  YNotify accessibility service or Xposed receiver, and does not expose the old
+  privileged diagnostic export. Existing standalone history is not migrated.
+- YNFC shares the original foreground reader transport with the standalone app.
+  Suite exposes foreground scanning and redacted export only; card persistence,
+  hardware interception and emulation are not part of this integration.
+- Capability page availability is rechecked when returning to a page and when an
+  installed pack is removed. This does not by itself revoke a system grant or
+  prove that feature-owned background work is cancelled. Runtime acceptance
+  must include uninstall/reinstall and confirming stale work does not resume.
+- The other seven original-source capability integrations are still open.

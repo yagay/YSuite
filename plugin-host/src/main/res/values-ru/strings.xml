@@ -64,4 +64,8 @@
     <string name="home_layout">Вид главного экрана</string>
     <string name="home_layout_grid">Сетка</string>
     <string name="home_layout_list">Список</string>
+    <string name="suite_pack_notify">YNotify</string>
+    <string name="suite_pack_notify_description">История уведомлений в Suite. Разрешите доступ в настройках Android.</string>
+    <string name="suite_pack_nfc">YNFC</string>
+    <string name="suite_pack_nfc_description">Читайте NFC-метки в Suite, пока приложение открыто.</string>
 </resources>

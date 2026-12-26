@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.yagay.YNotify.R;
+import com.yagay.YNotify.YNotifyHostControl;
 import com.yagay.YNotify.data.CapturePolicy;
 import com.yagay.YNotify.data.EventRecord;
 import com.yagay.YNotify.data.EventStore;
@@ -42,8 +43,14 @@ public class AppHistoryActivity extends YCommonAppCompatActivity {
     private NotificationFilterPanel notificationPanel;
     private YViewFilterBar uiFilters;
 
+    @Override protected void onResume() {
+        super.onResume();
+        if (!YNotifyHostControl.available(this)) finish();
+    }
+
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (!YNotifyHostControl.available(this)) { finish(); return; }
         pkg = getIntent().getStringExtra("package");
         String label = getIntent().getStringExtra("label");
         if (pkg == null) { finish(); return; }
@@ -75,10 +82,10 @@ public class AppHistoryActivity extends YCommonAppCompatActivity {
                 (button, checked) -> CapturePolicy.setRedacted(this, pkg, checked));
         switchRedact.setEnabled(!switchIgnore.isChecked());
 
-        groupFilters = YViewLayout.filterBar(this, List.of(
-                getString(R.string.ynotify_filter_all),
-                getString(R.string.ynotify_filter_notification),
-                getString(R.string.ynotify_group_ui_events)), 0);
+        groupFilters = YViewLayout.filterBar(this, YNotifyHostControl.isManager(this)
+                ? List.of(getString(R.string.ynotify_filter_all), getString(R.string.ynotify_filter_notification))
+                : List.of(getString(R.string.ynotify_filter_all), getString(R.string.ynotify_filter_notification),
+                          getString(R.string.ynotify_group_ui_events)), 0);
         notificationPanel = new NotificationFilterPanel(this,this::observe);
         uiFilters = YViewLayout.filterBar(this, List.of(
                 getString(R.string.ynotify_filter_all_ui_events),

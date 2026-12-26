@@ -64,4 +64,8 @@
     <string name="home_layout">Startseitenlayout</string>
     <string name="home_layout_grid">Raster</string>
     <string name="home_layout_list">Liste</string>
+    <string name="suite_pack_notify">YNotify</string>
+    <string name="suite_pack_notify_description">Benachrichtigungsverlauf in Suite. Zugriff in den Android-Einstellungen erlauben.</string>
+    <string name="suite_pack_nfc">YNFC</string>
+    <string name="suite_pack_nfc_description">NFC-Tags in Suite im Vordergrund lesen.</string>
 </resources>

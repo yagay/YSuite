@@ -1,0 +1,31 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="ynfc_foreground_title">YNFC · NFC 读取</string>
+    <string name="ynfc_foreground_back">返回 YSuite</string>
+    <string name="ynfc_foreground_status">状态</string>
+    <string name="ynfc_foreground_adapter">NFC 适配器</string>
+    <string name="ynfc_foreground_unsupported">不支持</string>
+    <string name="ynfc_foreground_permission">YSuite 没有 NFC 权限</string>
+    <string name="ynfc_foreground_off">已关闭</string>
+    <string name="ynfc_foreground_ready">已开启</string>
+    <string name="ynfc_foreground_settings">打开 Android NFC 设置</string>
+    <string name="ynfc_foreground_settings_failed">无法打开 Android 设置</string>
+    <string name="ynfc_foreground_reader">读标签模式</string>
+    <string name="ynfc_foreground_scanning">将标签靠近手机背面。</string>
+    <string name="ynfc_foreground_privacy">仅在前台读取一个标签，不保存或导出标签标识和内容。</string>
+    <string name="ynfc_foreground_stop">停止扫描</string>
+    <string name="ynfc_foreground_start">开始扫描</string>
+    <string name="ynfc_foreground_again">再次读取</string>
+    <string name="ynfc_foreground_technologies">技术类型</string>
+    <string name="ynfc_foreground_unknown">未知</string>
+    <string name="ynfc_foreground_no_ndef">未报告支持</string>
+    <string name="ynfc_foreground_ndef_unknown">支持，无缓存记录数</string>
+    <string name="ynfc_foreground_record_count">%1$d 条记录</string>
+    <string name="ynfc_foreground_diagnostics">本次会话诊断</string>
+    <string name="ynfc_foreground_detections">标签检测次数</string>
+    <string name="ynfc_foreground_clear">清除会话</string>
+    <string name="ynfc_foreground_export">导出脱敏文本诊断</string>
+    <string name="ynfc_foreground_exported">诊断已保存</string>
+    <string name="ynfc_foreground_export_failed">无法导出诊断</string>
+    <string name="ynfc_foreground_read_failed">无法启动 NFC 读取模式</string>
+</resources>

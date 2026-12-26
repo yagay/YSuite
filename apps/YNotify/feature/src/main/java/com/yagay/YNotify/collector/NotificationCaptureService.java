@@ -5,6 +5,7 @@ import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 
 import com.yagay.YNotify.data.ListenerStateStore;
+import com.yagay.YNotify.YNotifyHostControl;
 
 /** Standalone listener host. YSuite uses NotificationListenerBridge from its shared host service. */
 public class NotificationCaptureService extends NotificationListenerService {
@@ -18,6 +19,7 @@ public class NotificationCaptureService extends NotificationListenerService {
     public void onListenerDisconnected() {
         NotificationListenerBridge.onListenerDisconnected(this);
         super.onListenerDisconnected();
+        if (!YNotifyHostControl.captureAllowed(this)) return;
         try {
             requestRebind(new ComponentName(this, NotificationCaptureService.class));
         } catch (Throwable t) {
