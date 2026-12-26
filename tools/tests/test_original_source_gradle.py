@@ -21,6 +21,12 @@ class OriginalSourceGradle(unittest.TestCase):
                 self.assertTrue(parent.is_dir(), str(parent))
                 parent = parent.parent
 
+    def test_nfc_transport_uses_variant_sources(self):
+        text = (ROOT/"next/feature/ynfc/foreground/build.gradle.kts").read_text()
+        self.assertIn("variant.sources.kotlin", text)
+        self.assertIn("addStaticSourceDirectory", text)
+        self.assertNotIn('sourceSets.named("main") {', text)
+
     def test_ci_has_a_settings_level_private_login_guard(self):
         text = (HOST/"settings.gradle.kts").read_text()
         self.assertLess(text.index("Private GitHub web login is not allowed in CI"),

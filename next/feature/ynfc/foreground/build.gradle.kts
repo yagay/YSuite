@@ -9,15 +9,20 @@ android {
     defaultConfig { minSdk = libs.versions.minSdk.get().toInt() }
     buildFeatures { compose = true }
 
-    // Compile exactly the original public reader transport; the original app
-    // Module, provider, card store, HAL and hook sources are not inputs.
-    sourceSets.named("main") {
-        kotlin.srcDir(projectDir.resolve("../../../../apps/YNFC/feature/src/main/java/com/yagay/YNFC/nfc/foreground"))
-    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+// Register the original Kotlin transport via the public AGP variant API.
+// Using LibraryExtension.sourceSets.named("main") fails under AGP 9.2.1.
+val foregroundTransport = projectDir.resolve(
+    "../../../../apps/YNFC/feature/src/main/java/com/yagay/YNFC/nfc/foreground",
+).canonicalFile
+check(foregroundTransport.resolve("ForegroundNfcReader.kt").isFile)
+androidComponents.onVariants { variant ->
+    requireNotNull(variant.sources.kotlin).addStaticSourceDirectory(foregroundTransport.path)
 }
 
 dependencies {
