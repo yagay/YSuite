@@ -5,6 +5,6 @@
     <application>
         <activity
             android:name="com.yagay.YTaskManager.MainActivity"
-            android:theme="@style/Theme.YTaskManager" />
+            android:theme="@style/Theme.YTaskManager" android:exported="false" />
     </application>
 </manifest>

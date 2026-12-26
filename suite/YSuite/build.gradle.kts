@@ -4,7 +4,7 @@ plugins {
 }
 
 val suiteHostVersionCode = providers.gradleProperty("ySuiteHostVersionCode")
-    .orNull?.toIntOrNull() ?: 56
+    .orNull?.toIntOrNull() ?: 63
 val suiteAbiFilters = providers.gradleProperty("ySuiteAbiFilters")
     .orNull
     ?.split(',')
@@ -29,7 +29,7 @@ android {
         minSdk = 31
         targetSdk = 37
         versionCode = suiteHostVersionCode
-        versionName = "0.2.12"
+        versionName = "2.0.0-alpha.1"
 
         // YSuite is currently distributed for modern ARM64 Android devices. Keeping the ABI list
         // at the application boundary prevents transitive OCR/OpenCV/ONNX AARs from re-introducing
@@ -82,7 +82,10 @@ android {
     }
 }
 
+val commonPin = groovy.json.JsonSlurper().parse(rootProject.file("suite/ycommon.lock.json")) as Map<*, *>
+val commonVersion = commonPin["version"] as String
 dependencies {
+    implementation("com.yagay.ycommon:common-core:$commonVersion")
     implementation(project(":core"))
     implementation(project(":ui"))
     generatedFeatureModules.forEach { module -> implementation(project(module)) }

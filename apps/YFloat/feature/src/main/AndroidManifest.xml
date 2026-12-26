@@ -26,7 +26,7 @@
         <activity android:name="com.yagay.YFloat.DiagnosticsActivity" android:theme="@style/Theme.YFloat" android:exported="false" />
         <activity android:name="com.yagay.YFloat.AppearanceSettingsActivity" android:theme="@style/Theme.YFloat" android:exported="false" />
         <activity android:name="com.yagay.YFloat.SettingsActivity" android:theme="@style/Theme.YFloat" android:exported="false" />
-        <activity android:name="com.yagay.YFloat.MainActivity" android:theme="@style/Theme.YFloat" />
+        <activity android:name="com.yagay.YFloat.MainActivity" android:theme="@style/Theme.YFloat" android:exported="false" />
         <service android:name="com.yagay.YFloat.FloatService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Persistent user-controlled floating gesture button" />
         </service>

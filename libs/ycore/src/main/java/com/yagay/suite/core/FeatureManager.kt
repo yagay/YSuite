@@ -35,7 +35,7 @@ data class FeatureSpec(
     val requiresHook: Boolean = false,
     val defaultEnabled: Boolean = true,
 ) {
-    fun isIncluded(): Boolean = runCatching { Class.forName(entryActivityClassName) }.isSuccess
+    fun isIncluded(): Boolean = runCatching { Class.forName(entryActivityClassName, false, FeatureSpec::class.java.classLoader) }.isSuccess
 
     fun createIntent(context: Context): Intent = Intent(context, Class.forName(entryActivityClassName))
 

@@ -12,6 +12,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.UserManager
 import android.util.Log
+import com.yagay.common.sdk.YCommon
+import com.yagay.common.sdk.YCommonAndroid
 import com.yagay.yui.YUiLocaleBridge
 import com.yagay.suite.core.FeatureRegistry
 import com.yagay.suite.core.FeatureRuntimeManager
@@ -81,6 +83,13 @@ class YSuiteApp : Application() {
         if (initialized || !isUserUnlockedSafely()) return
         unlockReceiver?.let { receiver -> runCatching { unregisterReceiver(receiver) } }
         unlockReceiver = null
+
+        safeHostStep("common-sdk") {
+            val runtime = runCatching { YCommonAndroid.get() }.getOrElse {
+                YCommonAndroid.init(this, YCommon.Options("ysuite"))
+            }
+            safeSuiteLog(SuiteContract.HOST_MODULE_ID, "Common SDK " + runtime.diagnostics())
+        }
 
         safeHostStep("crash-attribution") {
             SuiteCrashTracker.markActiveFeature(this, null)

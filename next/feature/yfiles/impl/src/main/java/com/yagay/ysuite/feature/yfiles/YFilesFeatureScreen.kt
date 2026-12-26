@@ -226,11 +226,7 @@ fun YFilesFeatureScreen(
                     allFilesGranted =
                         Environment.isExternalStorageManager(),
                     onOpenAllFilesSettings = {
-                        val intent = Intent(
-                            Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                            Uri.parse("package:" + context.packageName),
-                        )
-                        context.startActivity(intent)
+                        requestAllFilesFromHost(context)
                     },
                     advancedState =
                         advancedState,
@@ -674,9 +670,10 @@ private fun YFilesDirectoryList(
         state.directory?.providerId == "local" &&
             android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R &&
             !Environment.isExternalStorageManager()
-    val storageLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult(),
-    ) { browser.refresh() }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        browser.refresh()
+        onPauseOrDispose { }
+    }
     if (
         state.viewMode ==
             YFilesViewMode.Grid &&
@@ -767,11 +764,7 @@ private fun YFilesDirectoryList(
                 YSuiteListItem(
                     title = stringResource(R.string.yfiles_all_files_access),
                     modifier = Modifier.clickable {
-                        val intent = Intent(
-                            Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                            Uri.parse("package:" + context.packageName),
-                        )
-                        storageLauncher.launch(intent)
+                        requestAllFilesFromHost(context)
                     },
                 )
             }
@@ -2243,4 +2236,21 @@ private class AdvancedFactory(
             environment,
             logger,
         ) as T
+}
+
+
+/** Unwrap the Compose themed context without opening a second application permission flow. */
+private fun requestAllFilesFromHost(context: Context) {
+    var current = context
+    while (current is android.content.ContextWrapper) {
+        if (current is android.app.Activity) {
+            com.yagay.suite.api.FeatureServices.of("yfiles").requestCapability(
+                current, com.yagay.suite.api.HostCapability.ALL_FILES,
+            )
+            return
+        }
+        val base = current.baseContext
+        if (base === current) return
+        current = base
+    }
 }

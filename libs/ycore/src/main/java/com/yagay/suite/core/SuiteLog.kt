@@ -45,7 +45,8 @@ object SuiteLog {
      * Every package includes a fresh _diagnostics snapshot. A single-feature export includes the
      * same common foundation plus that feature's module-specific evidence.
      */
-    fun export(context: Context, modules: Set<String>? = null): String {
+    @JvmOverloads
+    fun export(context: Context, modules: Set<String>? = null, sdkDiagnostics: String? = null): String {
         val app = context.applicationContext
         val root = File(app.filesDir, "suite-logs").apply { mkdirs() }
 
@@ -73,6 +74,11 @@ object SuiteLog {
         try {
             resolver.openOutputStream(uri, "w")?.buffered()?.use { output ->
                 ZipOutputStream(output).use { zip ->
+                    if (sdkDiagnostics != null) {
+                        zip.putNextEntry(ZipEntry("common-sdk/state.txt"))
+                        zip.write(sdkDiagnostics.take(32768).toByteArray(Charsets.UTF_8))
+                        zip.closeEntry()
+                    }
                     val alwaysInclude = setOf(
                         "_diagnostics",
                         SuiteContract.HOST_MODULE_ID,

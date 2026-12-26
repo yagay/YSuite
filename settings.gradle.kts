@@ -12,6 +12,10 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         maven { url = uri("https://jitpack.io") }
+        maven {
+            url = uri(providers.gradleProperty("ycommonRepository").getOrElse("../YCommon/common-build/build/sdk-repository"))
+            content { includeGroup("com.yagay.ycommon") }
+        }
     }
 }
 

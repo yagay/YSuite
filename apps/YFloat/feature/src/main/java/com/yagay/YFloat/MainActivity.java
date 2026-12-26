@@ -1,6 +1,9 @@
 package com.yagay.YFloat;
 
 import com.yagay.yui.YViewLayout;
+import com.yagay.suite.api.FeatureServices;
+import com.yagay.suite.api.HostCapability;
+import com.yagay.suite.api.HostCapabilityRequestResult;
 import com.yagay.yui.YViewSection;
 import android.Manifest;
 import android.content.Intent;
@@ -22,6 +25,7 @@ import com.google.android.material.materialswitch.MaterialSwitch;
 
 /** Compact YFloat control center. Detailed configuration lives in short category pages. */
 public class MainActivity extends AppCompatActivity {
+    private static final FeatureServices SERVICES = FeatureServices.of("yfloat");
     private MaterialSwitch overlaySwitch;
     private TextView serviceStatus;
     private boolean syncingOverlaySwitch;
@@ -74,8 +78,7 @@ public class MainActivity extends AppCompatActivity {
         overlayPermission = permissionRow(
                 getString(R.string.yfloat_overlay_permission),
                 getString(R.string.yfloat_overlay_permission_desc),
-                () -> startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                        Uri.parse("package:" + getPackageName()))));
+                this::openOverlaySettings);
         YViewLayout.addRow(permissions.body, overlayPermission.view);
 
         boolean suiteHost = "com.yagay.YSuite".equals(getPackageName());
@@ -183,8 +186,18 @@ public class MainActivity extends AppCompatActivity {
         super.onPause();
     }
 
+    private void openOverlaySettings() {
+        HostCapabilityRequestResult result = SERVICES.requestCapability(this, HostCapability.OVERLAY);
+        if (result == HostCapabilityRequestResult.ALREADY_GRANTED) {
+            startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:" + getPackageName())));
+        }
+    }
+
     private void openAccessibilitySettings() {
-        if (AccessibilitySettingsNavigator.open(this)) {
+        HostCapabilityRequestResult result = SERVICES.requestCapability(this, HostCapability.ACCESSIBILITY);
+        if (result == HostCapabilityRequestResult.SETTINGS_OPENED ||
+                (result == HostCapabilityRequestResult.ALREADY_GRANTED && AccessibilitySettingsNavigator.open(this))) {
             awaitingAccessibilityGrant = true;
         } else {
             Toast.makeText(this, R.string.yfloat_cannot_open_accessibility, Toast.LENGTH_LONG).show();
@@ -333,7 +346,7 @@ public class MainActivity extends AppCompatActivity {
         if (Build.VERSION.SDK_INT < 33) return;
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 20);
+            SERVICES.requestCapability(this, HostCapability.NOTIFICATIONS, 20);
             return;
         }
         try {

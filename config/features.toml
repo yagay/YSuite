@@ -38,7 +38,7 @@ standalone_label = "@string/app_name"
 standalone_icon = "@drawable/ic_stat_ydiag"
 standalone_theme = "@style/Theme.YDiag"
 standalone_locale_config = "@xml/ydiag_locales_config"
-capabilities = ["ROOT", "LSPOSED"]
+capabilities = ["ROOT", "LSPOSED", "NOTIFICATIONS"]
 lifecycle = "managed"
 hooks = [{ id = "ydiag/main", class = "com.yagay.ydiag.xposed.YDiagModule" }]
 

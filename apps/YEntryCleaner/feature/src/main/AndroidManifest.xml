@@ -43,6 +43,6 @@
 
         <activity
             android:name="com.yagay.YEntryCleaner.ui.MainActivity"
-            android:theme="@style/Theme.YEntryCleaner"/>
+            android:theme="@style/Theme.YEntryCleaner" android:exported="false" />
     </application>
 </manifest>

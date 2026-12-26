@@ -106,4 +106,11 @@
     <string name="home_enable">启用功能</string>
     <string name="home_disable">停用功能</string>
     <string name="home_disabled">已停用 · 点击进入管理</string>
+    <string name="plugin_permissions_title">插件权限</string>
+    <string name="plugin_permissions_for">%1$s · 权限</string>
+    <string name="plugin_permissions_explanation">权限由 YSuite 统一管理。按需授权，也可以继续打开插件；未授权的能力可能不可用。</string>
+    <string name="plugin_permission_request">申请 %1$s</string>
+    <string name="plugin_permission_manual">请在对应系统或框架管理器完成授权后返回 YSuite。</string>
+    <string name="plugin_permission_failed">无法打开授权入口。</string>
+    <string name="plugin_permission_continue">打开插件</string>
 </resources>

@@ -191,8 +191,8 @@ public final class MainActivity extends Activity {
         YViewLayout.navigationRow(card,
                 getString(R.string.ymg_media_access_title),
                 getString(R.string.ymg_media_access_desc),
-                v -> startActivity(new Intent(
-                        android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
+                v -> com.yagay.suite.api.FeatureServices.of("yminiguard").requestCapability(
+                        this, com.yagay.suite.api.HostCapability.NOTIFICATION_LISTENER));
     }
 
     private void addDiagnosticsCard(LinearLayout parent) {

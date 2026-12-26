@@ -4,21 +4,6 @@
 
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
-    <!-- Android 11+ package visibility for standalone feature APK management. -->
-    <queries>
-        <package android:name="com.yagay.YEntryCleaner" />
-        <package android:name="com.yagay.ydiag" />
-        <package android:name="com.yagay.YNotify" />
-        <package android:name="com.yagay.ypower" />
-        <package android:name="com.yagay.YMiniGuard" />
-        <package android:name="com.yagay.YNFC" />
-        <package android:name="com.yagay.YTaskManager" />
-        <package android:name="com.yagay.yparam" />
-        <package android:name="com.yagay.YFloat" />
-        <package android:name="com.yagay.ydownload" />
-        <package android:name="com.yagay.yfiles" />
-    </queries>
-
     <application
         android:name=".YSuiteApp"
         android:allowBackup="false"

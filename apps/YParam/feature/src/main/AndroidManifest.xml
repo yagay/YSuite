@@ -8,6 +8,6 @@
             android:exported="false" />
         <activity
             android:name="com.yagay.yparam.ui.MainActivity"
-            android:theme="@style/Theme.YParam" />
+            android:theme="@style/Theme.YParam" android:exported="false" />
     </application>
 </manifest>

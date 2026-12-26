@@ -1,29 +1,40 @@
-name: Build YSuite manager (ARM64 Debug)
+name: Build YSuite single-app host (ARM64 Debug)
 on:
   push:
     branches: [main, "hardening/**"]
-    paths: ['plugin-host/**', 'tools/verify_plugin_host.py', '.github/workflows/plugin-host.yml']
+    paths: ['suite/**', 'apps/**', 'libs/**', 'next/**', 'config/**', 'gradle/**', '*.gradle.kts', 'gradle.properties', 'tools/**', '.github/workflows/plugin-host.yml']
   pull_request:
     branches: [main]
-    paths: ['plugin-host/**', 'tools/verify_plugin_host.py', '.github/workflows/plugin-host.yml']
+    paths: ['suite/**', 'apps/**', 'libs/**', 'next/**', 'config/**', 'gradle/**', '*.gradle.kts', 'gradle.properties', 'tools/**', '.github/workflows/plugin-host.yml']
   workflow_dispatch:
-
 permissions:
   contents: read
+concurrency:
+  group: ysuite-host-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  plugin-host:
+  single-app:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
         with:
           path: ysuite
           persist-credentials: false
-      - name: Verify host contract and resolve pinned SDK
+      - name: Host contracts
         id: sdk
+        working-directory: ysuite
         run: |
-          python3 ysuite/tools/verify_plugin_host.py
-          python3 -c 'import json; print("commit="+json.load(open("ysuite/plugin-host/ycommon.lock.json"))["commit"])' >> "$GITHUB_OUTPUT"
+          python3 tools/generate_feature_catalog.py --check
+          python3 tools/generate_standalone_catalog.py --check
+          python3 tools/verify_host_ownership.py
+          python3 tools/verify_host_runtime_contracts.py
+          python3 tools/verify_feature_boundaries.py
+          python3 tools/verify_feature_state_gating.py
+          python3 tools/verify_shared_infrastructure.py
+          python3 tools/verify_single_suite.py
+          python3 -m unittest discover -s tools/tests
+          python3 -c 'import json; print("commit="+json.load(open("suite/ycommon.lock.json"))["commit"])' >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
           repository: yagay/YCommon
@@ -37,37 +48,36 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.4.1'
-      - name: Install API 37
+      - name: Install Android SDK and native tools
         run: |
           SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
           test -x "$SDKMANAGER"
-          "$SDKMANAGER" --install 'platforms;android-37.0' 'build-tools;36.0.0'
-      - name: Build pinned YCommon Maven dependencies
+          "$SDKMANAGER" --install 'platforms;android-37.0' 'build-tools;36.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
+      - name: Build pinned Common core
         run: |
           python3 - <<'PY'
-          import json,subprocess
-          lock=json.load(open("ysuite/plugin-host/ycommon.lock.json"))
+          import json, subprocess
+          lock=json.load(open("ysuite/suite/ycommon.lock.json"))
           assert subprocess.check_output(["git","-C","ycommon","rev-parse","HEAD"],text=True).strip()==lock["commit"]
           assert json.load(open("ycommon/common-version.json"))["version"]==lock["version"]
           PY
-          gradle -p ycommon/common-build :core:publishAllPublicationsToSdkLocalRepository :ui:publishAllPublicationsToSdkLocalRepository :services:publishAllPublicationsToSdkLocalRepository :bom:publishAllPublicationsToSdkLocalRepository --stacktrace
-      - name: Assemble plugin-only arm64 debug host
+          gradle -p ycommon/common-build -PycommonBaseOnly=true :core:publishAllPublicationsToSdkLocalRepository --stacktrace
+      - name: Assemble all embedded plugins and test host
         run: |
-          gradle -p ysuite/plugin-host -PycommonRepository="$PWD/ycommon/common-build/build/sdk-repository" assembleDebug --stacktrace
-          APK=$(find ysuite/plugin-host/build/outputs/apk/debug -name '*.apk' -type f | head -n1)
+          gradle -p ysuite -PycommonRepository="$PWD/ycommon/common-build/build/sdk-repository" --max-workers=2 --stacktrace :suite:assembleDebug :suite:testDebugUnitTest :core:testDebugUnitTest :api:testDebugUnitTest
+      - name: Validate actual APK composition
+        run: |
+          APK=$(find ysuite/suite/YSuite/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -type f | head -n1)
           test -s "$APK"
-          python3 - "$APK" <<'PY'
-          import sys,zipfile
-          with zipfile.ZipFile(sys.argv[1]) as apk:
-              names=apk.namelist()
-              assert not any(n.startswith("META-INF/xposed/") for n in names), "host embeds Hook entry"
-              assert all(n.startswith("lib/arm64-v8a/") for n in names if n.startswith("lib/") and n.endswith(".so"))
-          PY
-          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$APK" | grep -F "package: name='com.yagay.YSuite.plugins'"
+          ANALYZER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name apkanalyzer | head -n1)
+          test -x "$ANALYZER"
+          "$ANALYZER" manifest print "$APK" > /tmp/ysuite-manifest.xml
+          python3 ysuite/tools/verify_single_suite.py /tmp/ysuite-manifest.xml "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$APK"
           mkdir -p artifacts
-          cp "$APK" artifacts/YSuite-plugin-host-arm64-debug.apk
+          cp "$APK" artifacts/YSuite-single-app-arm64-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: YSuite-plugin-host-arm64-debug
-          path: artifacts/YSuite-plugin-host-arm64-debug.apk
+          name: YSuite-single-app-arm64-debug
+          path: artifacts/YSuite-single-app-arm64-debug.apk
           if-no-files-found: error

@@ -30,6 +30,6 @@
 
         <activity
             android:name="com.yagay.YMiniGuard.MainActivity"
-            android:theme="@style/Theme.YMiniGuard" />
+            android:theme="@style/Theme.YMiniGuard" android:exported="false" />
     </application>
 </manifest>

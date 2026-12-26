@@ -57,7 +57,11 @@ class MainActivity : YComposeActivity() {
         Toast.makeText(this, getString(R.string.diagnostic_collecting, label), Toast.LENGTH_SHORT).show()
         lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) {
-                runCatching { SuiteLog.export(this@MainActivity, modules) }
+                runCatching {
+                    val sdk = runCatching { com.yagay.common.sdk.YCommonAndroid.get().diagnostics().toString() }
+                        .getOrElse { "Common SDK unavailable: " + it.javaClass.simpleName }
+                    SuiteLog.export(this@MainActivity, modules, sdk)
+                }
             }
             result.onSuccess { path ->
                 Toast.makeText(
@@ -84,14 +88,12 @@ class MainActivity : YComposeActivity() {
                 features.forEach { put(it.id, store.isEnabled(it)) }
             }
         }
-        val standaloneApps = remember {
-            mutableStateMapOf<String, StandaloneAppManager.Snapshot?>()
-        }
         var rootAvailable by remember { mutableStateOf<Boolean?>(null) }
         var xposedConnected by remember { mutableStateOf(SuiteXposedServiceBroker.isConnected()) }
         var permissions by remember { mutableStateOf(SuitePermissionState.snapshot(this)) }
         var resumeTick by remember { mutableIntStateOf(0) }
         val fullDiagnosticLabel = stringResource(R.string.diagnostic_full_label)
+        var permissionFeatureId by rememberSaveable { mutableStateOf<String?>(null) }
         var managementMode by rememberSaveable { mutableStateOf(false) }
         var managingFeatureId by rememberSaveable { mutableStateOf<String?>(null) }
         var settingsOpen by rememberSaveable { mutableStateOf(false) }
@@ -117,9 +119,11 @@ class MainActivity : YComposeActivity() {
             if (settingsModuleId != null) settingsModuleId = null else settingsOpen = false
         }
 
-        val openModule: (FeatureSpec, String) -> Unit = { feature, localizedName ->
+        val launchModule: (FeatureSpec, String) -> Unit = { feature, localizedName ->
             SuiteCrashTracker.markActiveFeature(this@MainActivity, feature.id)
             runCatching {
+                check(store.isEnabled(feature)) { "Plugin disabled" }
+                com.yagay.suite.core.FeatureRuntimeManager.enable(this@MainActivity, feature).getOrThrow()
                 startActivity(feature.createIntent(this@MainActivity).apply {
                     putExtra(YAppearanceStore.MODULE_EXTRA, feature.id)
                 })
@@ -157,21 +161,7 @@ class MainActivity : YComposeActivity() {
             }
             permissions = SuitePermissionState.snapshot(this@MainActivity)
 
-            val refreshedStandaloneApps = withContext(Dispatchers.IO) {
-                features.associate { feature ->
-                    val packageName = feature.standalonePackageName
-                    feature.id to if (feature.standaloneEnabled && !packageName.isNullOrBlank()) {
-                        if (rootAvailable == true && StandaloneAppManager.isManaged(this@MainActivity, packageName)) {
-                            StandaloneAppManager.reconcileManaged(this@MainActivity, packageName)
-                        }
-                        StandaloneAppManager.snapshot(this@MainActivity, packageName)
-                    } else {
-                        null
-                    }
-                }
-            }
-            standaloneApps.clear()
-            standaloneApps.putAll(refreshedStandaloneApps)
+
         }
 
         LaunchedEffect(Unit) {
@@ -193,6 +183,32 @@ class MainActivity : YComposeActivity() {
                 }
                 delay(1_000L)
             }
+        }
+
+        val openModule: (FeatureSpec, String) -> Unit = { feature, name ->
+            if (enabled[feature.id] == true) {
+                if (SuitePluginPermissions.needsReview(this@MainActivity, feature, rootAvailable, xposedConnected)) {
+                    permissionFeatureId = feature.id
+                } else {
+                    launchModule(feature, name)
+                }
+            }
+        }
+        val selectedPermissionFeature = features.firstOrNull { it.id == permissionFeatureId }
+        if (selectedPermissionFeature != null) {
+            SuitePluginPermissionDialog(
+                feature = selectedPermissionFeature,
+                label = localizedFeatureName(selectedPermissionFeature),
+                rootAvailable = rootAvailable,
+                xposedConnected = xposedConnected,
+                onDismiss = { permissionFeatureId = null },
+                onContinue = {
+                    permissionFeatureId = null
+                    if (enabled[selectedPermissionFeature.id] == true) {
+                        launchModule(selectedPermissionFeature, selectedPermissionFeature.name)
+                    }
+                },
+            )
         }
 
         if (settingsOpen) {
@@ -308,7 +324,6 @@ class MainActivity : YComposeActivity() {
                     items(managementFeatures.size, key = { managementFeatures[it].id }) { index ->
                     val feature = managementFeatures[index]
                     val localizedName = localizedFeatureName(feature)
-                    val standalone = standaloneApps[feature.id]
                     FeatureCard(
                         feature = feature,
                         localizedName = localizedName,
@@ -316,47 +331,9 @@ class MainActivity : YComposeActivity() {
                         isEnabled = enabled[feature.id] == true,
                         rootAvailable = rootAvailable,
                         xposedConnected = xposedConnected,
-                        standalone = standalone,
                         onEnabledChange = { next -> updateFeatureEnabled(feature, next) },
                         onOpen = { openModule(feature, localizedName) },
-                        onOpenStandalone = {
-                            val packageName = feature.standalonePackageName ?: return@FeatureCard
-                            if (!StandaloneAppManager.open(this@MainActivity, packageName)) {
-                                Toast.makeText(
-                                    this@MainActivity,
-                                    getString(R.string.error_open_standalone, localizedName),
-                                    Toast.LENGTH_LONG,
-                                ).show()
-                            }
-                        },
-                        onStandaloneSettings = {
-                            val packageName = feature.standalonePackageName ?: return@FeatureCard
-                            if (!StandaloneAppManager.openSettings(this@MainActivity, packageName)) {
-                                Toast.makeText(
-                                    this@MainActivity,
-                                    getString(R.string.error_open_standalone_settings, localizedName),
-                                    Toast.LENGTH_LONG,
-                                ).show()
-                            }
-                        },
-                        onStandaloneManagedChange = { next ->
-                            val packageName = feature.standalonePackageName ?: return@FeatureCard
-                            lifecycleScope.launch {
-                                val result = withContext(Dispatchers.IO) {
-                                    StandaloneAppManager.setManaged(this@MainActivity, packageName, next)
-                                }
-                                standaloneApps[feature.id] = withContext(Dispatchers.IO) {
-                                    StandaloneAppManager.snapshot(this@MainActivity, packageName)
-                                }
-                                if (!result.success) {
-                                    Toast.makeText(
-                                        this@MainActivity,
-                                        getString(R.string.error_manage_standalone, localizedName, result.message),
-                                        Toast.LENGTH_LONG,
-                                    ).show()
-                                }
-                            }
-                        },
+                        onPermissions = { permissionFeatureId = feature.id },
                         onExportLog = { exportDiagnostic(setOf(feature.id), localizedName) },
                     )
                     }
@@ -487,12 +464,9 @@ private fun FeatureCard(
     isEnabled: Boolean,
     rootAvailable: Boolean?,
     xposedConnected: Boolean,
-    standalone: StandaloneAppManager.Snapshot?,
     onEnabledChange: (Boolean) -> Unit,
     onOpen: () -> Unit,
-    onOpenStandalone: () -> Unit,
-    onStandaloneSettings: () -> Unit,
-    onStandaloneManagedChange: (Boolean) -> Unit,
+    onPermissions: () -> Unit,
     onExportLog: () -> Unit,
 ) {
     val capabilities = feature.sharedCapabilities
@@ -505,65 +479,6 @@ private fun FeatureCard(
         subtitle = localizedDescription,
         detail = capabilities?.let { stringResource(R.string.shared_capabilities, it) },
     ) {
-        if (feature.standaloneEnabled) {
-            val standaloneValue = when {
-                standalone == null -> stringResource(R.string.status_checking)
-                !standalone.installed -> stringResource(R.string.status_not_installed)
-                standalone.versionName != null && standalone.versionCode != null -> stringResource(
-                    R.string.standalone_installed_version,
-                    standalone.versionName,
-                    standalone.versionCode,
-                )
-                else -> stringResource(R.string.standalone_installed_unknown_version)
-            }
-            val standaloneTone = when {
-                standalone == null -> YStatusTone.Neutral
-                standalone.installed -> YStatusTone.Good
-                else -> YStatusTone.Warning
-            }
-            YStatusLine(
-                label = stringResource(R.string.standalone_app),
-                value = standaloneValue,
-                tone = standaloneTone,
-            )
-            feature.standalonePackageName?.let { packageName ->
-                Text(
-                    text = stringResource(R.string.standalone_package, packageName),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            if (standalone?.installed == true) {
-                val launcherValue = when {
-                    !standalone.launcherAliasSupported -> stringResource(R.string.launcher_alias_update_required)
-                    standalone.launcherHidden -> stringResource(R.string.status_hidden)
-                    else -> stringResource(R.string.status_visible)
-                }
-                YStatusLine(
-                    label = stringResource(R.string.launcher_entry),
-                    value = launcherValue,
-                    tone = when {
-                        !standalone.launcherAliasSupported -> YStatusTone.Warning
-                        standalone.launcherHidden -> YStatusTone.Good
-                        else -> YStatusTone.Neutral
-                    },
-                )
-                YSwitchItem(
-                    title = stringResource(R.string.manage_standalone),
-                    subtitle = if (standalone.launcherAliasSupported) {
-                        stringResource(R.string.manage_standalone_summary)
-                    } else {
-                        stringResource(R.string.manage_standalone_update_summary)
-                    },
-                    checked = standalone.managed,
-                    enabled = standalone.launcherAliasSupported && rootAvailable == true,
-                    onCheckedChange = onStandaloneManagedChange,
-                )
-                if (feature.requiresHook && standalone.managed) {
-                    HostWarning(stringResource(R.string.warning_standalone_hook_owner))
-                }
-            }
-        }
-
         if (feature.requiresRoot && rootAvailable != true) {
             YStatusLine(
                 stringResource(R.string.capability_root),
@@ -600,20 +515,8 @@ private fun FeatureCard(
                 onClick = onExportLog,
             )
         }
-        if (feature.standaloneEnabled && standalone?.installed == true) {
-            YHorizontalActions {
-                if (standalone.launchable) {
-                    YSecondaryButton(
-                        text = stringResource(R.string.open_standalone),
-                        onClick = onOpenStandalone,
-                    )
-                }
-                YSecondaryButton(
-                    text = stringResource(R.string.standalone_settings),
-                    onClick = onStandaloneSettings,
-                )
-            }
-        }
+        YSecondaryButton(text = stringResource(R.string.plugin_permissions_title), onClick = onPermissions)
+
     }
 }
 
@@ -646,7 +549,7 @@ private fun localizedFeatureDescription(feature: FeatureSpec): String = when (fe
 }
 
 @Composable
-private fun localizedCapabilityName(capability: SuiteCapability): String = when (capability) {
+internal fun localizedCapabilityName(capability: SuiteCapability): String = when (capability) {
     SuiteCapability.ROOT -> stringResource(R.string.capability_root)
     SuiteCapability.LSPOSED -> stringResource(R.string.capability_lsposed)
     SuiteCapability.ACCESSIBILITY -> stringResource(R.string.capability_accessibility)

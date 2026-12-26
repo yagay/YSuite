@@ -1,27 +1,42 @@
-# YSuite — independent integration manager
+# YSuite — single application / built-in plugin host
 
-**YSuite is the management entry point; YCommon is a generic SDK; every plugin is an independent APK.**
-The default main-branch CI builds only `plugin-host`, using pinned Common Core, UI and Services.
-No embedded feature, LSPosed entry, DexKit, fixed package list, or copied UI framework is included.
-Plugins declare their own protocol entry and optional release repository, and may run without YSuite.
-Different-signature declarations are visible and can be opened; private status and locale still require authorization/signatures.
-The ARM64 Debug package uses `com.yagay.YSuite.plugins` for coexistence. Replacing a signed embedded APK requires migration and signing checks; no automatic replacement or deletion is performed.
+YSuite 2.0.0-alpha.1 is the sole primary Android application (`com.yagay.YSuite`).
+Its eleven existing feature libraries are built into one ARM64 APK; their private
+Activities use the same app task, process-owned services and settings. The generated
+feature catalog controls their independent runtime switches and capability declarations.
+The former independent manager at `plugin-host/` is retained as migration source only.
 
-Build: `gradle -p plugin-host -PycommonRepository=/path/to/sdk-repository assembleDebug`.
-See [manager documentation](plugin-host/README.md). The old monorepo remains available only as a legacy/manual build and migration source; do not run duplicate Hook scopes.
+YCommon Core 1.0.0-rc.2 is pinned in `suite/ycommon.lock.json` and loaded once per
+unlocked host process. The existing typed YSuite feature service/permission contract
+remains the business-facing adapter; no new duplicate Root, notification or accessibility
+service is introduced.
 
----
+Each built-in plugin can query and explicitly request declared capabilities through
+the existing host broker. The host shows missing capabilities at entry, supports
+continuing without missing optional capabilities, and does not silently grant Android
+permissions or assume that a connected LSPosed service proves target hooks succeeded.
 
-## Legacy embedded edition (retained for migration only)
+The current built-in feature plugins are linked at build time. They can be enabled or
+disabled separately; they are not independently installable extension APKs in this
+alpha. Do not load arbitrary third-party DEX into the privileged host. The old standalone
+composer and separate manager are not the primary distribution. Do not automatically
+uninstall legacy packages or copy their data. Independently installed no-launcher
+extensions require a separate authenticated execution/page protocol before delivery.
 
+## Build the current single app
 
-YSuite is the monorepo for the Android/LSPosed projects that share one host runtime, one UI system and one set of platform-facing infrastructure.
+Publish the pinned YCommon Core to its local Maven repository, then run:
 
-## Architecture in one sentence
+```sh
+gradle -p /path/to/YCommon/common-build -PycommonBaseOnly=true :core:publishAllPublicationsToSdkLocalRepository
+gradle -PycommonRepository=/path/to/YCommon/common-build/build/sdk-repository :suite:assembleDebug
+```
 
-**YSuite is the only full production app; every product area is a reusable Feature, and any Feature can be packaged into a standalone APK on demand by the generic standalone host.**
+Main CI verifies the generated catalog, one launcher, one LSPosed entry,
+all eleven private entry Activities, signing and ARM64 packaging. It builds only
+the integrated host; legacy builds are not part of the primary workflow.
 
-Feature business code is never copied between the combined app and standalone builds.
+## Legacy monorepo reference (retained for migration)
 
 ## Repository layout
 
@@ -112,15 +127,8 @@ Before changing shared or integrated behavior, check:
 - `docs/ARCHITECTURE.md`
 - `docs/MONOREPO_MIGRATION.md`
 
-## YSuite 1.0 plugin-only manager
+## External extension development
 
-See [plugin-host](plugin-host/README.md). The legacy embedded host is retained for non-destructive migration; the new debug host has no embedded Hook code.
-
-## 独立插件开发（主架构）
-
-[plugin-host](plugin-host/README.md) 是 YSuite 管理器；[plugins](plugins/README.md) 是独立插件工作区。
-YCommon 仍独立发布，插件目录不参与管理器编译。通过 `tools/plugin_manager.py` 创建、构建、升级
-和发布插件，CI 按实际变化发现项目，不维护插件名单。旧根工程保留为兼容构建。
-
-Fork 插件可使用 [独立上游同步机制](upstreams/README.md) 保留上游历史并单独更新。
-同步候选分支经检查后创建 PR，不直接覆盖 main。
+The older [independent APK workspace](plugins/README.md) and [upstream tracking](upstreams/README.md)
+are preserved for migration/reference. They do not register independently installed code
+in the new privileged host.

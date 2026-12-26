@@ -55,6 +55,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
+    private static final com.yagay.suite.api.FeatureServices SERVICES = com.yagay.suite.api.FeatureServices.of("ynotify");
     private static final String FILTER_ALL = EventFilters.ALL;
     private static final String FILTER_HEADS_UP = EventFilters.HEADS_UP;
     private static final String FILTER_BUBBLE = EventFilters.BUBBLE;
@@ -304,32 +305,19 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void openNotificationListenerSettings() {
-        ComponentName component = ServiceGrantStatus.notificationListenerComponent(this);
-        try {
-            Intent detail = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
-                    .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
-                            component.flattenToString());
-            startActivity(detail);
-            return;
-        } catch (Throwable ignored) { }
-        try {
-            startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
-        } catch (Throwable t) {
+        com.yagay.suite.api.HostCapabilityRequestResult result = SERVICES.requestCapability(
+                this, com.yagay.suite.api.HostCapability.NOTIFICATION_LISTENER);
+        if (result == com.yagay.suite.api.HostCapabilityRequestResult.FAILED ||
+                result == com.yagay.suite.api.HostCapabilityRequestResult.NOT_DECLARED) {
             Toast.makeText(this, R.string.ynotify_cannot_open_notification_settings, Toast.LENGTH_LONG).show();
         }
     }
 
     private void openAccessibilityServiceSettings() {
-        ComponentName component = ServiceGrantStatus.accessibilityComponent(this);
-        try {
-            Intent detail = new Intent(ACTION_ACCESSIBILITY_DETAILS_SETTINGS)
-                    .putExtra(Intent.EXTRA_COMPONENT_NAME, component);
-            startActivity(detail);
-            return;
-        } catch (Throwable ignored) { }
-        try {
-            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-        } catch (Throwable t) {
+        com.yagay.suite.api.HostCapabilityRequestResult result = SERVICES.requestCapability(
+                this, com.yagay.suite.api.HostCapability.ACCESSIBILITY);
+        if (result == com.yagay.suite.api.HostCapabilityRequestResult.FAILED ||
+                result == com.yagay.suite.api.HostCapabilityRequestResult.NOT_DECLARED) {
             Toast.makeText(this, R.string.ynotify_cannot_open_accessibility_settings, Toast.LENGTH_LONG).show();
         }
     }

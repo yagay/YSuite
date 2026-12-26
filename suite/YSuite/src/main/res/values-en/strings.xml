@@ -3,4 +3,11 @@
     <string name="suite_accessibility_service_label">YSuite Accessibility</string>
     <string name="suite_accessibility_service_desc">Provides one shared accessibility service for YSuite features, including window inspection, gestures, screenshots, and UI event capture.</string>
     <string name="suite_notification_listener_label">YSuite Notification Access</string>
+    <string name="plugin_permissions_title">Plugin permissions</string>
+    <string name="plugin_permissions_for">%1$s · permissions</string>
+    <string name="plugin_permissions_explanation">Permissions are owned by YSuite. Grant only what you need; you can continue without unavailable capabilities.</string>
+    <string name="plugin_permission_request">Request %1$s</string>
+    <string name="plugin_permission_manual">Complete authorization in the relevant system or framework manager, then return to YSuite.</string>
+    <string name="plugin_permission_failed">Unable to open authorization.</string>
+    <string name="plugin_permission_continue">Open plugin</string>
 </resources>

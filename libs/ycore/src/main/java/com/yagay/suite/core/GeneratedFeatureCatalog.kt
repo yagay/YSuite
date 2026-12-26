@@ -29,7 +29,7 @@ internal object GeneratedFeatureCatalog {
             runtimeInitializerClassName = "com.yagay.ydiag.YDiagRuntime",
             standalonePackageName = "com.yagay.ydiag",
             standaloneEnabled = true,
-            sharedCapabilities = setOf(SuiteCapability.ROOT, SuiteCapability.LSPOSED),
+            sharedCapabilities = setOf(SuiteCapability.ROOT, SuiteCapability.LSPOSED, SuiteCapability.NOTIFICATIONS),
             accessibilityBridgeClassName = null,
             notificationListenerBridgeClassName = null,
             bootReceiverClassName = null,

@@ -5,7 +5,7 @@
     <application>
         <activity
             android:name="com.yagay.YNFC.MainActivity"
-            android:theme="@style/Theme.YNFC" />
+            android:theme="@style/Theme.YNFC" android:exported="false" />
         <provider
             android:name="com.yagay.YNFC.ConfigProvider"
             android:authorities="${ynfcConfigAuthority}"
