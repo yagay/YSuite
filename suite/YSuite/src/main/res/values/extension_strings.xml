@@ -8,4 +8,16 @@
     <string name="extension_none">No compatible independently installed plugins.</string>
     <string name="extension_uninstall">Uninstall plugin</string>
     <string name="extension_operation_failed">Plugin operation failed: %1$s</string>
+    <string name="extension_yparam_apps">Select an application</string>
+    <string name="extension_yparam_search">Search app or package</string>
+    <string name="extension_yparam_system">Include system apps</string>
+    <string name="extension_yparam_configured">Configured only</string>
+    <string name="extension_yparam_edit">Edit app parameters</string>
+    <string name="extension_yparam_scope">Request LSPosed scope</string>
+    <string name="extension_yparam_scope_yes">Included in scope</string>
+    <string name="extension_yparam_scope_no">Not in scope</string>
+    <string name="extension_yparam_save">Save</string>
+    <string name="extension_yparam_clear">Reset all parameters for this app</string>
+    <string name="extension_yparam_saved">Configuration saved to Suite LSPosed preferences</string>
+    <string name="extension_yparam_default">Blank = original value</string>
 </resources>

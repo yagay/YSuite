@@ -99,3 +99,5 @@ rebuiltModules.forEach { module ->
 // Independently installable plugin APKs are never linked into :suite.
 include(":extension-diagnostics")
 project(":extension-diagnostics").projectDir = file("extensions/diagnostics")
+include(":extension-yparam")
+project(":extension-yparam").projectDir = file("extensions/yparam")

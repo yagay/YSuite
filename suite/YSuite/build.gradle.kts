@@ -4,7 +4,7 @@ plugins {
 }
 
 val suiteHostVersionCode = providers.gradleProperty("ySuiteHostVersionCode")
-    .orNull?.toIntOrNull() ?: 64
+    .orNull?.toIntOrNull() ?: 65
 val suiteAbiFilters = providers.gradleProperty("ySuiteAbiFilters")
     .orNull
     ?.split(',')
@@ -29,7 +29,7 @@ android {
         minSdk = 31
         targetSdk = 37
         versionCode = suiteHostVersionCode
-        versionName = "2.0.0-alpha.2"
+        versionName = "2.0.0-alpha.3"
 
         // YSuite is currently distributed for modern ARM64 Android devices. Keeping the ABI list
         // at the application boundary prevents transitive OCR/OpenCV/ONNX AARs from re-introducing

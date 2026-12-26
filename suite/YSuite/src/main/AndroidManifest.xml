@@ -29,6 +29,7 @@
         </activity>
 
         <activity android:name=".extensions.ExtensionCenterActivity" android:exported="false" />
+        <activity android:name=".extensions.YParamExtensionEditorActivity" android:exported="false" />
         <provider android:name=".extensions.ExtensionInstallProvider"
             android:authorities="${applicationId}.extension_install"
             android:exported="false" android:grantUriPermissions="true">

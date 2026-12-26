@@ -11,13 +11,14 @@ import android.os.Looper
 import android.os.Message
 import android.os.Messenger
 import com.yagay.suite.api.extensions.SuiteExtensionProtocol as Protocol
+import com.yagay.suite.api.extensions.YParamExtensionContract as YParam
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeout
 import java.util.UUID
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-internal data class ExtensionPage(val title: String, val body: String, val hostAction: String?)
+internal data class ExtensionPage(val title: String, val body: String, val hostAction: String?, val fields: List<YParam.Field> = emptyList())
 
 /** One short-lived authenticated request. No plugin code executes in the Suite process. */
 internal object ExtensionPageClient {
@@ -48,7 +49,11 @@ internal object ExtensionPageClient {
                     val body = data.getString(Protocol.KEY_BODY)
                     val action = data.getString(Protocol.KEY_ACTION)
                     require(Protocol.validPage(title, body, action))
-                    ExtensionPage(title!!, body!!, action)
+                    val fields = if (action == YParam.ACTION) {
+                        require(plugin.id == YParam.ID && plugin.packageName == YParam.PACKAGE)
+                        YParam.parseFields(data.getStringArrayList(YParam.KEY_FIELDS))
+                    } else emptyList()
+                    ExtensionPage(title!!, body!!, action, fields)
                 }.onSuccess { page ->
                     release()
                     if (continuation.isActive) continuation.resume(page)
@@ -62,7 +67,10 @@ internal object ExtensionPageClient {
                         require(name == plugin.service)
                         val request = Message.obtain(null, Protocol.PAGE_REQUEST).apply {
                             replyTo = reply
-                            data = Bundle().apply { putString(Protocol.KEY_NONCE, nonce) }
+                            data = Bundle().apply {
+                                putString(Protocol.KEY_NONCE, nonce)
+                                putString(YParam.KEY_LOCALE, context.resources.configuration.locales[0].toLanguageTag())
+                            }
                         }
                         Messenger(service).send(request)
                     }.onFailure { fail(it) }

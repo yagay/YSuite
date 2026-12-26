@@ -63,9 +63,9 @@ jobs:
           assert json.load(open("ycommon/common-version.json"))["version"]==lock["version"]
           PY
           gradle -p ycommon/common-build -PycommonBaseOnly=true :core:publishAllPublicationsToSdkLocalRepository --stacktrace
-      - name: Assemble host, independent diagnostic extension and run JVM regressions
+      - name: Assemble host, independent diagnostic and YParam extensions and run JVM regressions
         run: |
-          gradle -p ysuite -PycommonRepository="$PWD/ycommon/common-build/build/sdk-repository" --max-workers=2 --stacktrace :suite:assembleDebug :extension-diagnostics:assembleDebug :suite:testDebugUnitTest :core:testDebugUnitTest :api:testDebugUnitTest
+          gradle -p ysuite -PycommonRepository="$PWD/ycommon/common-build/build/sdk-repository" --max-workers=2 --stacktrace :suite:assembleDebug :extension-diagnostics:assembleDebug :extension-yparam:assembleDebug :suite:testDebugUnitTest :core:testDebugUnitTest :api:testDebugUnitTest
       - name: Validate actual APK composition
         run: |
           APK=$(find ysuite/suite/YSuite/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -type f | head -n1)
@@ -80,11 +80,17 @@ jobs:
           PLUGIN=$(find ysuite/extensions/diagnostics/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -type f | head -n1)
           test -s "$PLUGIN"
           "$ANALYZER" manifest print "$PLUGIN" > /tmp/ysuite-extension-manifest.xml
-          python3 ysuite/tools/verify_hosted_extension.py /tmp/ysuite-manifest.xml "$APK" /tmp/ysuite-extension-manifest.xml "$PLUGIN"
+          YPARAM=$(find ysuite/extensions/yparam/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -type f | head -n1)
+          test -s "$YPARAM"
+          "$ANALYZER" manifest print "$YPARAM" > /tmp/ysuite-yparam-manifest.xml
+          python3 ysuite/tools/verify_hosted_extension.py /tmp/ysuite-manifest.xml "$APK" /tmp/ysuite-extension-manifest.xml "$PLUGIN" /tmp/ysuite-yparam-manifest.xml "$YPARAM"
           HOST_CERT=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK" | grep "certificate SHA-256 digest")
           PLUGIN_CERT=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$PLUGIN" | grep "certificate SHA-256 digest")
           test -n "$HOST_CERT" && test "$HOST_CERT" = "$PLUGIN_CERT"
+          YPARAM_CERT=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$YPARAM" | grep "certificate SHA-256 digest")
+          test "$HOST_CERT" = "$YPARAM_CERT"
           cp "$PLUGIN" artifacts/YSuite-diagnostics-extension-debug.apk
+          cp "$YPARAM" artifacts/YSuite-yparam-extension-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: YSuite-host-and-independent-extension-debug

@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.yagay.YSuite.R
 import com.yagay.suite.api.extensions.SuiteExtensionProtocol as Protocol
+import com.yagay.suite.api.extensions.YParamExtensionContract as YParam
 import com.yagay.suite.core.SuiteLog
 import com.yagay.yui.*
 import kotlinx.coroutines.CancellationException
@@ -129,6 +130,12 @@ class ExtensionCenterActivity : YComposeActivity() {
                     item {
                         YSection(title = remote.title, subtitle = plugin.label) {
                             YUiText(remote.body)
+                            if (remote.hostAction == YParam.ACTION && plugin.id == YParam.ID && plugin.packageName == YParam.PACKAGE) {
+                                YPrimaryButton(stringResource(R.string.extension_yparam_edit), enabled = !busy, onClick = {
+                                    startActivity(Intent(this@ExtensionCenterActivity, YParamExtensionEditorActivity::class.java)
+                                        .putExtra("epoch", plugin.installEpoch).putExtra("version", plugin.versionCode))
+                                })
+                            }
                             if (remote.hostAction == Protocol.ACTION_EXPORT_DIAGNOSTICS) {
                                 YPrimaryButton(stringResource(R.string.export_full_diagnostic), enabled = !busy, onClick = {
                                     // Known host action only. No arbitrary command, parameters or privileges.

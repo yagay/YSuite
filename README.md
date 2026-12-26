@@ -1,6 +1,6 @@
 # YSuite — single application / built-in plugin host
 
-YSuite 2.0.0-alpha.2 is the sole primary Android application (`com.yagay.YSuite`).
+YSuite 2.0.0-alpha.3 is the sole primary Android application (`com.yagay.YSuite`).
 Its eleven existing feature libraries are built into one ARM64 APK; their private
 Activities use the same app task, process-owned services and settings. The generated
 feature catalog controls their independent runtime switches and capability declarations.

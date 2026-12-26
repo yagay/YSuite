@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries><package android:name="com.yagay.YSuite" /></queries>
+    <application android:label="YParam" android:allowBackup="false" android:supportsRtl="true">
+        <service android:name=".YParamExtensionService"
+            android:exported="true" android:permission="com.yagay.YSuite.permission.BIND_EXTENSION">
+            <intent-filter><action android:name="com.yagay.ysuite.extension.BIND" /></intent-filter>
+            <meta-data android:name="com.yagay.ysuite.extension.ID" android:value="yparam-settings" />
+            <meta-data android:name="com.yagay.ysuite.extension.PROTOCOL" android:value="1" />
+        </service>
+    </application>
+</manifest>

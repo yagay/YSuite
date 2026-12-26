@@ -1,4 +1,4 @@
-# YSuite independent extension platform (2.0.0-alpha.2)
+# YSuite independent extension platform (2.0.0-alpha.3)
 
 The Suite app stays the only launcher. The independent diagnostics extension
 (`com.yagay.ysuite.extension.diagnostics`) is a separate APK with no Activity,
@@ -30,7 +30,7 @@ one compatible service per package/ID, checks current signer sets, rejects
 launchable installed packages, and starts no plugin Activity. A bounded Messenger
 exchange uses an explicit component, UID verification, a nonce and a five-second
 timeout; the extension independently verifies the Suite package and signing
-identity. The only host action is diagnostics export initiated by a user action;
+identity. Host actions are limited to diagnostics export and the YParam editor, each initiated by a user action;
 there is no general command/Intent/DEX interface. Lifecycle events and rescans
 invalidate stale pages. Enabled state is stored by package and plugin ID and is
 removed when the package disappears or becomes incompatible; a reinstall gets a new install epoch and requires enabling again. The document
@@ -59,3 +59,17 @@ existing YDiag. Each module requires a separate migration:
 Migration targets: YFloat, YMiniGuard, YEntryCleaner, YNotify, YPower, YDiag, YNFC,
 YTaskManager, YParam, YDownload and YFiles. This alpha ships the real installation
 and page protocol, not a completed port of these modules.
+
+## First real capability adapter: YParam settings extension
+
+The separately installable `com.yagay.ysuite.extension.yparam` supplies a complete 26-field
+parameter form over the authenticated Messenger page contract. Without its enabled APK,
+the independent editor does not accept calls. Suite enumerates applications, filters them,
+reads/writes the existing `ConfigRepository`, resets values, and requests LSPosed scope
+for the chosen installed package, with strict field/type/range checks and session
+revalidation on use. The plugin obtains no root, Android permissions, raw preference keys,
+shell access or arbitrary Hook entry. The existing embedded YParam runtime and UI remain
+as a transition path; this is a real configuration adapter, not a full removal of YParam
+from the host. Plugin uninstall stops the independent editor; it does not clear the embedded
+runtime, its stored overrides or its LSPosed scopes. Presets and baseline display, independent
+lifecycle ownership for YParam and other ten feature ports still require migration.

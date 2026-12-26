@@ -23,7 +23,7 @@ object SuiteExtensionProtocol {
     fun validId(id: String): Boolean = id.matches(Regex("[a-z][a-z0-9_-]{1,63}"))
 
     fun supportedAction(action: String?): Boolean =
-        action == null || action == ACTION_EXPORT_DIAGNOSTICS
+        action == null || action == ACTION_EXPORT_DIAGNOSTICS || action == YParamExtensionContract.ACTION
 
     fun validPage(title: String?, body: String?, action: String?): Boolean =
         title != null && title.isNotBlank() && title.length <= MAX_TITLE &&
