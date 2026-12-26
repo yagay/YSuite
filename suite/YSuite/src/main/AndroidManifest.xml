@@ -2,7 +2,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <permission android:name="com.yagay.YSuite.permission.BIND_EXTENSION" android:protectionLevel="signature" />
+    <uses-permission android:name="com.yagay.YSuite.permission.BIND_EXTENSION" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <queries>
+        <intent><action android:name="com.yagay.ysuite.extension.BIND" /></intent>
+    </queries>
 
     <application
         android:name=".YSuiteApp"
@@ -20,6 +27,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity android:name=".extensions.ExtensionCenterActivity" android:exported="false" />
+        <provider android:name=".extensions.ExtensionInstallProvider"
+            android:authorities="${applicationId}.extension_install"
+            android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/extension_install_paths" />
+        </provider>
 
         <!-- One host-owned file-share surface for every embedded feature. -->
         <provider

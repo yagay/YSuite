@@ -95,3 +95,7 @@ rebuiltModules.forEach { module ->
     include(gradleName)
     project(gradleName).projectDir = file("next/" + module.replace(':', '/'))
 }
+
+// Independently installable plugin APKs are never linked into :suite.
+include(":extension-diagnostics")
+project(":extension-diagnostics").projectDir = file("extensions/diagnostics")

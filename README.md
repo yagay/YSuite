@@ -1,6 +1,6 @@
 # YSuite — single application / built-in plugin host
 
-YSuite 2.0.0-alpha.1 is the sole primary Android application (`com.yagay.YSuite`).
+YSuite 2.0.0-alpha.2 is the sole primary Android application (`com.yagay.YSuite`).
 Its eleven existing feature libraries are built into one ARM64 APK; their private
 Activities use the same app task, process-owned services and settings. The generated
 feature catalog controls their independent runtime switches and capability declarations.
@@ -16,12 +16,15 @@ the existing host broker. The host shows missing capabilities at entry, supports
 continuing without missing optional capabilities, and does not silently grant Android
 permissions or assume that a connected LSPosed service proves target hooks succeeded.
 
-The current built-in feature plugins are linked at build time. They can be enabled or
-disabled separately; they are not independently installable extension APKs in this
-alpha. Do not load arbitrary third-party DEX into the privileged host. The old standalone
-composer and separate manager are not the primary distribution. Do not automatically
-uninstall legacy packages or copy their data. Independently installed no-launcher
-extensions require a separate authenticated execution/page protocol before delivery.
+The eleven legacy built-in feature plugins are still linked at build time during
+migration. The host now also has a real independent extension center: select a signed
+APK using Android's document picker, confirm install/update/uninstall through Android,
+discover a no-launcher plugin service, enable/disable it, and render its bounded page
+inside Suite. The independently packaged diagnostic extension is a reference extension
+with its own PID/heap readout and an explicitly user-triggered host diagnostic export;
+it does not replace YDiag or grant a plugin Root/LSPosed access. No arbitrary code
+is loaded into the privileged host, and legacy packages are not silently replaced.
+See [independent extension protocol and migration](docs/INDEPENDENT_EXTENSIONS.md).
 
 ## Build the current single app
 

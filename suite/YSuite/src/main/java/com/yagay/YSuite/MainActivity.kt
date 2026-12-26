@@ -256,6 +256,7 @@ class MainActivity : YComposeActivity() {
                     xposedConnected = xposedConnected,
                     padding = scaffoldPadding,
                     onOpen = openModule,
+                    onExtensions = { startActivity(android.content.Intent(this@MainActivity, com.yagay.YSuite.extensions.ExtensionCenterActivity::class.java)) },
                     onManage = { featureId ->
                         managingFeatureId = featureId
                         managementMode = true
@@ -295,6 +296,12 @@ class MainActivity : YComposeActivity() {
                         )
                     }
                     if (managingFeatureId == null) {
+                        item {
+                            YPrimaryButton(
+                                text = stringResource(R.string.extension_center_title),
+                                onClick = { startActivity(android.content.Intent(this@MainActivity, com.yagay.YSuite.extensions.ExtensionCenterActivity::class.java)) },
+                            )
+                        }
                         item {
                             RuntimeEnvironmentCard(
                         featureCount = features.size,

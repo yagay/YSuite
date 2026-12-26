@@ -95,6 +95,7 @@ internal fun CompactSuiteHome(
     padding: PaddingValues,
     onOpen: (FeatureSpec, String) -> Unit,
     onManage: (String?) -> Unit,
+    onExtensions: () -> Unit,
     onToggleEnabled: (FeatureSpec, Boolean) -> Unit,
     onExportModule: (FeatureSpec, String) -> Unit,
     onExportAll: () -> Unit,
@@ -180,6 +181,14 @@ internal fun CompactSuiteHome(
                     modifier = Modifier.size(LocalYAppearance.current.iconVisualSizeDp.dp),
                 )
             }
+        }
+
+        item(key = "independent_plugins") {
+            com.yagay.yui.YSecondaryButton(
+                text = stringResource(R.string.extension_center_title),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = appearance.screenPaddingDp.dp),
+                onClick = onExtensions,
+            )
         }
 
         item(key = "home_actions") {

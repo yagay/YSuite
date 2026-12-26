@@ -1,0 +1,11 @@
+<resources>
+    <string name="extension_center_title">独立插件中心</string>
+    <string name="extension_install_title">安装或更新插件</string>
+    <string name="extension_install_summary">请选择与 Suite 签名一致的插件 APK，由 Android 确认安装。迁移期间内置功能仍独立管理。</string>
+    <string name="extension_choose_apk">选择插件 APK</string>
+    <string name="extension_refresh">刷新已安装插件</string>
+    <string name="extension_confirm_install">安装 / 更新</string>
+    <string name="extension_none">没有兼容的独立插件。</string>
+    <string name="extension_uninstall">卸载插件</string>
+    <string name="extension_operation_failed">插件操作失败：%1$s</string>
+</resources>

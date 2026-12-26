@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Suite Diagnostics Extension</string>
+    <string name="runtime_body">Independent plugin process: %1$d\nUsed Java heap: %2$d MB\nThe host can export its existing diagnostics when you choose the action below.</string>
+</resources>

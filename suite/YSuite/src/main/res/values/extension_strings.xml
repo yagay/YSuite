@@ -1,0 +1,11 @@
+<resources>
+    <string name="extension_center_title">Independent plugins</string>
+    <string name="extension_install_title">Install or update plugin</string>
+    <string name="extension_install_summary">Select a signed Suite plugin APK. Android confirms installation. Existing built-in modules are managed separately during migration.</string>
+    <string name="extension_choose_apk">Select plugin APK</string>
+    <string name="extension_refresh">Refresh installed plugins</string>
+    <string name="extension_confirm_install">Install / update</string>
+    <string name="extension_none">No compatible independently installed plugins.</string>
+    <string name="extension_uninstall">Uninstall plugin</string>
+    <string name="extension_operation_failed">Plugin operation failed: %1$s</string>
+</resources>

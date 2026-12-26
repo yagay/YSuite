@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Suite 诊断扩展</string>
+    <string name="runtime_body">独立插件进程：%1$d\nJava 堆已使用：%2$d MB\n点击下方操作可由 Suite 导出现有宿主诊断日志。</string>
+</resources>
