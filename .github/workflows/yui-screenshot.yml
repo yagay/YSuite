@@ -69,6 +69,17 @@ jobs:
       - name: Render YUI screenshot previews
         run: gradle --no-daemon --stacktrace :ui:recordRoborazziDebug
 
+      - name: Upload YUI test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: YUI-test-diagnostics
+          path: |
+            libs/yui/build/test-results/testDebugUnitTest
+            libs/yui/build/reports/tests/testDebugUnitTest
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Upload YUI screenshot previews
         uses: actions/upload-artifact@v4
         with:
