@@ -3,6 +3,7 @@ package com.yagay.YSuite.extensions
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
@@ -30,6 +31,8 @@ class ExtensionCenterActivity : YComposeActivity() {
         var status by remember { mutableStateOf<String?>(null) }
         var revision by remember { mutableIntStateOf(0) }
         var busy by remember { mutableStateOf(false) }
+
+        BackHandler(enabled = page != null) { page = null; selected = null }
 
         fun refresh() {
             revision++
@@ -101,7 +104,7 @@ class ExtensionCenterActivity : YComposeActivity() {
                     } ?: error("Extension disabled or no longer installed")
                     val remote = ExtensionPageClient.fetch(applicationContext, current)
                     if (openingRevision == revision && withContext(Dispatchers.IO) {
-                            manager.scan().any { it.service == current.service && it.enabled && it.uid == current.uid && it.versionCode == current.versionCode }
+                            manager.scan().any { it.service == current.service && it.enabled && it.uid == current.uid && it.installEpoch == current.installEpoch && it.versionCode == current.versionCode }
                         }) {
                         selected = current
                         page = remote
@@ -133,7 +136,7 @@ class ExtensionCenterActivity : YComposeActivity() {
                                     scope.launch {
                                         try {
                                             val path = withContext(Dispatchers.IO) {
-                                                check(manager.scan().any { it.service == plugin.service && it.enabled })
+                                                check(manager.scan().any { it.service == plugin.service && it.enabled && it.installEpoch == plugin.installEpoch && it.versionCode == plugin.versionCode })
                                                 SuiteLog.export(this@ExtensionCenterActivity, null, "Independent extension: " + plugin.id)
                                             }
                                             status = getString(R.string.diagnostic_saved, plugin.label, path)

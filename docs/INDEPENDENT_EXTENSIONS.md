@@ -33,9 +33,9 @@ timeout; the extension independently verifies the Suite package and signing
 identity. The only host action is diagnostics export initiated by a user action;
 there is no general command/Intent/DEX interface. Lifecycle events and rescans
 invalidate stale pages. Enabled state is stored by package and plugin ID and is
-removed when the package disappears or becomes incompatible. The document
+removed when the package disappears or becomes incompatible; a reinstall gets a new install epoch and requires enabling again. The document
 installer stages up to 128 MiB in a private cache and requires compatible metadata
-and a matching signing certificate. Android verifies and confirms installation.
+and a matching signing certificate. V1 rejects permission requests, Activity/receiver components, exported providers, multiple services, split packages and independent Xposed metadata before installation and during discovery. Android verifies and confirms installation.
 Installed discovery rejects launcher entries; archive service metadata is a
 preflight check, not a replacement for Android's package installer verification.
 Local files are the initial install source; a trusted signed repository/catalog

@@ -13,6 +13,7 @@ import com.yagay.suite.core.FeatureRegistry
 import java.io.File
 import java.security.MessageDigest
 import java.util.UUID
+import java.util.zip.ZipFile
 
 internal data class ExtensionInfo(
     val id: String,
@@ -22,6 +23,7 @@ internal data class ExtensionInfo(
     val version: String,
     val versionCode: Long,
     val uid: Int,
+    val installEpoch: Long,
     val enabled: Boolean,
 )
 
@@ -55,7 +57,32 @@ internal class ExtensionManager(private val context: Context) {
             service.metaData?.getInt(Protocol.META_VERSION, -1) == Protocol.VERSION &&
             id(service) != null
 
-    private fun stateKey(packageName: String, id: String) = "$packageName:$id"
+    private fun stateKey(packageName: String, id: String, epoch: Long) = "$packageName:$id:$epoch"
+
+    private fun packageBoundary(info: PackageInfo, apk: File): Boolean {
+        // V1 is strictly a single APK with one service and no independent Android
+        // permissions, Activities, boot receivers or exported provider surfaces.
+        if (!info.activities.isNullOrEmpty() || !info.receivers.isNullOrEmpty() ||
+            !info.requestedPermissions.isNullOrEmpty() || info.services.orEmpty().size != 1 ||
+            info.providers.orEmpty().any { it.exported } ||
+            !info.applicationInfo?.splitSourceDirs.isNullOrEmpty()) return false
+        return ZipFile(apk).use { zip ->
+            val entries = zip.entries()
+            while (entries.hasMoreElements()) {
+                val n = entries.nextElement().name
+                if (n.startsWith("META-INF/xposed/") || n == "assets/xposed_init") return@use false
+            }
+            true
+        }
+    }
+
+    private companion object {
+        const val MAX_APK_BYTES = 128L * 1024 * 1024
+        val PACKAGE_FLAGS = PackageManager.GET_SERVICES or PackageManager.GET_META_DATA or
+            PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_ACTIVITIES or
+            PackageManager.GET_RECEIVERS or PackageManager.GET_PROVIDERS or PackageManager.GET_PERMISSIONS or
+            PackageManager.MATCH_DISABLED_COMPONENTS
+    }
 
     @Suppress("DEPRECATION")
     fun scan(): List<ExtensionInfo> {
@@ -68,8 +95,8 @@ internal class ExtensionManager(private val context: Context) {
                     val pkg = service.packageName
                     val id = id(service) ?: return@runCatching null
                     if (pkg == hostPackage || !compatible(service)) return@runCatching null
-                    val info = pm.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES)
-                    if (signerSet(info) != hostSigners) return@runCatching null
+                    val info = pm.getPackageInfo(pkg, PACKAGE_FLAGS)
+                    if (signerSet(info) != hostSigners || !packageBoundary(info, File(service.applicationInfo.sourceDir))) return@runCatching null
                     val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(pkg)
                     if (pm.queryIntentActivities(launcher, PackageManager.MATCH_DISABLED_COMPONENTS).isNotEmpty())
                         return@runCatching null
@@ -77,8 +104,8 @@ internal class ExtensionManager(private val context: Context) {
                         id, pkg, ComponentName(pkg, service.name),
                         service.applicationInfo.loadLabel(pm).toString().take(120),
                         info.versionName.orEmpty(), info.longVersionCode,
-                        service.applicationInfo.uid,
-                        prefs.getBoolean(stateKey(pkg, id), false),
+                        service.applicationInfo.uid, info.firstInstallTime,
+                        prefs.getBoolean(stateKey(pkg, id, info.firstInstallTime), false),
                     )
                 }.getOrNull()
             }
@@ -86,16 +113,16 @@ internal class ExtensionManager(private val context: Context) {
         val byId = records.groupingBy { it.id }.eachCount()
         val byPackage = records.groupingBy { it.packageName }.eachCount()
         val accepted = records.filter { byId[it.id] == 1 && byPackage[it.packageName] == 1 }
-        val allowed = accepted.map { stateKey(it.packageName, it.id) }.toSet()
+        val allowed = accepted.map { stateKey(it.packageName, it.id, it.installEpoch) }.toSet()
         val stale = prefs.all.keys.filter { it !in allowed }
         if (stale.isNotEmpty()) prefs.edit().apply { stale.forEach { remove(it) } }.apply()
         return accepted.sortedBy { it.label.lowercase() }
     }
 
     fun setEnabled(plugin: ExtensionInfo, enabled: Boolean) {
-        val current = scan().firstOrNull { it.service == plugin.service && it.id == plugin.id }
+        val current = scan().firstOrNull { it.service == plugin.service && it.id == plugin.id && it.installEpoch == plugin.installEpoch }
             ?: error("Extension no longer available")
-        prefs.edit().putBoolean(stateKey(current.packageName, current.id), enabled).apply()
+        prefs.edit().putBoolean(stateKey(current.packageName, current.id, current.installEpoch), enabled).apply()
     }
 
     @Suppress("DEPRECATION")
@@ -122,11 +149,12 @@ internal class ExtensionManager(private val context: Context) {
             }
             val info = pm.getPackageArchiveInfo(
                 file.absolutePath,
-                PackageManager.GET_SERVICES or PackageManager.GET_META_DATA or PackageManager.GET_SIGNING_CERTIFICATES,
+                PACKAGE_FLAGS,
             ) ?: error("Invalid APK")
             require(info.packageName != hostPackage) { "Cannot install the host as a plugin" }
             val signers = signerSet(info)
             require(signers.isNotEmpty() && signers == hostSigners()) { "Extension signing certificate does not match Suite" }
+            require(packageBoundary(info, file)) { "APK has standalone permissions, components, split code or Hook metadata" }
             val candidate = info.services.orEmpty().filter { compatible(it) }.singleOrNull()
                 ?: error("APK does not contain one supported independent extension service")
             val id = id(candidate) ?: error("Invalid extension ID")
@@ -156,11 +184,10 @@ internal class ExtensionManager(private val context: Context) {
     }
 
     fun uninstallIntent(plugin: ExtensionInfo): Intent {
-        require(scan().any { it.service == plugin.service && it.id == plugin.id })
+        require(scan().any { it.service == plugin.service && it.id == plugin.id && it.installEpoch == plugin.installEpoch })
         return Intent(Intent.ACTION_DELETE, Uri.parse("package:" + plugin.packageName))
     }
 
-    private companion object { const val MAX_APK_BYTES = 128L * 1024 * 1024 }
 }
 
 class ExtensionInstallProvider : FileProvider()
