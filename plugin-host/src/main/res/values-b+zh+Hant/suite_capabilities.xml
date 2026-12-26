@@ -15,4 +15,11 @@
     <string name="suite_files_name">名稱</string>
     <string name="suite_files_bad_name">請輸入有效名稱。</string>
     <string name="suite_files_truncated">僅顯示前 200 項。</string>
+    <string name="suite_pack_nfc">YNFC · 前景讀卡</string>
+    <string name="suite_pack_nfc_description">由 YSuite 讀卡，透過系統設定管理。</string>
+    <string name="suite_pack_downloads">YDownload · HTTPS 下載</string>
+    <string name="suite_pack_downloads_description">下載佇列由 YSuite 管理。</string>
+    <string name="suite_pack_remove">只移除這個能力套件，不會解除安裝 YSuite。</string>
+    <string name="suite_pack_legacy">獨立舊版（尚未遷移）</string>
+    <string name="suite_pack_legacy_note">這些 APK 仍以獨立應用程式執行。</string>
 </resources>

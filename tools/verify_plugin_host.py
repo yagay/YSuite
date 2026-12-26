@@ -9,11 +9,11 @@ host = root / "plugin-host"
 assert not (host / "src/main/assets/plugins.json").exists(), "fixed plugin catalog is forbidden"
 ns = "{http://schemas.android.com/apk/res/android}"
 manifest = ET.parse(host / "src/main/AndroidManifest.xml").getroot()
-assert {p.get(ns+"name") for p in manifest.findall("queries/package")} == {"com.yagay.YBrowser", "com.yagay.yfiles.capability"}, "Only the optional browser and the host-owned file capability pack are explicitly queried"
+assert {p.get(ns+"name") for p in manifest.findall("queries/package")} == {"com.yagay.YBrowser", "com.yagay.yfiles.capability", "com.yagay.ynfc.capability", "com.yagay.ydownload.capability"}, "Only the optional browser and the host-owned file capability pack are explicitly queried"
 assert any(a.get(ns+"name") == "com.yagay.ycommon.PLUGIN_ENTRY" for a in manifest.findall("queries/intent/action"))
 assert any(a.get(ns+"name") == "com.yagay.ycommon.MANAGER_ENTRY" for a in manifest.findall("application/activity/intent-filter/action"))
 assert {p.get(ns+"name") for p in manifest.findall("uses-permission")}=={
-    "android.permission.INTERNET", "android.permission.REQUEST_INSTALL_PACKAGES", "android.permission.REQUEST_DELETE_PACKAGES", "android.permission.POST_NOTIFICATIONS",
+    "android.permission.INTERNET", "android.permission.NFC", "android.permission.REQUEST_INSTALL_PACKAGES", "android.permission.REQUEST_DELETE_PACKAGES", "android.permission.POST_NOTIFICATIONS",
     "android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
     "${applicationId}.MANAGED_PAGE",
 }, "only selected installer permissions and the manager's signed page permission"
@@ -90,8 +90,8 @@ for locale in ("b+zh+Hans","b+zh+Hant","zh-rCN"):
 # The internal Hub uses Compose, but still exposes no launcher of its own.
 assert gradle.count('id("org.jetbrains.kotlin.plugin.compose")') == 1
 activities={a.get(ns+"name"):a for a in manifest.findall("application/activity")}
-assert set(activities)=={".PluginHostActivity",".ManagedPluginPageActivity",".ManagedFilesActivity",".SuiteFilesCapabilityActivity",".hub.HubWebReturnActivity","com.yagay.YagaYHub.HubActivity"}
-for route_name in (".ManagedPluginPageActivity", ".ManagedFilesActivity", ".SuiteFilesCapabilityActivity", "com.yagay.YagaYHub.HubActivity"):
+assert set(activities)=={".PluginHostActivity",".ManagedPluginPageActivity",".ManagedFilesActivity",".SuiteFilesCapabilityActivity",".SuiteNfcCapabilityActivity",".SuiteDownloadCapabilityActivity",".hub.HubWebReturnActivity","com.yagay.YagaYHub.HubActivity"}
+for route_name in (".ManagedPluginPageActivity", ".ManagedFilesActivity", ".SuiteFilesCapabilityActivity", ".SuiteNfcCapabilityActivity", ".SuiteDownloadCapabilityActivity", "com.yagay.YagaYHub.HubActivity"):
     assert activities[route_name].get(ns+"exported")=="false"
     assert not activities[route_name].findall("intent-filter")
 

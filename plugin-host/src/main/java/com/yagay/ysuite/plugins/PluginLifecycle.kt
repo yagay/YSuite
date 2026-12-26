@@ -70,10 +70,10 @@ internal class PluginLifecycle(private val context: Context) {
                     HubApk.bounded(stream) { bytes, count -> out.write(bytes, 0, count) }
                 }
             }
-            val info = pm.getPackageArchiveInfo(file.absolutePath, SuiteCapabilityPacks.FLAGS)
+            val info = pm.getPackageArchiveInfo(file.absolutePath, SuiteCapabilityPacks.FLAGS or PackageManager.GET_INSTRUMENTATION)
                 ?: error("Not an APK")
             require(info.packageName != context.packageName)
-            require(SuiteCapabilityPacks.isFilesDeclaration(info) || info.activities.orEmpty().any {
+            require(SuiteCapabilityPacks.declared(info) != null || info.activities.orEmpty().any {
                 val meta = it.metaData ?: return@any false
                 it.exported && it.enabled && meta.containsKey("com.yagay.ycommon.PLUGIN_ID") &&
                     meta.containsKey("com.yagay.ycommon.PLUGIN_PROTOCOL")

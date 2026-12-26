@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="suite_nfc_back">Back to YSuite</string>
+    <string name="suite_nfc_title">YNFC · Tag reader</string>
+    <string name="suite_nfc_unsupported">This device has no NFC adapter.</string>
+    <string name="suite_nfc_permission_unavailable">NFC permission is unavailable in this YSuite build.</string>
+    <string name="suite_nfc_off">NFC is off. Turn it on in Android settings.</string>
+    <string name="suite_nfc_scanning">Scanning. Hold your tag near the phone.</string>
+    <string name="suite_nfc_ready">NFC is on. Start scanning when ready.</string>
+    <string name="suite_nfc_privacy">Read-only and only while this screen is open. Tag IDs and contents are not stored or exported.</string>
+    <string name="suite_nfc_start">Start scanning</string>
+    <string name="suite_nfc_stop">Stop scanning</string>
+    <string name="suite_nfc_settings">Open Android NFC settings</string>
+    <string name="suite_nfc_settings_failed">Could not open Android settings.</string>
+    <string name="suite_nfc_read_failed">The NFC scan could not complete.</string>
+    <string name="suite_nfc_diagnostics">Session diagnostics</string>
+    <string name="suite_nfc_count">Tag detections: %1$d</string>
+    <string name="suite_nfc_technologies">Last detected technologies: %1$s</string>
+    <string name="suite_nfc_unknown_tech">Unrecognised technology</string>
+    <string name="suite_nfc_no_ndef">No NDEF support reported</string>
+    <string name="suite_nfc_ndef_unknown">NDEF supported; no cached record count</string>
+    <string name="suite_nfc_ndef_count">NDEF records: %1$d</string>
+    <string name="suite_nfc_clear">Clear session diagnostics</string>
+    <string name="suite_nfc_export">Export text diagnostics</string>
+    <string name="suite_nfc_exported">Diagnostics saved.</string>
+    <string name="suite_nfc_export_failed">Could not save diagnostics.</string>
+</resources>

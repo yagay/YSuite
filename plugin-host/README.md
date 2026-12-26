@@ -225,3 +225,14 @@ Installing the pack again requires fresh directory selection.
 This is the selected-folder capability, not a replacement for the complete
 standalone YFiles app. Other legacy plugins are not migrated by it. The
 capability-pack APK is a separate build output, not bundled in the host APK.
+
+The broader test branch also has public-API YNFC foreground reading and
+Suite-owned direct HTTPS transfers. These are not stand-ins for full legacy
+parity. Keep standalone functionality until each cutover passes manual
+behavior checks. See `config/privilege-migration/capability-cutover.json`.
+`python3 tools/verify_suite_capability_cutover.py --require-complete` must pass
+before treating this work as the final conversion.
+
+Capability APKs are built with aapt2, zipalign and apksigner using the debug
+key. Their APKs contain only a declaration, never DEX, native libraries, a
+launcher, permissions or Xposed metadata. The host never loads from an APK.

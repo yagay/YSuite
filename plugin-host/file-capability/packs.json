@@ -1,0 +1,5 @@
+[
+  {"id":"files.saf","package":"com.yagay.yfiles.capability","label":"YFiles Capability","output":"YFiles-capability-debug.apk"},
+  {"id":"nfc.reader","package":"com.yagay.ynfc.capability","label":"YNFC Capability","output":"YNFC-capability-debug.apk"},
+  {"id":"downloads.queue","package":"com.yagay.ydownload.capability","label":"YDownload Capability","output":"YDownload-capability-debug.apk"}
+]

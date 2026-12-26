@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="suite_files_copy_selected">已選擇複製：%1$s。請在 YSuite 開啟目標資料夾。</string>
+    <string name="suite_files_copy_to_folder">複製至此資料夾</string>
+    <string name="suite_files_copy_clear">清除已選檔案</string>
+    <string name="suite_files_rename_title">重新命名項目</string>
+    <string name="suite_files_copy">選擇複製：%1$s</string>
+    <string name="suite_files_delete">刪除：%1$s</string>
+    <string name="suite_files_delete_folder_prompt">刪除 %1$s？也可能會刪除資料夾裡的所有內容。</string>
+    <string name="suite_files_delete_file_prompt">刪除 %1$s？檔案可能無法復原。</string>
+    <string name="suite_files_delete_confirm">刪除</string>
+    <string name="suite_files_copy_working">正在複製 %1$s…</string>
+    <string name="suite_files_copy_stopping">正在等待檔案提供者停止…</string>
+    <string name="suite_files_copy_progress_unknown">已複製 %1$s</string>
+    <string name="suite_files_copy_progress">已複製 %1$s，合計 %2$s</string>
+    <string name="suite_files_copy_done">複製完成。</string>
+    <string name="suite_files_copy_partial">複製未完成，無法刪除殘留副本。請檢查目標資料夾。</string>
+    <string name="suite_files_copy_too_large">前景複製支援不超過 1 GiB 的檔案。</string>
+    <string name="suite_files_copy_cancelled">複製已停止。</string>
+    <string name="suite_files_new_text">新增文字檔</string>
+    <string name="suite_files_preview">預覽文字：%1$s</string>
+    <string name="suite_files_preview_truncated">僅預覽前 128 KiB。</string>
+</resources>

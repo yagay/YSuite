@@ -15,8 +15,12 @@
         </intent>
         <package android:name="com.yagay.YBrowser" />
         <package android:name="com.yagay.yfiles.capability" />
+        <package android:name="com.yagay.ynfc.capability" />
+        <package android:name="com.yagay.ydownload.capability" />
     </queries>
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.NFC" />
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -44,9 +48,17 @@
                 <data android:scheme="ysuite-private-github" android:host="oauth" android:path="/complete" />
             </intent-filter>
         </activity>
+        <receiver android:name=".SuitePackRemovalReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.PACKAGE_FULLY_REMOVED" />
+                <data android:scheme="package" />
+            </intent-filter>
+        </receiver>
         <activity android:name=".ManagedPluginPageActivity" android:exported="false" />
         <activity android:name=".ManagedFilesActivity" android:exported="false" />
         <activity android:name=".SuiteFilesCapabilityActivity" android:exported="false" />
+        <activity android:name=".SuiteNfcCapabilityActivity" android:exported="false" />
+        <activity android:name=".SuiteDownloadCapabilityActivity" android:exported="false" />
         <activity android:name=".PluginHostActivity" android:exported="true">
             <meta-data android:name="com.yagay.ycommon.MANAGER_PROTOCOL" android:value="1" />
             <intent-filter>

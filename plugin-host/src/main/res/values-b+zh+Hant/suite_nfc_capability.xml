@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="suite_nfc_back">返回 YSuite</string>
+    <string name="suite_nfc_title">YNFC · 標籤讀取</string>
+    <string name="suite_nfc_unsupported">此裝置不支援 NFC。</string>
+    <string name="suite_nfc_permission_unavailable">此版本的 YSuite 沒有 NFC 權限。</string>
+    <string name="suite_nfc_off">NFC 已關閉，請在 Android 設定中開啟。</string>
+    <string name="suite_nfc_scanning">正在掃描，請將標籤靠近手機。</string>
+    <string name="suite_nfc_ready">NFC 已開啟，準備好後開始掃描。</string>
+    <string name="suite_nfc_privacy">唯讀，離開此頁面即停止。不儲存或匯出標籤 ID 和內容。</string>
+    <string name="suite_nfc_start">開始掃描</string>
+    <string name="suite_nfc_stop">停止掃描</string>
+    <string name="suite_nfc_settings">開啟 Android NFC 設定</string>
+    <string name="suite_nfc_settings_failed">無法開啟 Android 設定。</string>
+    <string name="suite_nfc_read_failed">NFC 掃描未能完成。</string>
+    <string name="suite_nfc_diagnostics">本次工作階段診斷</string>
+    <string name="suite_nfc_count">偵測次數：%1$d</string>
+    <string name="suite_nfc_technologies">最近一次偵測的技術類型：%1$s</string>
+    <string name="suite_nfc_unknown_tech">未辨識的技術類型</string>
+    <string name="suite_nfc_no_ndef">未回報 NDEF 支援</string>
+    <string name="suite_nfc_ndef_unknown">支援 NDEF；無快取記錄數</string>
+    <string name="suite_nfc_ndef_count">NDEF 記錄數：%1$d</string>
+    <string name="suite_nfc_clear">清除本次診斷</string>
+    <string name="suite_nfc_export">匯出純文字診斷</string>
+    <string name="suite_nfc_exported">診斷已儲存。</string>
+    <string name="suite_nfc_export_failed">無法儲存診斷。</string>
+</resources>

@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "host": "com.yagay.YSuite.plugins",
+  "plugins": {
+    "yfiles": {"implemented": "Selected-folder browsing and file operations via Suite SAF", "missing": ["legacy transfer/provider parity", "tools parity", "full original settings", "Root and framework parity"]},
+    "ynfc": {"implemented": "Foreground tag reader and redacted diagnostic export using public APIs", "missing": ["original card workflows", "vendor and legacy hardware parity"]},
+    "ydownload": {"implemented": "Suite-owned direct HTTPS download queue and explicit export", "missing": ["legacy scheduling", "batch and import", "alternative transports", "full queue/settings parity"]},
+    "ydiag": {"implemented": null, "missing": ["monitor, session history, diagnostic collection and export"]},
+    "yentrycleaner": {"implemented": null, "missing": ["rules, ordering, project status and framework integration"]},
+    "yfloat": {"implemented": null, "missing": ["Suite-hosted overlay, gestures, OCR and action catalog"]},
+    "yminiguard": {"implemented": null, "missing": ["Suite-hosted app rules, media lifecycle and diagnostic controls"]},
+    "ynotify": {"implemented": null, "missing": ["notification timeline, app filters, history and settings"]},
+    "yparam": {"implemented": null, "missing": ["original screen and documented host-controlled behavior"]},
+    "ypower": {"implemented": null, "missing": ["supported configuration and diagnostics; permission-check falsification is not a migration target"]},
+    "ytaskmanager": {"implemented": null, "missing": ["process, resource and network views and safe owned operations"]}
+  }
+}

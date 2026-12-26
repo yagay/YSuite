@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="suite_download_title">YDownload · Direct downloads</string>
+    <string name="suite_download_hint">Add a direct HTTPS download. Suite owns the queue and files. To save a finished file somewhere else, export a copy.</string>
+    <string name="suite_download_add">Add HTTPS download</string>
+    <string name="suite_download_allow_notifications">Allow Suite download notifications</string>
+    <string name="suite_download_invalid">Enter an HTTPS address without a username or password.</string>
+    <string name="suite_download_default_file">Download</string>
+    <string name="suite_download_pending">Queued</string>
+    <string name="suite_download_waiting">Waiting for network or retry</string>
+    <string name="suite_download_running">Downloading</string>
+    <string name="suite_download_complete">Downloaded</string>
+    <string name="suite_download_job_failed">Download failed</string>
+    <string name="suite_download_unavailable">File or task unavailable</string>
+    <string name="suite_download_progress">%1$s of %2$s</string>
+    <string name="suite_download_export">Export a copy</string>
+    <string name="suite_download_delete">Delete downloaded file</string>
+    <string name="suite_download_cancel">Cancel download</string>
+    <string name="suite_download_remove">Remove task</string>
+    <string name="suite_download_delete_confirm">Delete this download and its Suite copy? Exported copies are not affected.</string>
+    <string name="suite_download_remove_confirm">Remove this task? Any unfinished download data will be removed.</string>
+    <string name="suite_download_empty">No Suite downloads</string>
+    <string name="suite_download_done">Done</string>
+    <string name="suite_download_failed">Could not complete this operation. Check the address, available space or destination and try again.</string>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="suite_download_title">YDownload · 直接下载</string>
+    <string name="suite_download_hint">添加 HTTPS 直链。队列和文件都由 Suite 管理；如需保存到其他位置，可以导出副本。</string>
+    <string name="suite_download_add">添加 HTTPS 下载</string>
+    <string name="suite_download_allow_notifications">允许 Suite 下载通知</string>
+    <string name="suite_download_invalid">请输入不含用户名或密码的 HTTPS 地址。</string>
+    <string name="suite_download_default_file">下载文件</string>
+    <string name="suite_download_pending">等待下载</string>
+    <string name="suite_download_waiting">等待网络或重试</string>
+    <string name="suite_download_running">下载中</string>
+    <string name="suite_download_complete">已下载</string>
+    <string name="suite_download_job_failed">下载失败</string>
+    <string name="suite_download_unavailable">文件或任务不可用</string>
+    <string name="suite_download_progress">%1$s / %2$s</string>
+    <string name="suite_download_export">导出副本</string>
+    <string name="suite_download_delete">删除已下载文件</string>
+    <string name="suite_download_cancel">取消下载</string>
+    <string name="suite_download_remove">移除任务</string>
+    <string name="suite_download_delete_confirm">删除此任务和 Suite 内的文件？已导出的副本不受影响。</string>
+    <string name="suite_download_remove_confirm">移除此任务？未完成的数据也会被清除。</string>
+    <string name="suite_download_empty">Suite 中暂无下载</string>
+    <string name="suite_download_done">操作完成</string>
+    <string name="suite_download_failed">操作未完成。请检查地址、可用空间或目标位置。</string>
+</resources>

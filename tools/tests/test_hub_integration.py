@@ -18,7 +18,13 @@ class IntegrationTest(unittest.TestCase):
         s=next(x for x in m.findall('application/service') if x.get(NS+'name')==SERVICE)
         self.assertEqual(s.get(NS+'exported'),'false')
         self.assertEqual(s.get(NS+'foregroundServiceType'),'dataSync')
-        self.assertEqual(m.findall('application/receiver'),[])
+        receivers=m.findall('application/receiver')
+        self.assertEqual([x.get(NS+'name') for x in receivers], ['.SuitePackRemovalReceiver'])
+        rx,=receivers
+        self.assertEqual(rx.get(NS+'exported'),'false')
+        self.assertEqual([x.get(NS+'name') for x in rx.findall('intent-filter/action')],
+                         ['android.intent.action.PACKAGE_FULLY_REMOVED'])
+        self.assertEqual([x.get(NS+'scheme') for x in rx.findall('intent-filter/data')], ['package'])
 
     def test_scoped_build_selection(self):
         result=subprocess.run(['python3',str(ROOT/'tools/plugin_manager.py'),'list'],cwd=ROOT,text=True,capture_output=True)

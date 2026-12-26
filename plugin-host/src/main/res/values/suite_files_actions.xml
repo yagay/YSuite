@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="suite_files_copy_selected">Selected to copy: %1$s. Open a destination folder in YSuite.</string>
+    <string name="suite_files_copy_to_folder">Copy to this folder</string>
+    <string name="suite_files_copy_clear">Clear selected file</string>
+    <string name="suite_files_rename_title">Rename item</string>
+    <string name="suite_files_copy">Select to copy: %1$s</string>
+    <string name="suite_files_delete">Delete: %1$s</string>
+    <string name="suite_files_delete_folder_prompt">Delete %1$s? This may also delete everything in the folder.</string>
+    <string name="suite_files_delete_file_prompt">Delete %1$s? This file might not be recoverable.</string>
+    <string name="suite_files_delete_confirm">Delete</string>
+    <string name="suite_files_copy_working">Copying %1$s…</string>
+    <string name="suite_files_copy_stopping">Waiting for the file provider to stop…</string>
+    <string name="suite_files_copy_progress_unknown">%1$s copied</string>
+    <string name="suite_files_copy_progress">Copied %1$s of %2$s</string>
+    <string name="suite_files_copy_done">Copy complete.</string>
+    <string name="suite_files_copy_partial">Copy did not finish, and the provider could not remove the incomplete copy. Check the destination.</string>
+    <string name="suite_files_copy_too_large">The foreground copy supports files up to 1 GiB.</string>
+    <string name="suite_files_copy_cancelled">Copy stopped.</string>
+    <string name="suite_files_new_text">New text file</string>
+    <string name="suite_files_preview">Preview text: %1$s</string>
+    <string name="suite_files_preview_truncated">Preview limited to the first 128 KiB.</string>
+</resources>
