@@ -16,6 +16,14 @@ class SuiteCapabilityPacks(unittest.TestCase):
         self.assertEqual([node.tag for node in app], ["meta-data", "meta-data"])
         self.assertNotIn("file-capability", (HOST / "build.gradle.kts").read_text())
 
+    def test_yfiles_uses_the_original_feature_and_keeps_execution_inside_suite(self):
+        page = (SRC / "SuiteFilesCapabilityActivity.kt").read_text()
+        self.assertIn("YFilesFeatureScreen(environment = environment, logger = logger)", page)
+        self.assertIn("YFilesEnvironmentFactory.createWithoutRoot(", page)
+        self.assertIn('implementation(project(":next:feature:yfiles:impl"))', (HOST/"build.gradle.kts").read_text())
+        self.assertNotIn("Runtime.getRuntime", page)
+        self.assertNotIn("DefaultPlatformServices", page)
+
     def test_router_is_internal_and_permissions_belong_to_suite(self):
         manifest = ET.parse(HOST / "src/main/AndroidManifest.xml").getroot()
         matches = [node for node in manifest.findall("application/activity")
@@ -26,9 +34,10 @@ class SuiteCapabilityPacks(unittest.TestCase):
         for forbidden in ("createPackageContext", "getLaunchIntentForPackage", "DexClassLoader", "bindService"):
             self.assertNotIn(forbidden, router)
         page = (SRC / "SuiteFilesCapabilityActivity.kt").read_text()
-        self.assertIn("ACTION_OPEN_DOCUMENT_TREE", page)
-        self.assertIn("takePersistableUriPermission", page)
-        self.assertIn("releasePersistableUriPermission", page)
+        original = HOST.parent / "next/feature/yfiles/impl/src/main/java/com/yagay/ysuite/feature/yfiles/YFilesFeatureScreen.kt"
+        text = original.read_text()
+        for tab in ("Files", "Transfers", "Tools", "Settings"):
+            self.assertIn("YFilesTab." + tab, text)
         self.assertNotIn("setComponent", page)
 
 if __name__ == "__main__":

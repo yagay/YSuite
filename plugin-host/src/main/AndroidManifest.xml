@@ -1,7 +1,11 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <permission android:name="${applicationId}.MANAGED_PAGE" android:protectionLevel="signature" />
     <uses-permission android:name="${applicationId}.MANAGED_PAGE" />
     <queries>
+        <intent tools:node="remove">
+            <action android:name="com.yagay.ysuite.yfiles.PLUGIN" />
+        </intent>
         <intent>
             <action android:name="com.yagay.ycommon.PLUGIN_ENTRY" />
         </intent>
@@ -16,6 +20,7 @@
         <package android:name="com.yagay.YBrowser" />
         <package android:name="com.yagay.yfiles.capability" />
     </queries>
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:node="remove" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
@@ -46,7 +51,10 @@
         </activity>
         <activity android:name=".ManagedPluginPageActivity" android:exported="false" />
         <activity android:name=".ManagedFilesActivity" android:exported="false" />
-        <activity android:name=".SuiteFilesCapabilityActivity" android:exported="false" />
+        <activity android:name=".SuiteFilesCapabilityActivity" android:exported="false"
+            android:theme="@style/Theme.YUI" />
+        <receiver android:name="com.yagay.ysuite.feature.yfiles.YFilesAutomationReceiver" tools:node="remove" />
+        <provider android:name="com.yagay.ysuite.feature.yfiles.YFilesDocumentsProvider" tools:node="remove" />
         <activity android:name=".PluginHostActivity" android:exported="true">
             <meta-data android:name="com.yagay.ycommon.MANAGER_PROTOCOL" android:value="1" />
             <intent-filter>

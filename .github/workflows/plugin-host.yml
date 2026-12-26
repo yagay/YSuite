@@ -145,26 +145,24 @@ jobs:
           name: YSuite-plugin-host-arm64-debug
           path: artifacts/YSuite-plugin-host-arm64-debug.apk
           if-no-files-found: error
-      - name: Build and verify independent no-code YFiles capability APK
-        if: github.ref == 'refs/heads/hardening/suite-capability-packs' && inputs.candidate == ''
+      - name: Build and verify original YFiles declaration APK
+        if: github.ref == 'refs/heads/hardening/suite-original-source' && inputs.candidate == ''
         run: |
-          bash ysuite/tools/retry_ci_dependency.sh gradle -p ysuite/plugin-host -PycommonRepository="$PWD/ycommon/common-build/build/sdk-repository" :file-capability:assembleDebug --stacktrace
-          PACK=$(find ysuite/plugin-host/file-capability/build/outputs/apk/debug -name '*.apk' -type f | head -n1)
-          test -s "$PACK"
-          BADGING=$("$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$PACK")
-          grep -F "package: name='com.yagay.yfiles.capability'" <<< "$BADGING"
-          if grep -E 'uses-permission|launchable-activity' <<< "$BADGING"; then exit 1; fi
-          python3 - "$PACK" <<'PYAPK'
-          import sys,zipfile
-          with zipfile.ZipFile(sys.argv[1]) as apk:
-              assert not any(n.endswith(".dex") or n.startswith(("lib/","META-INF/xposed/")) for n in apk.namelist())
-          PYAPK
-          mkdir -p capability-artifacts
-          cp "$PACK" capability-artifacts/YFiles-capability-debug.apk
+          PLATFORM="$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -f "$PLATFORM" ]; then PLATFORM="$ANDROID_HOME/platforms/android-37/android.jar"; fi
+          test -s "$PLATFORM"
+          KEY="$RUNNER_TEMP/suite-capability-signing/debug.keystore"
+          mkdir -p "$(dirname "$KEY")"
+          keytool -genkeypair -keystore "$KEY" -storepass android -keypass android \
+            -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" \
+            -keyalg RSA -keysize 2048 -validity 3650
+          python3 ysuite/tools/build_suite_capability_packs.py \
+            --build-tools "$ANDROID_HOME/build-tools/36.0.0" --android-jar "$PLATFORM" \
+            --debug-keystore "$KEY" --output capability-artifacts
       - uses: actions/upload-artifact@v4
-        if: github.ref == 'refs/heads/hardening/suite-capability-packs' && inputs.candidate == ''
+        if: github.ref == 'refs/heads/hardening/suite-original-source' && inputs.candidate == ''
         with:
-          name: YFiles-capability-debug
+          name: YFiles-original-capability-debug
           path: capability-artifacts/YFiles-capability-debug.apk
           if-no-files-found: error
       - name: Assemble isolated capability pilot and extension APKs

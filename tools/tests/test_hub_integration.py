@@ -18,7 +18,8 @@ class IntegrationTest(unittest.TestCase):
         s=next(x for x in m.findall('application/service') if x.get(NS+'name')==SERVICE)
         self.assertEqual(s.get(NS+'exported'),'false')
         self.assertEqual(s.get(NS+'foregroundServiceType'),'dataSync')
-        self.assertEqual(m.findall('application/receiver'),[])
+        self.assertTrue(all(r.get('{http://schemas.android.com/tools}node')=='remove'
+                            for r in m.findall('application/receiver')))
 
     def test_scoped_build_selection(self):
         result=subprocess.run(['python3',str(ROOT/'tools/plugin_manager.py'),'list'],cwd=ROOT,text=True,capture_output=True)

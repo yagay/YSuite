@@ -15,7 +15,7 @@ assert any(a.get(ns+"name") == "com.yagay.ycommon.MANAGER_ENTRY" for a in manife
 assert {p.get(ns+"name") for p in manifest.findall("uses-permission")}=={
     "android.permission.INTERNET", "android.permission.REQUEST_INSTALL_PACKAGES", "android.permission.REQUEST_DELETE_PACKAGES", "android.permission.POST_NOTIFICATIONS",
     "android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
-    "${applicationId}.MANAGED_PAGE",
+    "${applicationId}.MANAGED_PAGE", "android.permission.QUERY_ALL_PACKAGES",
 }, "only selected installer permissions and the manager's signed page permission"
 assert [(p.get(ns+"name"),p.get(ns+"protectionLevel")) for p in manifest.findall("permission")]==[
     ("${applicationId}.MANAGED_PAGE","signature")
@@ -25,7 +25,8 @@ assert any(m.get(ns+"name")=="com.yagay.ycommon.LOCALE_HOST" and m.get(ns+"value
 services={s.get(ns+"name"):s for s in manifest.findall("application/service")}
 assert set(services)=={".hub.HubDownloadService","com.yagay.YagaYHub.ArtifactDownloadService"}
 assert all(s.get(ns+"exported")=="false" and s.get(ns+"foregroundServiceType")=="dataSync" for s in services.values())
-providers = {p.get(ns+"name"):p for p in manifest.findall("application/provider")}
+providers = {p.get(ns+"name"):p for p in manifest.findall("application/provider")
+             if p.get("{http://schemas.android.com/tools}node")!="remove"}
 assert len(providers)==2
 installer=providers["androidx.core.content.FileProvider"]
 assert installer.get(ns+"exported")=="false" and installer.get(ns+"grantUriPermissions")=="true"
@@ -40,7 +41,13 @@ entries = standalone.findall("application/activity")
 assert any(a.get(ns+"name")=="com.yagay.ycommon.PLUGIN_ENTRY" for entry in entries for a in entry.findall("intent-filter/action"))
 assert not list((host / "src/main").rglob("java_init.list"))
 gradle = (host / "build.gradle.kts").read_text()
-assert "project(" not in gradle
+assert set(re.findall(r'implementation\(project\("([^"]+)"\)\)', gradle))=={
+    ":next:feature:yfiles:impl", ":next:core:ui", ":next:core:logging:api", ":next:core:logging:android", ":ui"
+}, "Only reviewed original feature modules may be added to the host"
+tools = "{http://schemas.android.com/tools}"
+assert all(n.get(tools+"node")=="remove" for n in manifest.findall("application/receiver"))
+assert any(p.get(ns+"name")=="android.permission.QUERY_ALL_PACKAGES" and p.get(tools+"node")=="remove"
+           for p in manifest.findall("uses-permission"))
 assert gradle.count("libxposed")==2 and 'if (capabilityPilot) add("debugCompileOnly","io.github.libxposed:api:102.0.0")' in gradle
 settings_gradle = (host / "settings.gradle.kts").read_text()
 assert re.search(r'exclusiveContent\s*\{.*?filter\s*\{\s*includeGroup\("com\.yagay\.ycommon"\)', settings_gradle, re.S), "Pinned YCommon must resolve only from the SDK repository"

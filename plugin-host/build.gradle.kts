@@ -1,5 +1,8 @@
 plugins {
     id("com.android.application") version "9.2.1"
+    id("com.android.library") version "9.2.1" apply false
+    id("org.jetbrains.kotlin.jvm") version "2.1.20" apply false
+    id("io.github.takahirom.roborazzi") version "1.75.0" apply false
     id("org.jetbrains.kotlin.plugin.compose") version "2.1.20"
 }
 val capabilityPilot = providers.gradleProperty("capabilityPilot").orNull == "true"
@@ -100,6 +103,10 @@ android {
         }
     }
     buildFeatures { compose = true }
+    packaging {
+        resources.excludes += setOf("META-INF/{AL2.0,LGPL2.1}", "META-INF/DEPENDENCIES",
+            "META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/LICENSE*", "META-INF/NOTICE*")
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -112,6 +119,12 @@ androidComponents {
     }
 }
 dependencies {
+    // Reuse feature source. No dependency on the capability APK or standalone app module.
+    implementation(project(":next:feature:yfiles:impl"))
+    implementation(project(":next:core:ui"))
+    implementation(project(":next:core:logging:api"))
+    implementation(project(":next:core:logging:android"))
+    implementation(project(":ui"))
     if (capabilityPilot) add("debugCompileOnly","io.github.libxposed:api:102.0.0")
     if (capabilityPilot) add("debugImplementation","io.github.libxposed:service:102.0.0")
     implementation(platform("androidx.compose:compose-bom:2026.08.00"))

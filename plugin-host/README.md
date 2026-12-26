@@ -225,3 +225,19 @@ Installing the pack again requires fresh directory selection.
 This is the selected-folder capability, not a replacement for the complete
 standalone YFiles app. Other legacy plugins are not migrated by it. The
 capability-pack APK is a separate build output, not bundled in the host APK.
+
+### Original-source test route
+
+The separate YFiles declaration still has no code or permission. The candidate
+host now opens the original YFilesFeatureScreen from next/feature/yfiles/impl
+using the original repository, queue, tools and settings instead of the earlier
+handwritten folder screen. Android permissions, SAF grants and the file
+provider belong to Suite. The existing Common SDK remains pinned until an
+explicit, tested 1.x SDK migration; the product's existing UI dependencies
+are reused, not rewritten.
+
+This candidate does not attach Root, Shizuku or LSPosed gateways. The original
+external automation receiver and system DocumentsProvider are not exported by
+the host; package inventory remains limited. Do not replace legacy YFiles or
+mark feature parity until actual storage, transfer, tools, settings, and
+install/uninstall behavior is verified. Other standalone plugins are unchanged.
