@@ -9,7 +9,7 @@ host = root / "plugin-host"
 assert not (host / "src/main/assets/plugins.json").exists(), "fixed plugin catalog is forbidden"
 ns = "{http://schemas.android.com/apk/res/android}"
 manifest = ET.parse(host / "src/main/AndroidManifest.xml").getroot()
-assert {p.get(ns+"name") for p in manifest.findall("queries/package")} == {"com.yagay.YBrowser", "com.yagay.yfiles.capability"}, "Only the optional browser and the host-owned file capability pack are explicitly queried"
+assert {p.get(ns+"name") for p in manifest.findall("queries/package")} == {"com.yagay.YBrowser", "com.yagay.yfiles.capability", "com.yagay.ydownload.capability"}, "Only the optional browser and the host-owned file capability pack are explicitly queried"
 assert any(a.get(ns+"name") == "com.yagay.ycommon.PLUGIN_ENTRY" for a in manifest.findall("queries/intent/action"))
 assert any(a.get(ns+"name") == "com.yagay.ycommon.MANAGER_ENTRY" for a in manifest.findall("application/activity/intent-filter/action"))
 assert {p.get(ns+"name") for p in manifest.findall("uses-permission")}=={
@@ -42,7 +42,7 @@ assert any(a.get(ns+"name")=="com.yagay.ycommon.PLUGIN_ENTRY" for entry in entri
 assert not list((host / "src/main").rglob("java_init.list"))
 gradle = (host / "build.gradle.kts").read_text()
 assert set(re.findall(r'implementation\(project\("([^"]+)"\)\)', gradle))=={
-    ":next:feature:yfiles:impl", ":next:core:ui", ":next:core:logging:api", ":next:core:logging:android", ":ui"
+    ":next:feature:yfiles:impl", ":next:feature:ydownload:impl", ":next:core:platform:api", ":next:core:ui", ":next:core:logging:api", ":next:core:logging:android", ":ui"
 }, "Only reviewed original feature modules may be added to the host"
 tools = "{http://schemas.android.com/tools}"
 assert all(n.get(tools+"node")=="remove" for n in manifest.findall("application/receiver"))
@@ -96,9 +96,9 @@ for locale in ("b+zh+Hans","b+zh+Hant","zh-rCN"):
     assert locale_inventory(res/("values-"+locale)/"hub_strings.xml")==hub_default, locale
 # The internal Hub uses Compose, but still exposes no launcher of its own.
 assert gradle.count('id("org.jetbrains.kotlin.plugin.compose")') == 1
-activities={a.get(ns+"name"):a for a in manifest.findall("application/activity")}
-assert set(activities)=={".PluginHostActivity",".ManagedPluginPageActivity",".ManagedFilesActivity",".SuiteFilesCapabilityActivity",".hub.HubWebReturnActivity","com.yagay.YagaYHub.HubActivity"}
-for route_name in (".ManagedPluginPageActivity", ".ManagedFilesActivity", ".SuiteFilesCapabilityActivity", "com.yagay.YagaYHub.HubActivity"):
+activities={a.get(ns+"name"):a for a in manifest.findall("application/activity") if a.get(tools+"node")!="remove"}
+assert set(activities)=={".PluginHostActivity",".ManagedPluginPageActivity",".ManagedFilesActivity",".SuiteFilesCapabilityActivity",".SuiteDownloadCapabilityActivity",".hub.HubWebReturnActivity","com.yagay.YagaYHub.HubActivity"}
+for route_name in (".ManagedPluginPageActivity", ".ManagedFilesActivity", ".SuiteFilesCapabilityActivity", ".SuiteDownloadCapabilityActivity", "com.yagay.YagaYHub.HubActivity"):
     assert activities[route_name].get(ns+"exported")=="false"
     assert not activities[route_name].findall("intent-filter")
 

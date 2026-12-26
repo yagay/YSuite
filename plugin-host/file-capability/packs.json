@@ -1,3 +1,4 @@
 [
-  {"id":"files.saf","package":"com.yagay.yfiles.capability","label":"YFiles Capability","output":"YFiles-capability-debug.apk"}
+  {"id":"files.saf","package":"com.yagay.yfiles.capability","label":"YFiles Capability","output":"YFiles-capability-debug.apk"},
+  {"id":"downloads.original","package":"com.yagay.ydownload.capability","label":"YDownload Capability","output":"YDownload-capability-debug.apk"}
 ]

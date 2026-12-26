@@ -24,6 +24,14 @@ class SuiteCapabilityPacks(unittest.TestCase):
         self.assertNotIn("Runtime.getRuntime", page)
         self.assertNotIn("DefaultPlatformServices", page)
 
+    def test_ydownload_reuses_the_original_workspace_and_does_not_load_plugin_code(self):
+        page = (SRC / "SuiteDownloadCapabilityActivity.kt").read_text()
+        self.assertIn("YDownloadFeatureScreen(environment = environment, logger = logger)", page)
+        self.assertIn("YDownloadEnvironmentFactory.create(", page)
+        self.assertIn('implementation(project(":next:feature:ydownload:impl"))', (HOST/"build.gradle.kts").read_text())
+        self.assertNotIn("DownloadManager", page)
+        self.assertNotIn("DefaultPlatformServices", page)
+
     def test_router_is_internal_and_permissions_belong_to_suite(self):
         manifest = ET.parse(HOST / "src/main/AndroidManifest.xml").getroot()
         matches = [node for node in manifest.findall("application/activity")

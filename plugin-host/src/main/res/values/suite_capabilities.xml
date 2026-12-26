@@ -15,4 +15,9 @@
     <string name="suite_files_name">Name</string>
     <string name="suite_files_bad_name">Enter a valid name.</string>
     <string name="suite_files_truncated">Showing the first 200 entries.</string>
+    <string name="suite_pack_downloads">YDownload · Original workspace</string>
+    <string name="suite_pack_downloads_description">The queue and downloads belong to YSuite.</string>
+    <string name="suite_pack_remove">Remove the capability only; YSuite stays installed.</string>
+    <string name="suite_pack_legacy">Standalone apps (not migrated)</string>
+    <string name="suite_pack_legacy_note">These APKs are not Suite-owned capabilities.</string>
 </resources>

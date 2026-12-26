@@ -15,4 +15,9 @@
     <string name="suite_files_name">名称</string>
     <string name="suite_files_bad_name">请输入有效名称。</string>
     <string name="suite_files_truncated">仅显示前 200 项。</string>
+    <string name="suite_pack_downloads">YDownload · 原版工作台</string>
+    <string name="suite_pack_downloads_description">下载队列由 YSuite 管理。</string>
+    <string name="suite_pack_remove">只移除这个能力包，不会卸载 YSuite。</string>
+    <string name="suite_pack_legacy">独立旧版（未迁移）</string>
+    <string name="suite_pack_legacy_note">这些 APK 仍按独立应用运行。</string>
 </resources>

@@ -33,6 +33,7 @@ listOf(
     "core:logging:api", "core:logging:android", "core:platform:api", "core:permissions:api",
     "core:designsystem", "core:productui", "core:resources", "core:settings",
     "core:presentation", "core:ui", "feature:yfiles:api", "feature:yfiles:impl",
+    "feature:ydownload:api", "feature:ydownload:impl",
 ).forEach { module ->
     val path = ":next:$module"
     include(path)

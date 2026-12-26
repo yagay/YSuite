@@ -145,7 +145,7 @@ jobs:
           name: YSuite-plugin-host-arm64-debug
           path: artifacts/YSuite-plugin-host-arm64-debug.apk
           if-no-files-found: error
-      - name: Build and verify original YFiles declaration APK
+      - name: Build and verify original-source declaration APKs
         if: github.ref == 'refs/heads/hardening/suite-original-source' && inputs.candidate == ''
         run: |
           PLATFORM="$ANDROID_HOME/platforms/android-37.0/android.jar"
@@ -162,8 +162,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: github.ref == 'refs/heads/hardening/suite-original-source' && inputs.candidate == ''
         with:
-          name: YFiles-original-capability-debug
-          path: capability-artifacts/YFiles-capability-debug.apk
+          name: YSuite-original-capability-packs-debug
+          path: capability-artifacts/*-capability-debug.apk
           if-no-files-found: error
       - name: Assemble isolated capability pilot and extension APKs
         if: (github.ref == 'refs/heads/hardening/extension-capability-pilot' || github.ref == 'refs/heads/hardening/all-extension-migration' || github.ref == 'refs/heads/hardening/native-managed-pages') && inputs.candidate == ''

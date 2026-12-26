@@ -121,6 +121,8 @@ androidComponents {
 dependencies {
     // Reuse feature source. No dependency on the capability APK or standalone app module.
     implementation(project(":next:feature:yfiles:impl"))
+    implementation(project(":next:feature:ydownload:impl"))
+    implementation(project(":next:core:platform:api"))
     implementation(project(":next:core:ui"))
     implementation(project(":next:core:logging:api"))
     implementation(project(":next:core:logging:android"))

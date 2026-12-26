@@ -241,3 +241,9 @@ external automation receiver and system DocumentsProvider are not exported by
 the host; package inventory remains limited. Do not replace legacy YFiles or
 mark feature parity until actual storage, transfer, tools, settings, and
 install/uninstall behavior is verified. Other standalone plugins are unchanged.
+
+YDownload on this source-reuse branch also uses its original workspace and
+engine under the host UID. The separate YDownload declaration is inert.
+The candidate does not expose its old external share capture or attach a Hook
+backend. Verify scheduling, resume, and cancellation on pack removal before
+treating it as a standalone replacement.
