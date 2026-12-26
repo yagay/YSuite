@@ -250,10 +250,7 @@ internal class YDownloadNotificationManager(
 
     private fun launchIntent(): PendingIntent? {
         val launch =
-            context.packageManager
-                .getLaunchIntentForPackage(
-                    context.packageName,
-                )
+            yDownloadEntryIntent(context)
                 ?: if (context.packageName == "com.yagay.ydownload.hostedtest") {
                     Intent().setClassName(context, "com.yagay.ydownload.HostedStandardActivity")
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)

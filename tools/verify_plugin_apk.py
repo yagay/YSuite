@@ -41,7 +41,7 @@ with zipfile.ZipFile(apk) as archive:
             marker = ("L"+class_name.replace(".","/")+";").encode()
             assert any(marker in body for body in dex),f"missing {class_name}"
         assert not any(b"Lcom/yagay/ysuite/standalone/StandaloneLauncherActivity;" in body for body in dex)
-if migration or launcher_icons:
+if protocol.get("generateManifest"):
     sdk=Path(os.environ["ANDROID_HOME"])
     analyzer=next(p for p in sorted((sdk/"cmdline-tools").glob("*/bin/apkanalyzer"),reverse=True) if p.is_file())
     manifest=ET.fromstring(subprocess.check_output([str(analyzer),"manifest","print",str(apk)]))
@@ -56,10 +56,10 @@ if migration or launcher_icons:
     assert any(x.get(a+"name") == entry and x.get(a+"enabled") != "false" for x in app.findall("activity"))
     metadata={node.get(a+"name"):node.get(a+"value") for node in entries[0].findall("meta-data")}
     assert metadata["com.yagay.ycommon.SDK_VERSION"]==spec["common"]["version"] and metadata["com.yagay.ycommon.PLUGIN_ID"]==spec["id"]
+    desktop = [x for x in components
+               if any(n.get(a+"name") in {"android.intent.category.LAUNCHER", "android.intent.category.LEANBACK_LAUNCHER"}
+                      for n in x.findall("intent-filter/category"))]
     if launcher_icons:
-        desktop = [x for x in components
-                   if any(n.get(a+"name") in {"android.intent.category.LAUNCHER", "android.intent.category.LEANBACK_LAUNCHER"}
-                          for n in x.findall("intent-filter/category"))]
         assert len(desktop) == 1 and desktop[0].get(a+"name") == spec["applicationId"] + ".PluginLauncher"
         assert desktop[0].get(a+"enabled") == "true" and desktop[0].get(a+"targetActivity") == entry
         controls = [x for x in app.findall("activity") if x.get(a+"name") ==
@@ -68,8 +68,9 @@ if migration or launcher_icons:
         assert controls[0].get(a+"enabled") != "false" and not controls[0].findall("intent-filter")
         app_meta = {node.get(a+"name"): node.get(a+"value") for node in app.findall("meta-data")}
         assert app_meta["com.yagay.ycommon.PLUGIN_LAUNCHER_ICONS"] == "true"
+    else:
+        assert not desktop, "Suite-only plugins must not expose a desktop entry"
     if migration:
-        assert launcher_icons, "Migrated YSuite plugins should retain the shared launcher policy"
         managed, = [p for p in app.findall("provider")
                    if p.get(a+"authorities")==spec["applicationId"]+".ycommon.managed-page"]
         assert managed.get(a+"permission")=="com.yagay.YSuite.plugins.MANAGED_PAGE"

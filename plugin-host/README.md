@@ -189,3 +189,25 @@ does not try to migrate signing keys. If the original key is unavailable, do
 not uninstall the existing installation or present a new key as a compatible
 upgrade. This gate verifies upgrade identity, not whether any plugin has
 implemented its managed settings interface.
+
+## Suite-only desktop entry (test branch)
+
+The manager and all repository plugins are still separate APKs. Rebuild each plugin to remove its
+launcher alias, keeping its existing package ID, signature requirements and Common discovery alias.
+Installed older plugin APKs are not changed by updating Suite alone.
+
+- **Plugins → Install plugin APK**: user picks a local individual APK with Android DocumentsUI.
+  Suite stages and inspects the fixed bytes, then opens Android's package installer.
+  Downloaded Hub artifacts continue to require the existing signer checks and trusted pins.
+- **Plugins → Permissions**: show reported runtime permission status, then open the selected
+  plugin's Android App info. Special access and LSPosed/Root approval remain with their own
+  system or manager screens; settings authority and signer checks are unchanged.
+- **Plugins → Open plugin features / Uninstall plugin**: only Suite has a desktop entry. The original
+  feature Activity is still reachable from Suite, and Android confirms removal. Returning to Suite
+  refreshes installed declarations. Uninstalling a plugin does not remove Suite or other plugins.
+
+This does not embed every original plugin screen in Suite, silently make privileged grants, install
+split archives, or perform any automatic uninstall. To test on a disposable installation: cancel
+a local install, confirm an install, verify the plugin appears in Suite but not the launcher, change
+a runtime permission in App info, return and refresh, cancel and confirm uninstall, and verify the
+other installed plugins are unchanged.

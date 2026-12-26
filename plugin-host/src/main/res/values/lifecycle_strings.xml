@@ -1,0 +1,21 @@
+<resources>
+    <string name="lifecycle_install">Install plugin APK</string>
+    <string name="lifecycle_install_note">Choose a local APK and review it in Android’s installer.</string>
+    <string name="lifecycle_permissions">Permissions</string>
+    <string name="lifecycle_permissions_note">View the plugin’s runtime permissions and open Android settings.</string>
+    <string name="lifecycle_open_features">Open plugin features</string>
+    <string name="lifecycle_uninstall">Uninstall plugin</string>
+    <string name="lifecycle_uninstall_note">Android asks before removing this plugin and its local data.</string>
+    <string name="lifecycle_permissions_title">%1$s permissions</string>
+    <string name="lifecycle_permission_line">%1$s: %2$s</string>
+    <string name="lifecycle_granted">Allowed</string>
+    <string name="lifecycle_not_granted">Not allowed</string>
+    <string name="lifecycle_permissions_unknown">Could not read permission status.</string>
+    <string name="lifecycle_permissions_empty">This plugin declares no runtime permissions.</string>
+    <string name="lifecycle_system_approval">Android handles permission changes. Special access, Root and LSPosed approvals stay in their own system or manager screens.</string>
+    <string name="lifecycle_open_system">Open Android settings</string>
+    <string name="lifecycle_install_access">Allow YSuite to open the Android installer, then return and choose the APK again.</string>
+    <string name="lifecycle_invalid_apk">This file is not a readable YCommon plugin APK.</string>
+    <string name="lifecycle_review_apk">Package: %1$s\nVersion: %2$s\n\nAndroid will verify the APK, signing and installation before anything changes.</string>
+    <string name="lifecycle_continue_system">Continue in Android</string>
+</resources>

@@ -9,11 +9,11 @@ host = root / "plugin-host"
 assert not (host / "src/main/assets/plugins.json").exists(), "fixed plugin catalog is forbidden"
 ns = "{http://schemas.android.com/apk/res/android}"
 manifest = ET.parse(host / "src/main/AndroidManifest.xml").getroot()
-assert not manifest.findall("queries/package"), "fixed package discovery is forbidden"
+assert {p.get(ns+"name") for p in manifest.findall("queries/package")} == {"com.yagay.YBrowser"}, "plugin discovery is declaration-based; only the optional Hub browser is explicitly queried"
 assert any(a.get(ns+"name") == "com.yagay.ycommon.PLUGIN_ENTRY" for a in manifest.findall("queries/intent/action"))
 assert any(a.get(ns+"name") == "com.yagay.ycommon.MANAGER_ENTRY" for a in manifest.findall("application/activity/intent-filter/action"))
 assert {p.get(ns+"name") for p in manifest.findall("uses-permission")}=={
-    "android.permission.INTERNET", "android.permission.REQUEST_INSTALL_PACKAGES", "android.permission.POST_NOTIFICATIONS",
+    "android.permission.INTERNET", "android.permission.REQUEST_INSTALL_PACKAGES", "android.permission.REQUEST_DELETE_PACKAGES", "android.permission.POST_NOTIFICATIONS",
     "android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
     "${applicationId}.MANAGED_PAGE",
 }, "only selected installer permissions and the manager's signed page permission"
@@ -22,9 +22,9 @@ assert [(p.get(ns+"name"),p.get(ns+"protectionLevel")) for p in manifest.findall
 ]
 
 assert any(m.get(ns+"name")=="com.yagay.ycommon.LOCALE_HOST" and m.get(ns+"value")=="true" for m in manifest.findall("application/meta-data"))
-services=manifest.findall("application/service")
-assert len(services)==1 and services[0].get(ns+"name")==".hub.HubDownloadService"
-assert services[0].get(ns+"exported")=="false" and services[0].get(ns+"foregroundServiceType")=="dataSync"
+services={s.get(ns+"name"):s for s in manifest.findall("application/service")}
+assert set(services)=={".hub.HubDownloadService","com.yagay.YagaYHub.ArtifactDownloadService"}
+assert all(s.get(ns+"exported")=="false" and s.get(ns+"foregroundServiceType")=="dataSync" for s in services.values())
 providers = {p.get(ns+"name"):p for p in manifest.findall("application/provider")}
 assert len(providers)==2
 installer=providers["androidx.core.content.FileProvider"]
@@ -87,10 +87,11 @@ print(f"Host localization coverage: {len(default)} keys in 10 languages")
 hub_default=locale_inventory(res/"values/hub_strings.xml")
 for locale in ("b+zh+Hans","b+zh+Hant","zh-rCN"):
     assert locale_inventory(res/("values-"+locale)/"hub_strings.xml")==hub_default, locale
-assert "compose" not in gradle.lower()
+# The internal Hub uses Compose, but still exposes no launcher of its own.
+assert gradle.count('id("org.jetbrains.kotlin.plugin.compose")') == 1
 activities={a.get(ns+"name"):a for a in manifest.findall("application/activity")}
-assert set(activities)=={".PluginHostActivity",".ManagedPluginPageActivity",".ManagedFilesActivity",".hub.HubWebReturnActivity"}
-for route_name in (".ManagedPluginPageActivity", ".ManagedFilesActivity"):
+assert set(activities)=={".PluginHostActivity",".ManagedPluginPageActivity",".ManagedFilesActivity",".hub.HubWebReturnActivity","com.yagay.YagaYHub.HubActivity"}
+for route_name in (".ManagedPluginPageActivity", ".ManagedFilesActivity", "com.yagay.YagaYHub.HubActivity"):
     assert activities[route_name].get(ns+"exported")=="false"
     assert not activities[route_name].findall("intent-filter")
 
@@ -100,8 +101,11 @@ route=callback.find("intent-filter/data")
 assert route is not None and route.get(ns+"scheme")=="ysuite-private-github" and route.get(ns+"path")=="/complete"
 assert 'manifestPlaceholders["ysuitePrivateWebLogin"] = privateWebLogin.toString()' in gradle
 assert '"Private GitHub web login is not allowed in CI"' in gradle
-assert not list((host/"src/main").rglob("HubActivity.kt"))
-print(f"Native Hub strings: {len(hub_default)} mapped keys, no embedded Hub activity")
+assert sum(1 for item in activities.values() if any(n.get(ns+"name")=="android.intent.category.LAUNCHER" for n in item.findall("intent-filter/category"))) == 1
+lifecycle_default=locale_inventory(res/"values/lifecycle_strings.xml")
+for locale in ("b+zh+Hans","b+zh+Hant","zh-rCN"):
+    assert locale_inventory(res/("values-"+locale)/"lifecycle_strings.xml")==lifecycle_default, locale
+print(f"Native Hub strings: {len(hub_default)} mapped keys; one Suite launcher")
 
 hub_pages = (host / "src/main/java/com/yagay/ysuite/plugins/hub/HubPages.kt").read_text()
 project_details = hub_pages.split("    private fun details(",1)[1].split("    private fun chooseTarget(",1)[0]

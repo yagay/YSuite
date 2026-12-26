@@ -23,7 +23,7 @@ class MigratedPluginTest(unittest.TestCase):
                 plugin = manager.check(path)
                 common = tomllib.loads((path / "ycommon.toml").read_text())
                 self.assertEqual(common["sdk"]["version"], plugin["common"]["version"])
-                self.assertTrue(common["plugin"]["launcherIcons"])
+                self.assertFalse(common["plugin"]["launcherIcons"])
                 self.assertTrue(common["plugin"]["generateManifest"])
                 self.assertEqual(plugin["applicationId"], original["standalone_package"])
                 self.assertEqual(plugin["migration"]["entry"], original["entry_activity"])

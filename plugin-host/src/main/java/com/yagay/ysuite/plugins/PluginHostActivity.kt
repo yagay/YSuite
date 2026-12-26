@@ -60,6 +60,8 @@ import com.yagay.common.sdk.plugin.YPluginLauncherIcons
 class PluginHostActivity : Activity() {
     private val worker = Executors.newFixedThreadPool(2)
     private lateinit var registry: YPluginRegistry
+    private lateinit var lifecycle: PluginLifecycle
+    private var stagingPlugin = false
     private lateinit var theme: UiTheme
     private lateinit var ui: CommonUiComponents
     private lateinit var content: LinearLayout
@@ -75,6 +77,7 @@ class PluginHostActivity : Activity() {
     private var descriptors = emptyMap<String,YPluginProtocol.Descriptor>()
     private var scanRunning = false
     private var scanAgain = false
+    private val localPluginRequestCode = 728
     private val iconRequestCode = 727
     private var iconRequestPending = false
     private var launcherIcons = emptyMap<String,Boolean>()
@@ -107,6 +110,7 @@ class PluginHostActivity : Activity() {
         iconRequestPending = state?.getBoolean("iconRequestPending") ?: false
         if (intent.getBooleanExtra("hub_diagnostics",false)) page = 2
         registry = YPluginRegistry(applicationContext)
+        lifecycle = PluginLifecycle(applicationContext)
         theme = UiTheme(this,prefs)
         ui = CommonUiComponents(theme)
         hub = HubPages(this,theme,ui,::render)
@@ -262,6 +266,7 @@ class PluginHostActivity : Activity() {
             1 -> {
                 content.addView(theme.sectionTitle(getString(R.string.manage_plugins)))
                 content.addView(ui.actionRow(getString(R.string.refresh_list),getString(R.string.refresh_note),"refresh",click={refresh()}))
+                content.addView(ui.actionRow(getString(R.string.lifecycle_install),getString(R.string.lifecycle_install_note),"download",click={installLocalPlugin()}))
                 val mode=ui.card(content)
                 mode.addView(ui.actionRow(getString(if (githubMode) R.string.hub_installed_tab else R.string.hub_projects),
                     getString(if (githubMode) R.string.hub_projects else R.string.hub_installed_tab),"apps",click={githubMode=!githubMode;render()}))
@@ -550,7 +555,9 @@ class PluginHostActivity : Activity() {
             plan?.blocked()?.get(c.id())?.let { issues ->
                 card.addView(theme.pageSummary(getString(R.string.plan_issues,issues.joinToString(", ") { it.name })))
             }
-            card.addView(ui.actionRow(getString(R.string.app_management),c.packageName(),"settings",click={details(c.packageName())}))
+            card.addView(ui.actionRow(getString(R.string.lifecycle_permissions),getString(R.string.lifecycle_permissions_note),"settings",click={showPluginPermissions(plugin)}))
+            card.addView(ui.actionRow(getString(R.string.lifecycle_open_features),c.packageName(),"apps",click={openStandalone(plugin)}))
+            card.addView(ui.actionRow(getString(R.string.lifecycle_uninstall),getString(R.string.lifecycle_uninstall_note),"settings",click={uninstallPlugin(plugin)}))
             if(plugin.sameSigner() && plugin.support()==YPluginProtocol.Support.COMPATIBLE &&
                 descriptors[c.packageName()]?.capabilities()?.contains("locale")==true) {
                 card.addView(ui.actionRow("YCommon · "+getString(CommonR.string.yc_settings),getString(CommonR.string.yc_global_language),"settings",click={
@@ -588,9 +595,92 @@ class PluginHostActivity : Activity() {
     private fun openStandalone(plugin: YPluginRegistry.Plugin) {
         runCatching { startActivity(registry.openIntent(plugin)) }.onFailure { toast(getString(R.string.no_entry)) }
     }
-    private fun details(pkg:String) {
-        runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:$pkg"))) }
+    private fun details(pkg:String) = openSystem(lifecycle.appSettings(pkg))
+
+    private fun openSystem(intent: Intent) {
+        runCatching { startActivity(intent) }.onFailure { toast(getString(R.string.settings_failed)) }
+    }
+
+    private fun selectedPlugin(plugin:YPluginRegistry.Plugin): Boolean =
+        plugin.installed() && plugin.candidate().packageName() != packageName &&
+            plugins.any { it.installed() && it.candidate().packageName() == plugin.candidate().packageName() }
+
+    private fun uninstallPlugin(plugin:YPluginRegistry.Plugin) {
+        if (selectedPlugin(plugin)) openSystem(lifecycle.uninstall(plugin.candidate().packageName()))
+    }
+
+    private fun showPluginPermissions(plugin:YPluginRegistry.Plugin) {
+        if (!selectedPlugin(plugin)) return
+        val candidate = plugin.candidate()
+        worker.execute {
+            val state = runCatching { lifecycle.permissions(candidate.packageName()) }
+            runOnUiThread {
+                if (!live || !selectedPlugin(plugin)) return@runOnUiThread
+                val lines = state.getOrNull()?.joinToString("\n") { permission ->
+                    getString(R.string.lifecycle_permission_line, permission.label,
+                        getString(if (permission.granted) R.string.lifecycle_granted else R.string.lifecycle_not_granted))
+                }
+                val summary = when {
+                    lines == null -> getString(R.string.lifecycle_permissions_unknown)
+                    lines.isBlank() -> getString(R.string.lifecycle_permissions_empty)
+                    else -> lines
+                }
+                AlertDialog.Builder(this).setTitle(getString(R.string.lifecycle_permissions_title,candidate.label()))
+                    .setMessage(summary + "\n\n" + getString(R.string.lifecycle_system_approval))
+                    .setNegativeButton(android.R.string.cancel,null)
+                    .setPositiveButton(R.string.lifecycle_open_system) { _,_ -> details(candidate.packageName()) }
+                    .show()
+            }
+        }
+    }
+
+    private fun installLocalPlugin() {
+        if (stagingPlugin) return
+        if (!lifecycle.canInstall()) {
+            AlertDialog.Builder(this).setMessage(R.string.lifecycle_install_access)
+                .setNegativeButton(android.R.string.cancel,null)
+                .setPositiveButton(R.string.lifecycle_open_system) { _,_ -> openSystem(lifecycle.installerSettings()) }
+                .show()
+            return
+        }
+        runCatching { startActivityForResult(lifecycle.pickApk(),localPluginRequestCode) }
             .onFailure { toast(getString(R.string.settings_failed)) }
+    }
+
+    private fun stageLocalPlugin(uri: Uri) {
+        if (stagingPlugin || !live) return
+        stagingPlugin = true
+        worker.execute {
+            val staged = runCatching { lifecycle.stage(uri) }
+            runOnUiThread {
+                stagingPlugin = false
+                val apk = staged.getOrNull()
+                if (!live) {
+                    apk?.file?.delete()
+                    return@runOnUiThread
+                }
+                if (apk == null) {
+                    toast(getString(R.string.lifecycle_invalid_apk))
+                    return@runOnUiThread
+                }
+                AlertDialog.Builder(this)
+                    .setTitle(R.string.lifecycle_install)
+                    .setMessage(getString(R.string.lifecycle_review_apk,apk.packageName,apk.version))
+                    .setNegativeButton(android.R.string.cancel) { _,_ -> apk.file.delete() }
+                    .setOnCancelListener { apk.file.delete() }
+                    .setPositiveButton(R.string.lifecycle_continue_system) { _,_ ->
+                        if (lifecycle.canInstall()) {
+                            runCatching { startActivity(lifecycle.install(apk)) }.onFailure {
+                                apk.file.delete()
+                                toast(getString(R.string.settings_failed))
+                            }
+                        } else {
+                            apk.file.delete()
+                            installLocalPlugin()
+                        }
+                    }.show()
+            }
+        }
     }
     private fun release(repo:String) {
         if(!repo.matches(Regex("[A-Za-z0-9_.-]{1,100}"))) return
@@ -659,6 +749,10 @@ class PluginHostActivity : Activity() {
             iconRequestPending = false
             // A cancellation or a successful request both require reading Android again.
             refresh()
+            return
+        }
+        if (requestCode == localPluginRequestCode) {
+            if (resultCode == RESULT_OK) data?.data?.let(::stageLocalPlugin)
             return
         }
         if(hub.activityResult(requestCode,resultCode,data))return

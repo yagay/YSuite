@@ -1,0 +1,21 @@
+<resources>
+    <string name="lifecycle_install">安装插件 APK</string>
+    <string name="lifecycle_install_note">从本地选择 APK，交给 Android 安装器确认。</string>
+    <string name="lifecycle_permissions">权限管理</string>
+    <string name="lifecycle_permissions_note">查看插件的运行时权限，并打开 Android 设置。</string>
+    <string name="lifecycle_open_features">打开插件功能</string>
+    <string name="lifecycle_uninstall">卸载插件</string>
+    <string name="lifecycle_uninstall_note">Android 会先确认，再删除这个插件及其本地数据。</string>
+    <string name="lifecycle_permissions_title">%1$s 的权限</string>
+    <string name="lifecycle_permission_line">%1$s：%2$s</string>
+    <string name="lifecycle_granted">已允许</string>
+    <string name="lifecycle_not_granted">未允许</string>
+    <string name="lifecycle_permissions_unknown">暂时无法读取权限状态。</string>
+    <string name="lifecycle_permissions_empty">此插件未声明运行时权限。</string>
+    <string name="lifecycle_system_approval">权限由 Android 处理。特殊权限、Root 和 LSPosed 仍由各自的系统或管理器页面授权。</string>
+    <string name="lifecycle_open_system">打开 Android 设置</string>
+    <string name="lifecycle_install_access">请先允许 YSuite 调用安装器，再返回重新选择 APK。</string>
+    <string name="lifecycle_invalid_apk">无法读取这个 YCommon 插件 APK。</string>
+    <string name="lifecycle_review_apk">包名：%1$s\n版本：%2$s\n\nAndroid 会核验 APK 和签名，并在安装前让你确认。</string>
+    <string name="lifecycle_continue_system">在 Android 中继续</string>
+</resources>

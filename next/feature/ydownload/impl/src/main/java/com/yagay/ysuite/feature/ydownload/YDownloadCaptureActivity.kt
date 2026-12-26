@@ -18,8 +18,7 @@ class YDownloadCaptureActivity : Activity() {
                 applicationContext,
                 url,
             )
-            packageManager
-                .getLaunchIntentForPackage(packageName)
+            yDownloadEntryIntent(this)
                 ?.apply {
                     addFlags(
                         Intent.FLAG_ACTIVITY_CLEAR_TOP or

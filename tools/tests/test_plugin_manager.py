@@ -23,7 +23,7 @@ class PluginTests(unittest.TestCase):
     def test_new_managed_plugins_use_common_launcher_opt_in(self):
         path=self.create("new-plugin")
         cfg=p.tomllib.loads((path/"ycommon.toml").read_text())
-        self.assertTrue(cfg["plugin"]["launcherIcons"])
+        self.assertFalse(cfg["plugin"]["launcherIcons"])
         manifest=(path/"app/src/main/AndroidManifest.xml").read_text()
         self.assertNotIn("android.intent.category.LAUNCHER",manifest)
         self.assertNotIn("PluginLauncher",manifest)

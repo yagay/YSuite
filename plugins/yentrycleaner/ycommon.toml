@@ -10,4 +10,4 @@ entry = "com.yagay.YEntryCleaner.ui.MainActivity"
 generateManifest = true
 autoHost = true
 repository = "yagay/YSuite"
-launcherIcons = true
+launcherIcons = false

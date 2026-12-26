@@ -1,0 +1,21 @@
+<resources>
+    <string name="lifecycle_install">安裝外掛 APK</string>
+    <string name="lifecycle_install_note">從本機選擇 APK，交由 Android 安裝程式確認。</string>
+    <string name="lifecycle_permissions">權限管理</string>
+    <string name="lifecycle_permissions_note">查看外掛的執行階段權限，並開啟 Android 設定。</string>
+    <string name="lifecycle_open_features">開啟外掛功能</string>
+    <string name="lifecycle_uninstall">解除安裝外掛</string>
+    <string name="lifecycle_uninstall_note">Android 會先確認，再移除此外掛及其本機資料。</string>
+    <string name="lifecycle_permissions_title">%1$s 的權限</string>
+    <string name="lifecycle_permission_line">%1$s：%2$s</string>
+    <string name="lifecycle_granted">已允許</string>
+    <string name="lifecycle_not_granted">未允許</string>
+    <string name="lifecycle_permissions_unknown">暫時無法讀取權限狀態。</string>
+    <string name="lifecycle_permissions_empty">此外掛未宣告執行階段權限。</string>
+    <string name="lifecycle_system_approval">權限由 Android 處理。特殊權限、Root 和 LSPosed 仍由各自的系統或管理器畫面授權。</string>
+    <string name="lifecycle_open_system">開啟 Android 設定</string>
+    <string name="lifecycle_install_access">請先允許 YSuite 呼叫安裝程式，再返回重新選擇 APK。</string>
+    <string name="lifecycle_invalid_apk">無法讀取這個 YCommon 外掛 APK。</string>
+    <string name="lifecycle_review_apk">套件名稱：%1$s\n版本：%2$s\n\nAndroid 會查驗 APK 和簽章，並在安裝前請你確認。</string>
+    <string name="lifecycle_continue_system">在 Android 中繼續</string>
+</resources>
