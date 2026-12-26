@@ -14,6 +14,7 @@
             <data android:mimeType="application/vnd.android.package-archive" />
         </intent>
         <package android:name="com.yagay.YBrowser" />
+        <package android:name="com.yagay.yfiles.capability" />
     </queries>
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
@@ -45,6 +46,7 @@
         </activity>
         <activity android:name=".ManagedPluginPageActivity" android:exported="false" />
         <activity android:name=".ManagedFilesActivity" android:exported="false" />
+        <activity android:name=".SuiteFilesCapabilityActivity" android:exported="false" />
         <activity android:name=".PluginHostActivity" android:exported="true">
             <meta-data android:name="com.yagay.ycommon.MANAGER_PROTOCOL" android:value="1" />
             <intent-filter>

@@ -211,3 +211,17 @@ split archives, or perform any automatic uninstall. To test on a disposable inst
 a local install, confirm an install, verify the plugin appears in Suite but not the launcher, change
 a runtime permission in App info, return and refresh, cancel and confirm uninstall, and verify the
 other installed plugins are unchanged.
+
+## Test-line capability pack
+
+The experimental **YFiles Capability** APK declares only the selected-folder
+feature. It has no launchable activity, executable code, services, or
+permissions. Installing it makes the YFiles capability card available in
+YSuite. YSuite itself opens the Android directory picker and keeps the selected
+tree grants. The pack neither owns the grants nor sees the selected files.
+Uninstalling the pack does not uninstall Suite or the legacy YFiles package.
+Installing the pack again requires fresh directory selection.
+
+This is the selected-folder capability, not a replacement for the complete
+standalone YFiles app. Other legacy plugins are not migrated by it. The
+capability-pack APK is a separate build output, not bundled in the host APK.

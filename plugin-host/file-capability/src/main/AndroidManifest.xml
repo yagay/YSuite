@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:hasCode="false" android:allowBackup="false" android:label="YFiles Capability">
+        <meta-data android:name="com.yagay.ysuite.CAPABILITY_PROTOCOL" android:value="1" />
+        <meta-data android:name="com.yagay.ysuite.CAPABILITY_ID" android:value="files.saf" />
+    </application>
+</manifest>

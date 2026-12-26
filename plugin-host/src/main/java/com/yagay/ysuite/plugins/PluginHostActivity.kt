@@ -10,6 +10,9 @@ import android.view.Gravity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.Context
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -74,6 +77,12 @@ class PluginHostActivity : Activity() {
     private data class Discovery(val plugins:List<YPluginRegistry.Plugin>,val descriptors:Map<String,YPluginProtocol.Descriptor>,
         val repositories:Map<String,YPluginRegistry.Repository>,val projects:Map<String,HubProjectPlugin>,val icons:Map<String,Boolean>,val homeIcons:Map<String,Drawable>,val plan:YPluginPlan.Result)
     private var plugins = emptyList<YPluginRegistry.Plugin>()
+    private var filesCapabilityInstalled = false
+    private val packChanges = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.data?.schemeSpecificPart == SuiteCapabilityPacks.FILES_PACKAGE) refreshCapabilityPack()
+        }
+    }
     private var descriptors = emptyMap<String,YPluginProtocol.Descriptor>()
     private var scanRunning = false
     private var scanAgain = false
@@ -136,7 +145,32 @@ class PluginHostActivity : Activity() {
         if (page == 3 && state?.getBoolean("iconDialogOpen") == true) showLauncherIconList()
     }
 
+    override fun onStart() {
+        super.onStart()
+        ContextCompat.registerReceiver(this, packChanges, IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_REPLACED)
+            addDataScheme("package")
+        }, ContextCompat.RECEIVER_EXPORTED)
+        refreshCapabilityPack()
+    }
+
+    override fun onStop() {
+        unregisterReceiver(packChanges)
+        super.onStop()
+    }
+
     override fun onResume() { super.onResume(); if (page == 2) render(); refresh() }
+
+    private fun refreshCapabilityPack() {
+        if (!live) return
+        val installed = SuiteCapabilityPacks.files(this) != null
+        if (filesCapabilityInstalled != installed) {
+            filesCapabilityInstalled = installed
+            render()
+        }
+    }
     override fun onRequestPermissionsResult(requestCode:Int,permissions:Array<out String>,results:IntArray) {
         super.onRequestPermissionsResult(requestCode,permissions,results)
         hub.permissionResult(requestCode)
@@ -271,7 +305,7 @@ class PluginHostActivity : Activity() {
                 mode.addView(ui.actionRow(getString(if (githubMode) R.string.hub_installed_tab else R.string.hub_projects),
                     getString(if (githubMode) R.string.hub_projects else R.string.hub_installed_tab),"apps",click={githubMode=!githubMode;render()}))
                 if(githubMode) hub.startProjects()
-                else if(plugins.isEmpty()) content.addView(theme.pageSummary(if(scanRunning) getString(R.string.checking) else getString(R.string.no_plugins)))
+                else if(plugins.isEmpty() && !filesCapabilityInstalled) content.addView(theme.pageSummary(if(scanRunning) getString(R.string.checking) else getString(R.string.no_plugins)))
                 val search = EditText(this).apply {
                     hint = getString(if(githubMode) R.string.hub_search else R.string.search_plugins); isSingleLine = true
                     setTextColor(theme.text); setHintTextColor(theme.secondary); setText(query)
@@ -283,8 +317,12 @@ class PluginHostActivity : Activity() {
                     list.removeAllViews()
                     if (githubMode) {
                         hub.list(list,query,projectPlugins.values.groupBy { it.repo })
-                    } else plugins.filter { query.isBlank() || it.candidate().label().contains(query,true) ||
-                        it.candidate().packageName().contains(query,true) }.forEach { row(list,it,true) }
+                    } else {
+                        renderFilesCapability(list, true, query)
+                        plugins.filter { !shadowedByFilesPack(it) && (query.isBlank() ||
+                            it.candidate().label().contains(query,true) ||
+                            it.candidate().packageName().contains(query,true)) }.forEach { row(list,it,true) }
+                    }
                 }
                 search.addTextChangedListener(object:TextWatcher {
                     override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int) {}
@@ -365,7 +403,7 @@ class PluginHostActivity : Activity() {
     }
 
     private fun renderHome() {
-        val installed = plugins.filter { it.installed() }
+        val installed = plugins.filter { it.installed() && !shadowedByFilesPack(it) }
         val isGrid = prefs.getString("home_layout","grid") != "list"
         val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         header.addView(theme.sectionTitle(getString(R.string.my_plugins)),LinearLayout.LayoutParams(0,-2,1f))
@@ -389,9 +427,10 @@ class PluginHostActivity : Activity() {
             }
         },LinearLayout.LayoutParams(-2,-2))
         content.addView(header)
-        content.addView(theme.pageSummary(getString(R.string.installed_count,installed.size)))
+        content.addView(theme.pageSummary(getString(R.string.installed_count,installed.size + if (filesCapabilityInstalled) 1 else 0)))
+        renderFilesCapability(content, false, "")
         if (installed.isEmpty()) {
-            content.addView(theme.pageSummary(getString(if (scanRunning) R.string.checking else R.string.no_plugins)))
+            if (!filesCapabilityInstalled) content.addView(theme.pageSummary(getString(if (scanRunning) R.string.checking else R.string.no_plugins)))
             return
         }
         if (!isGrid) {
@@ -540,6 +579,23 @@ class PluginHostActivity : Activity() {
         AlertDialog.Builder(this).setTitle(title).setSingleChoiceItems(
             choices.map(::languageLabel).toTypedArray(),choices.indexOf(current).coerceAtLeast(0)
         ) { dialog,index -> dialog.dismiss(); onChosen(choices[index]) }.show()
+    }
+
+    private fun shadowedByFilesPack(plugin: YPluginRegistry.Plugin): Boolean =
+        filesCapabilityInstalled && plugin.candidate().packageName() == SuiteCapabilityPacks.FILES_LEGACY_PACKAGE
+
+    private fun renderFilesCapability(parent: LinearLayout, manage: Boolean, filter: String) {
+        if (!filesCapabilityInstalled || (filter.isNotBlank() &&
+                !getString(R.string.suite_files_title).contains(filter, true) &&
+                !SuiteCapabilityPacks.FILES_PACKAGE.contains(filter, true))) return
+        val card = ui.card(parent)
+        card.addView(ui.actionRow(getString(R.string.suite_files_title), getString(R.string.suite_files_owner), "apps", click = {
+            if (SuiteCapabilityPacks.files(this) != null) startActivity(Intent(this, SuiteFilesCapabilityActivity::class.java))
+        }))
+        if (manage) card.addView(ui.actionRow(getString(R.string.lifecycle_uninstall),
+            getString(R.string.suite_files_removal), "settings", click = {
+                if (SuiteCapabilityPacks.files(this) != null) openSystem(lifecycle.uninstall(SuiteCapabilityPacks.FILES_PACKAGE))
+            }))
     }
 
     private fun row(parent:LinearLayout,plugin:YPluginRegistry.Plugin,manage:Boolean) {

@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="suite_files_title">YFiles · Selected folders</string>
+    <string name="suite_files_owner">Folders are opened and authorised by YSuite only.</string>
+    <string name="suite_files_removal">Remove only the YFiles capability pack.</string>
+    <string name="suite_files_back">Back</string>
+    <string name="suite_files_add">Select folder</string>
+    <string name="suite_files_create">New folder</string>
+    <string name="suite_files_loading">Loading selected folders…</string>
+    <string name="suite_files_failed">YSuite could not access this folder or complete the operation.</string>
+    <string name="suite_files_empty">No entries</string>
+    <string name="suite_files_remove">Remove access: %1$s</string>
+    <string name="suite_files_remove_prompt">Remove %1$s from YFiles? This does not delete any files.</string>
+    <string name="suite_files_rename">Rename: %1$s</string>
+    <string name="suite_files_name">Name</string>
+    <string name="suite_files_bad_name">Enter a valid name.</string>
+    <string name="suite_files_truncated">Showing the first 200 entries.</string>
+</resources>

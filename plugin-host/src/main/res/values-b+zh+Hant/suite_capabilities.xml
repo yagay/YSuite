@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="suite_files_title">YFiles · 所選資料夾</string>
+    <string name="suite_files_owner">資料夾由 YSuite 開啟和授權。</string>
+    <string name="suite_files_removal">只移除 YFiles 能力套件。</string>
+    <string name="suite_files_back">返回</string>
+    <string name="suite_files_add">選擇資料夾</string>
+    <string name="suite_files_create">新增資料夾</string>
+    <string name="suite_files_loading">正在讀取資料夾…</string>
+    <string name="suite_files_failed">YSuite 無法讀取資料夾或完成操作。</string>
+    <string name="suite_files_empty">沒有項目</string>
+    <string name="suite_files_remove">移除存取：%1$s</string>
+    <string name="suite_files_remove_prompt">從 YFiles 移除 %1$s？不會刪除檔案。</string>
+    <string name="suite_files_rename">重新命名：%1$s</string>
+    <string name="suite_files_name">名稱</string>
+    <string name="suite_files_bad_name">請輸入有效名稱。</string>
+    <string name="suite_files_truncated">僅顯示前 200 項。</string>
+</resources>
