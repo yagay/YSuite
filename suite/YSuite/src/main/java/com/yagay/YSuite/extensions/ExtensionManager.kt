@@ -54,7 +54,7 @@ internal class ExtensionManager(private val context: Context) {
     private fun compatible(service: ServiceInfo): Boolean =
         service.exported && service.enabled && service.permission == Protocol.PERMISSION &&
             service.applicationInfo.enabled &&
-            service.metaData?.getInt(Protocol.META_VERSION, -1) == Protocol.VERSION &&
+            Protocol.supportsVersion(service.metaData?.getInt(Protocol.META_VERSION, -1) ?: -1) &&
             id(service) != null
 
     private fun stateKey(packageName: String, id: String, epoch: Long) = "$packageName:$id:$epoch"

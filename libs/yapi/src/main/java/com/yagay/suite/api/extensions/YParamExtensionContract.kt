@@ -30,6 +30,13 @@ object YParamExtensionContract {
         require(fields.map { it.key }.toSet() == keys)
         return fields
     }
+    fun preset(id: String): Map<String, String> = when (id) {
+        "tablet" -> mapOf("densityDpi" to "320", "smallestWidthDp" to "600", "fontScale" to "1.00")
+        "compact" -> mapOf("densityDpi" to "380", "fontScale" to "0.95")
+        "uk" -> mapOf("localeTag" to "en-GB", "timeZoneId" to "Europe/London")
+        else -> emptyMap()
+    }
+
     /** Strict typed validation; blank always means restore the original value. */
     fun values(input: Map<String, String>): Map<String, Any> {
         require(input.keys == keys) { "Incomplete parameter form" }

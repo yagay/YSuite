@@ -31,7 +31,7 @@ def check_plugin(root, plugin_id):
     assert service.get(A+"exported") == "true" and service.get(A+"permission") == PERM
     assert [a.get(A+"name") for a in service.findall("intent-filter/action")] == [ACTION]
     meta = {m.get(A+"name"): m.get(A+"value") for m in service.findall("meta-data")}
-    assert meta[META_ID] == plugin_id and meta[META_VERSION] == "1"
+    assert meta[META_ID] == plugin_id and meta[META_VERSION] == ("2" if plugin_id == "yparam-settings" else "1")
 
 check_host(ET.parse(ROOT/"suite/YSuite/src/main/AndroidManifest.xml").getroot())
 check_plugin(ET.parse(ROOT/"extensions/diagnostics/src/main/AndroidManifest.xml").getroot(), "suite-diagnostics")

@@ -11,6 +11,13 @@ class SuiteExtensionProtocolTest {
         }
     }
 
+    @Test fun versionsAreExplicitlyNegotiated() {
+        assertTrue(SuiteExtensionProtocol.supportsVersion(1))
+        assertTrue(SuiteExtensionProtocol.supportsVersion(2))
+        assertFalse(SuiteExtensionProtocol.supportsVersion(0))
+        assertFalse(SuiteExtensionProtocol.supportsVersion(3))
+    }
+
     @Test fun pageRejectsUnknownActionsAndOversizedContent() {
         val p = SuiteExtensionProtocol
         assertTrue(p.validPage("Diagnostics", "Ready", p.ACTION_EXPORT_DIAGNOSTICS))

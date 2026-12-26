@@ -5,7 +5,8 @@ package com.yagay.suite.api.extensions
  * or executable code can be sent by an extension. All actions are owned by the host.
  */
 object SuiteExtensionProtocol {
-    const val VERSION = 1
+    const val VERSION = 2
+    fun supportsVersion(version: Int): Boolean = version in 1..VERSION
     const val ACTION = "com.yagay.ysuite.extension.BIND"
     const val PERMISSION = "com.yagay.YSuite.permission.BIND_EXTENSION"
     const val META_ID = "com.yagay.ysuite.extension.ID"

@@ -61,6 +61,8 @@ class YParamExtensionEditorActivity : YComposeActivity() {
         var target by remember { mutableStateOf<InstalledAppCatalog.Entry?>(null) }
         var form by remember { mutableStateOf(emptyMap<String, String>()) }
         var inScope by remember { mutableStateOf(false) }
+        var baseline by remember { mutableStateOf("") }
+        var hostEnabled by remember { mutableStateOf(false) }
         var busy by remember { mutableStateOf(true) }
         var status by remember { mutableStateOf("") }
         var generation by remember { mutableIntStateOf(0) }
@@ -86,6 +88,7 @@ class YParamExtensionEditorActivity : YComposeActivity() {
                 }
                 apps = result.first
                 configured = result.second
+                hostEnabled = FeatureRegistry.find("yparam")?.let { FeatureStateStore(this@YParamExtensionEditorActivity).isEnabled(it) } == true
                 if (target != null) {
                     val pkg = target!!.packageName
                     inScope = withContext(Dispatchers.IO) { ConfigRepository.isInScope(pkg) }
@@ -104,11 +107,12 @@ class YParamExtensionEditorActivity : YComposeActivity() {
                     val info = withContext(Dispatchers.IO) {
                         session(manager); backend(); verifyTarget(entry.packageName)
                         val json = JSONObject(ConfigRepository.get(entry.packageName).toJson())
-                        Contract.keys.associateWith { key -> json.optString(key, "") } to ConfigRepository.isInScope(entry.packageName)
+                        Triple(Contract.keys.associateWith { key -> json.optString(key, "") }, ConfigRepository.isInScope(entry.packageName), ConfigRepository.baseline(entry.packageName))
                     }
                     target = entry
                     form = info.first
                     inScope = info.second
+                    baseline = info.third
                     status = ""
                 } catch (t: CancellationException) { throw t }
                 catch (t: Exception) { fail(t) }
@@ -131,12 +135,14 @@ class YParamExtensionEditorActivity : YComposeActivity() {
                         } else {
                             val json = JSONObject()
                             Contract.values(snapshot).forEach { (key, value) -> json.put(key, value) }
+                            check(ConfigRepository.ensureBaseline(this@YParamExtensionEditorActivity, entry.packageName)) { "Baseline capture failed" }
                             check(ConfigRepository.save(entry.packageName, AppConfig.fromJson(json.toString()))) { "Save failed" }
                             snapshot
                         }
                     }
                     form = next
                     configured = withContext(Dispatchers.IO) { ConfigRepository.configuredPackages() }
+                    baseline = withContext(Dispatchers.IO) { ConfigRepository.baseline(entry.packageName) }
                     status = getString(R.string.extension_yparam_saved)
                 } catch (t: CancellationException) { throw t }
                 catch (t: Exception) { fail(t) }
@@ -182,6 +188,25 @@ class YParamExtensionEditorActivity : YComposeActivity() {
                 if (entry == null) {
                     item {
                         YSection(title = stringResource(R.string.extension_yparam_apps)) {
+                            if (!hostEnabled) {
+                                YPrimaryButton(stringResource(R.string.extension_yparam_enable_host), enabled = !busy && fields.isNotEmpty(), onClick = {
+                                    busy = true
+                                    scope.launch {
+                                        try {
+                                            hostEnabled = withContext(Dispatchers.IO) {
+                                                session(manager)
+                                                val spec = FeatureRegistry.find("yparam") ?: error("YParam adapter missing")
+                                                val states = FeatureStateStore(this@YParamExtensionEditorActivity)
+                                                states.setEnabled(spec, true)
+                                                states.isEnabled(spec)
+                                            }
+                                            check(hostEnabled) { "Host runtime enable failed" }
+                                        } catch (t: CancellationException) { throw t }
+                                        catch (t: Exception) { fail(t) }
+                                        finally { busy = false }
+                                    }
+                                })
+                            }
                             YTextField(query, { query = it }, stringResource(R.string.extension_yparam_search))
                             YSwitchItem(title = stringResource(R.string.extension_yparam_system), checked = includeSystem, onCheckedChange = { includeSystem = it })
                             YSwitchItem(title = stringResource(R.string.extension_yparam_configured), checked = onlyConfigured, onCheckedChange = { onlyConfigured = it })
@@ -194,7 +219,7 @@ class YParamExtensionEditorActivity : YComposeActivity() {
                     items(filtered.size, key = { filtered[it].packageName }) { index ->
                         val app = filtered[index]
                         YSection(title = app.label, subtitle = app.packageName) {
-                            YSecondaryButton(stringResource(R.string.extension_yparam_edit), enabled = !busy && fields.isNotEmpty(), onClick = { select(app) })
+                            YSecondaryButton(stringResource(R.string.extension_yparam_edit), enabled = !busy && hostEnabled && fields.isNotEmpty(), onClick = { select(app) })
                         }
                     }
                 } else {
@@ -204,6 +229,10 @@ class YParamExtensionEditorActivity : YComposeActivity() {
                             YSecondaryButton(stringResource(R.string.extension_yparam_scope), enabled = !busy, onClick = { requestScope() })
                             YPrimaryButton(stringResource(R.string.extension_yparam_save), enabled = !busy, onClick = { save(false) })
                             YSecondaryButton(stringResource(R.string.extension_yparam_clear), enabled = !busy, onClick = { save(true) })
+                            YSecondaryButton(stringResource(R.string.extension_yparam_tablet), enabled = !busy, onClick = { form = form + Contract.preset("tablet") })
+                            YSecondaryButton(stringResource(R.string.extension_yparam_compact), enabled = !busy, onClick = { form = form + Contract.preset("compact") })
+                            YSecondaryButton(stringResource(R.string.extension_yparam_uk), enabled = !busy, onClick = { form = form + Contract.preset("uk") })
+                            if (baseline.isNotBlank()) YUiText(stringResource(R.string.extension_yparam_baseline, baseline))
                         }
                     }
                     items(fields.size, key = { fields[it].key }) { index ->

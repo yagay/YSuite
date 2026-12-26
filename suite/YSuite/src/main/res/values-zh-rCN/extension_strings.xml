@@ -20,4 +20,9 @@
     <string name="extension_yparam_clear">恢复此应用全部参数</string>
     <string name="extension_yparam_saved">配置已保存至 Suite LSPosed 配置</string>
     <string name="extension_yparam_default">留空使用原始值</string>
+    <string name="extension_yparam_enable_host">启用 Suite YParam Hook 适配器</string>
+    <string name="extension_yparam_tablet">平板预设</string>
+    <string name="extension_yparam_compact">紧凑预设</string>
+    <string name="extension_yparam_uk">英国区域预设</string>
+    <string name="extension_yparam_baseline">原始显示快照：%1$s</string>
 </resources>

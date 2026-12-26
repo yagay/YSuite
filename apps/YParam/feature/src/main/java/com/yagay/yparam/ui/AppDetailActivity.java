@@ -32,7 +32,6 @@ import com.yagay.yui.YViewDialogs;
 import com.yagay.yui.YViewScreen;
 import com.yagay.yui.YViewStatusTone;
 
-import org.json.JSONObject;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -330,17 +329,8 @@ public final class AppDetailActivity extends AppCompatActivity implements YParam
     }
 
     private void applyPreset(String preset) {
-        if ("tablet".equals(preset)) {
-            setFieldValue("densityDpi", "320");
-            setFieldValue("smallestWidthDp", "600");
-            setFieldValue("fontScale", "1.00");
-        } else if ("compact".equals(preset)) {
-            setFieldValue("densityDpi", "380");
-            setFieldValue("fontScale", "0.95");
-        } else if ("uk".equals(preset)) {
-            setFieldValue("localeTag", "en-GB");
-            setFieldValue("timeZoneId", "Europe/London");
-        }
+        com.yagay.suite.api.extensions.YParamExtensionContract.INSTANCE.preset(preset)
+                .forEach(this::setFieldValue);
         toast(R.string.yparam_preset_applied);
     }
 
@@ -376,31 +366,7 @@ public final class AppDetailActivity extends AppCompatActivity implements YParam
     }
 
     private void saveBaselineIfNeeded() {
-        SharedPreferences p = YParamApp.remotePrefs();
-        if (p == null) return;
-        String key = "baseline." + packageName;
-        if (!p.contains(key)) p.edit().putString(key, buildBaseline()).commit();
-    }
-
-    private String buildBaseline() {
-        try {
-            DisplayMetrics dm = getResources().getDisplayMetrics();
-            Configuration cf = getResources().getConfiguration();
-            JSONObject j = new JSONObject();
-            j.put("capturedAt", System.currentTimeMillis());
-            j.put("densityDpi", dm.densityDpi);
-            j.put("widthPixels", dm.widthPixels);
-            j.put("heightPixels", dm.heightPixels);
-            j.put("fontScale", cf.fontScale);
-            j.put("smallestWidthDp", cf.smallestScreenWidthDp);
-            j.put("screenWidthDp", cf.screenWidthDp);
-            j.put("screenHeightDp", cf.screenHeightDp);
-            j.put("locale", Locale.getDefault().toLanguageTag());
-            j.put("timezone", TimeZone.getDefault().getID());
-            return j.toString();
-        } catch (Throwable t) {
-            return "{}";
-        }
+        ConfigRepository.ensureBaseline(this, packageName);
     }
 
     private String buildRawInfo() {

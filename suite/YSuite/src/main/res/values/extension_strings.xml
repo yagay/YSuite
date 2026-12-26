@@ -20,4 +20,9 @@
     <string name="extension_yparam_clear">Reset all parameters for this app</string>
     <string name="extension_yparam_saved">Configuration saved to Suite LSPosed preferences</string>
     <string name="extension_yparam_default">Blank = original value</string>
+    <string name="extension_yparam_enable_host">Enable Suite YParam Hook adapter</string>
+    <string name="extension_yparam_tablet">Tablet preset</string>
+    <string name="extension_yparam_compact">Compact preset</string>
+    <string name="extension_yparam_uk">UK locale preset</string>
+    <string name="extension_yparam_baseline">Original display snapshot: %1$s</string>
 </resources>

@@ -62,7 +62,8 @@ and page protocol, not a completed port of these modules.
 
 ## First real capability adapter: YParam settings extension
 
-The separately installable `com.yagay.ysuite.extension.yparam` supplies a complete 26-field
+Protocol V2 (V1 diagnostics remains discoverable; old hosts reject V2) provides
+the separately installable `com.yagay.ysuite.extension.yparam`, which supplies a complete 26-field
 parameter form over the authenticated Messenger page contract. Without its enabled APK,
 the independent editor does not accept calls. Suite enumerates applications, filters them,
 reads/writes the existing `ConfigRepository`, resets values, and requests LSPosed scope
@@ -71,5 +72,5 @@ revalidation on use. The plugin obtains no root, Android permissions, raw prefer
 shell access or arbitrary Hook entry. The existing embedded YParam runtime and UI remain
 as a transition path; this is a real configuration adapter, not a full removal of YParam
 from the host. Plugin uninstall stops the independent editor; it does not clear the embedded
-runtime, its stored overrides or its LSPosed scopes. Presets and baseline display, independent
-lifecycle ownership for YParam and other ten feature ports still require migration.
+runtime, its stored overrides or its LSPosed scopes. The shared presets and first-saved baseline capture are reused by both editors. Independent
+lifecycle ownership for YParam, full diagnostics presentation and the other ten feature ports still require migration.

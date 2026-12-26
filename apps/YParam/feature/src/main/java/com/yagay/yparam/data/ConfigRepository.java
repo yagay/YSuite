@@ -1,6 +1,12 @@
 package com.yagay.yparam.data;
 
 import android.content.SharedPreferences;
+import android.content.Context;
+import android.content.res.Configuration;
+import android.util.DisplayMetrics;
+import org.json.JSONObject;
+import java.util.Locale;
+import java.util.TimeZone;
 
 import com.yagay.yparam.YParamApp;
 
@@ -28,6 +34,35 @@ public final class ConfigRepository {
         if (config == null || config.isEmpty()) e.remove(key(packageName));
         else e.putString(key(packageName), config.toJson());
         return e.commit();
+    }
+
+    /** Shared baseline capture: host and legacy settings use the same preference and data. */
+    public static synchronized boolean ensureBaseline(Context context, String packageName) {
+        SharedPreferences p = YParamApp.remotePrefs();
+        if (p == null) return false;
+        String key = "baseline." + packageName;
+        if (p.contains(key)) return true;
+        try {
+            DisplayMetrics dm = context.getResources().getDisplayMetrics();
+            Configuration cf = context.getResources().getConfiguration();
+            JSONObject j = new JSONObject();
+            j.put("capturedAt", System.currentTimeMillis());
+            j.put("densityDpi", dm.densityDpi);
+            j.put("widthPixels", dm.widthPixels);
+            j.put("heightPixels", dm.heightPixels);
+            j.put("fontScale", cf.fontScale);
+            j.put("smallestWidthDp", cf.smallestScreenWidthDp);
+            j.put("screenWidthDp", cf.screenWidthDp);
+            j.put("screenHeightDp", cf.screenHeightDp);
+            j.put("locale", Locale.getDefault().toLanguageTag());
+            j.put("timezone", TimeZone.getDefault().getID());
+            return p.edit().putString(key, j.toString()).commit();
+        } catch (Exception failure) { return false; }
+    }
+
+    public static String baseline(String packageName) {
+        SharedPreferences p = YParamApp.remotePrefs();
+        return p == null ? "" : p.getString("baseline." + packageName, "");
     }
 
     public static boolean reset(String packageName) {
