@@ -48,6 +48,11 @@ require(managerSigning.none { it.isNotBlank() } || managerSigningReady) {
 }
 android {
     buildFeatures { buildConfig = true }
+    if (embeddedPreview) {
+        sourceSets.named("debug") {
+            manifest.srcFile("src/embeddedPreview/AndroidManifest.xml")
+        }
+    }
     namespace = "com.yagay.ysuite.plugins"
     compileSdk = 37
     defaultConfig {
@@ -85,6 +90,11 @@ android {
     }
 }
 androidComponents {
+    if (embeddedPreview) onVariants(selector().withBuildType("debug")) { variant ->
+        val src = requireNotNull(variant.sources.kotlin)
+        src.addStaticSourceDirectory(file("src/embeddedPreview/kotlin").canonicalPath)
+        src.addStaticSourceDirectory(file("../apps/YNFC/feature/src/main/java/com/yagay/YNFC/nfc/foreground").canonicalPath)
+    }
     beforeVariants(selector().withBuildType("release")) {
         // Never generate a release with a default Debug key, or no key.
         it.enable = managerSigningReady && !embeddedPreview

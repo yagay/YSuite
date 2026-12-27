@@ -1,0 +1,9 @@
+<resources>
+    <string name="host_nfc_scan">读取一张 NFC 卡</string>
+    <string name="host_nfc_wait">请将卡片靠近手机</string>
+    <string name="host_nfc_failed">无法开始 NFC 读取</string>
+    <string name="host_nfc_settings">Android NFC 设置</string>
+    <string name="host_nfc_unsupported">此设备不支持 NFC 读取</string>
+    <string name="host_nfc_disabled">NFC 尚未开启</string>
+    <string name="host_nfc_prompt">YSuite 仅读取卡片类型和 NDEF 记录数量</string>
+</resources>

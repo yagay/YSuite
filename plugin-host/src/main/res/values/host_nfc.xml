@@ -1,0 +1,9 @@
+<resources>
+    <string name="host_nfc_scan">Read one NFC tag</string>
+    <string name="host_nfc_wait">Hold the tag near the phone</string>
+    <string name="host_nfc_failed">Unable to start NFC</string>
+    <string name="host_nfc_settings">Android NFC settings</string>
+    <string name="host_nfc_unsupported">This phone has no NFC reader</string>
+    <string name="host_nfc_disabled">NFC is turned off</string>
+    <string name="host_nfc_prompt">YSuite will read tag type and NDEF record count only</string>
+</resources>

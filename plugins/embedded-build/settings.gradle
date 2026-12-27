@@ -46,6 +46,16 @@ includeNext = { File projectDirectory ->
         }
     }
 }
-def featureDir = 'next/feature/' + spec.id + '/impl'
-bind(':next:feature:' + spec.id + ':impl', featureDir)
-includeNext(new File(workspace, featureDir))
+def featureDirs = spec.id == 'ynfc' ? ['core:ui'] : ['feature:' + spec.id + ':impl']
+featureDirs.each { entry ->
+    def relative = 'next/' + entry.replace(':', '/')
+    bind(':next:' + entry, relative)
+    includeNext(new File(workspace, relative))
+}
+if (spec.id == 'ynfc') {
+    ['logging:api','logging:android'].each { entry ->
+        def relative = 'next/core/' + entry.replace(':', '/')
+        bind(':next:core:' + entry, relative)
+        includeNext(new File(workspace, relative))
+    }
+}
