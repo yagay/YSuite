@@ -39,8 +39,17 @@ jobs:
           cd suite
           python3 -m unittest discover -s rebuild/tests -v
           python3 -m unittest discover -s tools/tests -p test_rebuild_workspace.py -v
+      - name: Set up Android SDK command line tools
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
       - name: Install Android API 37
-        run: sdkmanager 'platforms;android-37.0' 'build-tools;36.0.0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install 'platforms;android-37.0' 'build-tools;36.0.0'
+          test -s "$ANDROID_HOME/platforms/android-37/android.jar"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/aapt2"
       - name: Build host and independent dynamic plugin projects
         run: bash suite/rebuild/build-all.sh common
       - uses: actions/upload-artifact@v4
