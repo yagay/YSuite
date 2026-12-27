@@ -1,5 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application android:name="com.yagay.YFloat.PluginApplication" android:label="@string/plugin_name" android:allowBackup="false">
+        <provider android:name="com.yagay.YFloat.ImageShareProvider"
+            android:authorities="${applicationId}.image-share"
+            android:exported="false"
+            android:grantUriPermissions="true"/>
         <service android:name="com.yagay.YFloat.PluginService" android:exported="true" android:permission="com.yagay.ysuite.plugin.PREVIEW_HOST">
             <intent-filter><action android:name="com.yagay.ysuite.plugin.BIND"/></intent-filter>
             <meta-data android:name="ysuite.plugin.id" android:value="${pluginId}"/>
