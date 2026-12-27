@@ -46,16 +46,14 @@ includeNext = { File projectDirectory ->
         }
     }
 }
-def featureDirs = spec.id == 'ynfc' ? ['core:ui'] : ['feature:' + spec.id + ':impl']
+// These are direct preview app dependencies, not necessarily the feature's transitive dependencies.
+def featureDirs = ['core:ui', 'core:logging:api', 'core:logging:android', 'core:platform:api']
+if (spec.id != 'ynfc') featureDirs.add('feature:' + spec.id + ':impl')
 featureDirs.each { entry ->
-    def relative = 'next/' + entry.replace(':', '/')
-    bind(':next:' + entry, relative)
-    includeNext(new File(workspace, relative))
-}
-if (spec.id == 'ynfc') {
-    ['logging:api','logging:android'].each { entry ->
-        def relative = 'next/core/' + entry.replace(':', '/')
-        bind(':next:core:' + entry, relative)
+    def path = ':next:' + entry
+    if (nextSeen.add(path)) {
+        def relative = 'next/' + entry.replace(':', '/')
+        bind(path, relative)
         includeNext(new File(workspace, relative))
     }
 }

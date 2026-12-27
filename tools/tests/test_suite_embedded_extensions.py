@@ -36,6 +36,12 @@ class SuiteEmbedding(unittest.TestCase):
         self.assertIn('YFilesFeatureScreen(environment', source)
         self.assertIn("project(':next:feature:' + spec.id + ':impl')", (ROOT / 'plugins/embedded-build/app.gradle').read_text())
 
+    def test_shared_settings_explicitly_bind_direct_app_dependencies(self):
+        settings = (ROOT / 'plugins/embedded-build/settings.gradle').read_text()
+        declared = settings.split("def featureDirs =", 1)[1].splitlines()[0]
+        for module in ('core:ui', 'core:logging:api', 'core:logging:android', 'core:platform:api'):
+            self.assertIn("'" + module + "'", declared)
+
     def test_ydownload_keeps_its_original_engine_behind_the_same_gate(self):
         root = ROOT / 'plugins/ydownload/app/src/main'
         source = next(root.glob('java/**/MainActivity.kt')).read_text()
