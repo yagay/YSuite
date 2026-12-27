@@ -93,7 +93,11 @@ dependencies {
         implementation project(':ui')
         if (!hostedStandard) implementation project(migration.module)
         if (hostedStandard) {
-            if (embeddingTrial) implementation 'androidx.window:window:1.4.0'
+            if (embeddingTrial) {
+                implementation 'androidx.window:window:1.4.0'
+                // The embedding Activity supplies the original screen's host Back control.
+                implementation project(':next:core:ui')
+            }
             implementation project(':next:core:logging:api')
             implementation project(':next:core:logging:android')
             implementation project(':next:feature:' + spec.id + ':impl')

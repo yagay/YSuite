@@ -25,6 +25,11 @@ class TrustedFilesEmbedding(unittest.TestCase):
         self.assertIn("plugin_manager.py prepare yfiles --sdk-source", trial)
         self.assertLess(trial.index("plugin_manager.py prepare"), trial.index("gradle -p ysuite/plugins/yfiles"))
 
+    def test_trial_declares_the_navigation_ui_as_a_direct_dependency(self):
+        script = (ROOT / "plugins/feature-build/app.gradle").read_text()
+        deps = script.split("dependencies {", 1)[1].split("if (embeddingTrial) {", 1)[1].split("}", 1)[0]
+        self.assertIn("implementation project(':next:core:ui')", deps)
+
     def test_host_has_no_external_launcher_fallback(self):
         code = (HOST / "FilesEmbeddingActivity.kt").read_text()
         for check in ("SPLIT_AVAILABLE", "checkSignatures", "knownActivityEmbeddingCerts", "startActivityForResult"):
