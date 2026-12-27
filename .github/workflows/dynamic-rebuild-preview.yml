@@ -47,7 +47,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager --install 'platforms;android-37.0' 'build-tools;36.0.0'
+          sdkmanager --install 'platforms;android-37' 'build-tools;36.0.0'
+          sdkmanager --list_installed | grep -E 'platforms;android-37|build-tools;36.0.0'
           test -s "$ANDROID_HOME/platforms/android-37/android.jar"
           test -x "$ANDROID_HOME/build-tools/36.0.0/aapt2"
       - name: Build host and independent dynamic plugin projects
