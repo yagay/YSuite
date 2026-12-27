@@ -118,7 +118,7 @@ jobs:
           name: YSuite-plugin-host-arm64-debug
           path: artifacts/YSuite-plugin-host-arm64-debug.apk
           if-no-files-found: error
-      - name: Build and verify Suite extension preview pair
+      - name: Build and verify Suite extension preview batch
         if: github.ref == 'refs/heads/hardening/suite-extension-rebuild' && inputs.candidate == ''
         run: |
           python3 ysuite/tools/tests/test_suite_embedded_extensions.py
@@ -133,7 +133,7 @@ jobs:
           bash ysuite/tools/retry_ci_dependency.sh gradle -p ysuite/plugin-host -PysuiteEmbeddedPreview=true -PycommonRepository="$REPO" :assembleDebug --stacktrace
           mapfile -t HOST_APKS < <(find ysuite/plugin-host/build/outputs/apk/debug -name '*.apk' -type f)
           if [ "${#HOST_APKS[@]}" -ne 1 ]; then echo "::error::Expected exactly one Suite trial APK"; exit 1; fi
-          bash ysuite/tools/retry_ci_dependency.sh gradle -p ysuite/plugins/yfiles -PysuiteHostCertificate="$CERT" -PycommonRepository="$REPO" :app:assembleDebug --stacktrace
+
           SDK="$ANDROID_HOME/build-tools/36.0.0"
           sign_trial() {
             echo "Signing $2"
@@ -148,14 +148,17 @@ jobs:
             if unzip -Z1 "$2" | grep -E '(^META-INF/xposed/|^assets/xposed_init$)'; then exit 1; fi
           }
           sign_trial "${HOST_APKS[0]}" embedding-artifacts/YSuite-extension-preview.apk
-          sign_trial ysuite/plugins/yfiles/app/build/outputs/apk/debug/app-debug.apk embedding-artifacts/YFiles-extension-preview.apk
           "$SDK/aapt2" dump badging embedding-artifacts/YSuite-extension-preview.apk | grep -F "package: name='com.yagay.YSuite.plugins.embeddedpreview'"
-          YFILES=$("$SDK/aapt2" dump badging embedding-artifacts/YFiles-extension-preview.apk)
-          grep -F "package: name='com.yagay.yfiles.suitepreview'" <<< "$YFILES"
-          if grep -E 'launchable-activity|android.permission.MANAGE_EXTERNAL_STORAGE|android.permission.QUERY_ALL_PACKAGES|android.permission.READ_MEDIA_' <<< "$YFILES"; then exit 1; fi
           analyzer=$(find "$ANDROID_HOME/cmdline-tools" -type f -name apkanalyzer | head -n1)
-          "$analyzer" manifest print embedding-artifacts/YFiles-extension-preview.apk > "$RUNNER_TEMP/yfiles-extension-manifest.xml"
-          python3 - "$RUNNER_TEMP/yfiles-extension-manifest.xml" <<'PY_VERIFY'
+          for plugin in yfiles ydownload; do
+            bash ysuite/tools/retry_ci_dependency.sh gradle -p "ysuite/plugins/$plugin" -PysuiteHostCertificate="$CERT" -PycommonRepository="$REPO" :app:assembleDebug --stacktrace
+            output="embedding-artifacts/$plugin-extension-preview.apk"
+            sign_trial "ysuite/plugins/$plugin/app/build/outputs/apk/debug/app-debug.apk" "$output"
+            badging=$("$SDK/aapt2" dump badging "$output")
+            grep -F "package: name='com.yagay.$plugin.suitepreview'" <<< "$badging"
+            if grep -E 'launchable-activity|android.permission.MANAGE_EXTERNAL_STORAGE|android.permission.QUERY_ALL_PACKAGES|android.permission.READ_MEDIA_' <<< "$badging"; then exit 1; fi
+            "$analyzer" manifest print "$output" > "$RUNNER_TEMP/extension-manifest.xml"
+            python3 - "$RUNNER_TEMP/extension-manifest.xml" <<'PY_VERIFY'
           import sys, xml.etree.ElementTree as ET
           a = '{http://schemas.android.com/apk/res/android}'
           app = ET.parse(sys.argv[1]).getroot().find('application')
@@ -170,8 +173,9 @@ jobs:
                      if e.get(a+'name') == 'com.yagay.ycommon.PLUGIN_ENTRY']
           assert len(entries) == 1, 'YCommon discovery alias missing or duplicated'
           PY_VERIFY
+          done
       - uses: actions/upload-artifact@v4
         if: github.ref == 'refs/heads/hardening/suite-extension-rebuild' && inputs.candidate == ''
         with:
-          name: YSuite-YFiles-extension-preview-arm64
+          name: YSuite-independent-extension-preview-arm64
           path: embedding-artifacts/*.apk

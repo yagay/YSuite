@@ -28,11 +28,23 @@ class SuiteEmbedding(unittest.TestCase):
         self.assertFalse(any(x.get(A + 'name') == 'android.intent.category.LAUNCHER'
                              for x in manifest.findall('.//category')))
         source = next(PLUGIN.glob('java/**/MainActivity.kt')).read_text()
-        self.assertIn('callingPackage', source)
-        self.assertIn('checkSignatures', source)
-        self.assertLess(source.index('if (!trustedEmbedded())'), source.index('YFilesFeatureScreen(environment'))
+        gate = (ROOT / 'plugins/embedded-build/src/main/kotlin/com/yagay/ysuite/embedded/TrustedEmbeddedPluginActivity.kt').read_text()
+        self.assertIn('callingPackage', gate)
+        self.assertIn('checkSignatures', gate)
+        self.assertLess(gate.index('if (!trustedEmbedded())'), gate.index('PluginContent()'))
         self.assertIn('createWithoutRoot(this)', source)
-        self.assertIn("project(':next:feature:yfiles:impl')", (ROOT / 'plugins/yfiles/app/build.gradle').read_text())
+        self.assertIn('YFilesFeatureScreen(environment', source)
+        self.assertIn("project(':next:feature:' + spec.id + ':impl')", (ROOT / 'plugins/embedded-build/app.gradle').read_text())
+
+    def test_ydownload_keeps_its_original_engine_behind_the_same_gate(self):
+        root = ROOT / 'plugins/ydownload/app/src/main'
+        source = next(root.glob('java/**/MainActivity.kt')).read_text()
+        self.assertIn('TrustedEmbeddedPluginActivity()', source)
+        self.assertIn('YDownloadEnvironmentFactory.create(', source)
+        self.assertIn('YDownloadFeatureScreen(environment', source)
+        app = ET.parse(root / 'AndroidManifest.xml').getroot().find('application')
+        self.assertEqual(app.find('activity').get(A + 'knownActivityEmbeddingCerts'), '@string/ysuite_host_certificate')
+
 
 if __name__ == '__main__':
     unittest.main()

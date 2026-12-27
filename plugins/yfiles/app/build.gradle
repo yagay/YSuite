@@ -3,44 +3,4 @@ plugins {
     id 'org.jetbrains.kotlin.plugin.compose'
     id 'com.yagay.ycommon.android' version '0.13.8'
 }
-def spec = new groovy.json.JsonSlurper().parse(rootProject.file('plugin.json'))
-def certificate = providers.gradleProperty('ysuiteHostCertificate').getOrElse('')
-if (!(certificate ==~ /[0-9a-fA-F]{64}/)) {
-    throw new GradleException('YFiles preview requires the Suite signing certificate SHA-256 fingerprint')
-}
-android {
-    namespace 'com.yagay.yfiles.suitepreview'
-    compileSdk { version = release(37) { minorApiLevel = 0 } }
-    defaultConfig {
-        applicationId spec.applicationId
-        minSdk 33
-        targetSdk 37
-        versionCode spec.versionCode as int
-        versionName spec.version
-        ndk { abiFilters.add('arm64-v8a') }
-        resValue 'string', 'ysuite_host_certificate', certificate
-    }
-    buildFeatures { compose = true; resValues = true }
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
-    }
-    packaging {
-        resources.excludes += ['META-INF/xposed/**', 'assets/xposed_init']
-        jniLibs.pickFirsts += ['**/libbytehook.so']
-    }
-}
-androidComponents.beforeVariants(androidComponents.selector().withBuildType('release')) {
-    it.enable = false
-}
-dependencies {
-    implementation project(':ui')
-    implementation project(':next:core:ui')
-    implementation project(':next:core:logging:api')
-    implementation project(':next:core:logging:android')
-    implementation project(':next:core:platform:api')
-    implementation project(':next:feature:yfiles:impl')
-    implementation 'androidx.window:window:1.4.0'
-    implementation platform(libs.androidx.compose.bom)
-    implementation libs.androidx.compose.ui
-}
+apply from: '../../embedded-build/app.gradle'
