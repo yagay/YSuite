@@ -3,8 +3,12 @@ def migration = spec.migration
 def hostedYParamTrial = spec.id == 'yparam' && providers.gradleProperty('ysuiteHostedYParamTrial').orNull == 'true'
 def hostedReadOnlyTrial = (spec.id == 'ydiag' && providers.gradleProperty('ysuiteHostedYDiagTrial').orNull == 'true') ||
         (spec.id == 'ytaskmanager' && providers.gradleProperty('ysuiteHostedYTaskTrial').orNull == 'true')
-def hostedStandard = (spec.id in ['yfiles','ydownload']) &&
-        providers.gradleProperty('ysuiteHostedStandard').orNull == 'true'
+def embeddingTrial = spec.id == 'yfiles' && providers.gradleProperty('ysuiteFilesEmbedding').orNull == 'true'
+def embeddingHostCert = providers.gradleProperty('ysuiteEmbeddingHostCert').getOrElse('')
+if (embeddingTrial && !(embeddingHostCert ==~ /[0-9A-Fa-f]{64}/))
+    throw new GradleException('YFiles embedding trial requires a public SHA-256 signing certificate fingerprint')
+def hostedStandard = embeddingTrial || ((spec.id in ['yfiles','ydownload']) &&
+        providers.gradleProperty('ysuiteHostedStandard').orNull == 'true')
 def managedProduction = !hostedYParamTrial && !hostedReadOnlyTrial && !hostedStandard
 if ((hostedYParamTrial || hostedReadOnlyTrial || hostedStandard) && gradle.startParameter.taskNames.any { it.toLowerCase(Locale.ROOT).contains('release') })
     throw new GradleException('Hosted extension trials are Debug-only')
@@ -25,6 +29,7 @@ android {
         manifestPlaceholders['ySuitePluginActionsBranch'] = branch
         resValue 'string', 'ysuite_migrated_app_name', spec.name
         resValue 'string', 'ysuite_migrated_app_description', migration.description
+        if (embeddingTrial) resValue 'string', 'ysuite_embedding_host_cert', embeddingHostCert
     }
     buildFeatures { resValues = true }
     if (signing.every { it }) {
@@ -45,6 +50,11 @@ android {
     if (hostedReadOnlyTrial) {
         sourceSets.main.manifest.srcFile('src/hostedTrial/AndroidManifest.xml')
         sourceSets.main.java.setSrcDirs(['src/hostedTrial/java'])
+    } else if (embeddingTrial) {
+        sourceSets.main.manifest.srcFile('src/embeddingTrial/AndroidManifest.xml')
+        sourceSets.main.java.setSrcDirs(['src/embeddingTrial/java'])
+        sourceSets.main.kotlin.setSrcDirs(['src/embeddingTrial/java'])
+        buildFeatures { compose = true }
     } else if (hostedStandard) {
         sourceSets.main.manifest.srcFile('src/hostedStandard/AndroidManifest.xml')
         sourceSets.main.java.setSrcDirs(['src/hostedStandard/java'])
@@ -62,7 +72,7 @@ android {
     if (spec.id in ['yfiles', 'ydownload']) sourceSets.main.kotlin.srcDir('src/managedPage/java')
     packaging { jniLibs.pickFirsts += ['**/libbytehook.so'] }
     if (hostedYParamTrial || hostedReadOnlyTrial || hostedStandard) {
-        buildTypes.debug.applicationIdSuffix = '.hostedtest'
+        buildTypes.debug.applicationIdSuffix = embeddingTrial ? '.embeddingtest' : '.hostedtest'
         if (hostedYParamTrial) sourceSets.debug.manifest.srcFile('src/hostedTrial/AndroidManifest.xml')
         packaging.resources.excludes += ['META-INF/xposed/**', 'assets/xposed_init']
     }
@@ -83,6 +93,7 @@ dependencies {
         implementation project(':ui')
         if (!hostedStandard) implementation project(migration.module)
         if (hostedStandard) {
+            if (embeddingTrial) implementation 'androidx.window:window:1.4.0'
             implementation project(':next:core:logging:api')
             implementation project(':next:core:logging:android')
             implementation project(':next:feature:' + spec.id + ':impl')

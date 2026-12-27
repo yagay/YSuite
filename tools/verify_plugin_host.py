@@ -9,7 +9,7 @@ host = root / "plugin-host"
 assert not (host / "src/main/assets/plugins.json").exists(), "fixed plugin catalog is forbidden"
 ns = "{http://schemas.android.com/apk/res/android}"
 manifest = ET.parse(host / "src/main/AndroidManifest.xml").getroot()
-assert {p.get(ns+"name") for p in manifest.findall("queries/package")} == {"com.yagay.YBrowser", "com.yagay.yfiles.capability", "com.yagay.ydownload.capability", "com.yagay.ynotify.capability", "com.yagay.ynfc.capability"}, "Only the optional browser and known capability packs are explicitly queried"
+assert {p.get(ns+"name") for p in manifest.findall("queries/package")} == {"com.yagay.YBrowser", "com.yagay.yfiles.capability", "com.yagay.ydownload.capability", "com.yagay.ynotify.capability", "com.yagay.ynfc.capability", "com.yagay.yfiles.embeddingtest"}, "Only the optional browser and known capability packs are explicitly queried"
 assert any(a.get(ns+"name") == "com.yagay.ycommon.PLUGIN_ENTRY" for a in manifest.findall("queries/intent/action"))
 assert any(a.get(ns+"name") == "com.yagay.ycommon.MANAGER_ENTRY" for a in manifest.findall("application/activity/intent-filter/action"))
 assert {p.get(ns+"name") for p in manifest.findall("uses-permission")}=={
@@ -102,8 +102,8 @@ for locale in ("b+zh+Hans","b+zh+Hant","zh-rCN"):
 assert gradle.count('id("org.jetbrains.kotlin.plugin.compose")') == 1
 notify_routes = {"com.yagay.YNotify.ui." + cls for cls in ("MainActivity", "AppHistoryActivity", "EventDetailActivity")}
 activities={a.get(ns+"name"):a for a in manifest.findall("application/activity") if a.get(tools+"node")!="remove"}
-assert set(activities)=={".PluginHostActivity",".ManagedPluginPageActivity",".ManagedFilesActivity",".SuiteFilesCapabilityActivity",".SuiteDownloadCapabilityActivity",".SuiteNfcCapabilityActivity",".hub.HubWebReturnActivity","com.yagay.YagaYHub.HubActivity"} | notify_routes
-for route_name in (".ManagedPluginPageActivity", ".ManagedFilesActivity", ".SuiteFilesCapabilityActivity", ".SuiteDownloadCapabilityActivity", ".SuiteNfcCapabilityActivity", "com.yagay.YagaYHub.HubActivity", *notify_routes):
+assert set(activities)=={".PluginHostActivity",".ManagedPluginPageActivity",".ManagedFilesActivity",".SuiteFilesCapabilityActivity",".SuiteDownloadCapabilityActivity",".SuiteNfcCapabilityActivity",".FilesEmbeddingActivity",".hub.HubWebReturnActivity","com.yagay.YagaYHub.HubActivity"} | notify_routes
+for route_name in (".ManagedPluginPageActivity", ".ManagedFilesActivity", ".SuiteFilesCapabilityActivity", ".SuiteDownloadCapabilityActivity", ".SuiteNfcCapabilityActivity", ".FilesEmbeddingActivity", "com.yagay.YagaYHub.HubActivity", *notify_routes):
     assert activities[route_name].get(ns+"exported")=="false"
     assert not activities[route_name].findall("intent-filter")
 

@@ -22,6 +22,7 @@
         <package android:name="com.yagay.ydownload.capability" />
         <package android:name="com.yagay.ynotify.capability" />
         <package android:name="com.yagay.ynfc.capability" />
+        <package android:name="com.yagay.yfiles.embeddingtest" />
     </queries>
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:node="remove" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -59,6 +60,10 @@
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="true" />
         <service android:name="com.yagay.YNotify.collector.UiAccessibilityService" tools:node="remove" />
         <receiver android:name="com.yagay.YNotify.collector.XposedEventReceiver" tools:node="remove" />
+        <property android:name="android.window.PROPERTY_ACTIVITY_EMBEDDING_SPLITS_ENABLED"
+            android:value="${ysuiteFilesEmbedding}" />
+        <activity android:name=".FilesEmbeddingActivity" android:exported="false"
+            android:enabled="${ysuiteFilesEmbedding}" />
         <activity android:name=".ManagedPluginPageActivity" android:exported="false" />
         <activity android:name=".ManagedFilesActivity" android:exported="false" />
         <activity android:name=".SuiteNfcCapabilityActivity" android:exported="false" android:theme="@style/Theme.YUI" />

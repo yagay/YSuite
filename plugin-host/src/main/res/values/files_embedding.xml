@@ -1,0 +1,5 @@
+<resources>
+    <string name="files_embedding_title">Open original YFiles</string>
+    <string name="files_embedding_subtitle">Trusted in-Suite embedding test</string>
+    <string name="files_embedding_unavailable">YFiles could not be embedded here. Install the matching test APK on a supported device. Nothing was opened outside Suite.</string>
+</resources>

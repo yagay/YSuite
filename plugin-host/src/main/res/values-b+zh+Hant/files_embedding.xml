@@ -1,0 +1,5 @@
+<resources>
+    <string name="files_embedding_title">開啟原版 YFiles</string>
+    <string name="files_embedding_subtitle">Suite 內嵌測試</string>
+    <string name="files_embedding_unavailable">目前無法內嵌 YFiles。請在支援的裝置上安裝配套測試 APK。沒有切換到獨立應用程式。</string>
+</resources>

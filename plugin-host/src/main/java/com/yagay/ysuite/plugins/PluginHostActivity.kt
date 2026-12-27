@@ -408,6 +408,11 @@ class PluginHostActivity : Activity() {
     }
 
     private fun renderHome() {
+        if (BuildConfig.FILES_EMBEDDING_TRIAL) {
+            content.addView(ui.actionRow(getString(R.string.files_embedding_title),
+                getString(R.string.files_embedding_subtitle), "apps",
+                click = { startActivity(Intent(this, FilesEmbeddingActivity::class.java)) }))
+        }
         val installed = plugins.filter { it.installed() && !shadowedByCapabilityPack(it) }
         val isGrid = prefs.getString("home_layout","grid") != "list"
         val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }

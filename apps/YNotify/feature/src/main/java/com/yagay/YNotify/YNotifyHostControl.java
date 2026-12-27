@@ -13,7 +13,8 @@ public final class YNotifyHostControl {
 
     public static boolean isManager(Context context) {
         return "com.yagay.YSuite.plugins".equals(context.getPackageName())
-                || "com.yagay.YSuite.capabilitypilot".equals(context.getPackageName());
+                || "com.yagay.YSuite.capabilitypilot".equals(context.getPackageName())
+                || "com.yagay.YSuite.plugins.embeddingtest".equals(context.getPackageName());
     }
 
     public static boolean available(Context context) {

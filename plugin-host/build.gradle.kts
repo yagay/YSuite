@@ -6,6 +6,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose") version "2.1.20"
 }
 val capabilityPilot = providers.gradleProperty("capabilityPilot").orNull == "true"
+val filesEmbeddingTrial = providers.gradleProperty("ysuiteFilesEmbedding").orNull == "true"
+require(!filesEmbeddingTrial || !capabilityPilot)
 val commonLock = groovy.json.JsonSlurper().parseText(
     providers.fileContents(layout.projectDirectory.file("ycommon.lock.json")).asText.get()
 ) as Map<*, *>
@@ -71,6 +73,8 @@ android {
     compileSdk = 37
     defaultConfig {
         buildConfigField("boolean","CAPABILITY_PILOT","false")
+        buildConfigField("boolean", "FILES_EMBEDDING_TRIAL", filesEmbeddingTrial.toString())
+        manifestPlaceholders["ysuiteFilesEmbedding"] = filesEmbeddingTrial.toString()
         buildConfigField("String", "SUITE_PLUGIN_PACKAGES", "\"${suitePluginPackages.joinToString(",")}\"")
         buildConfigField("String","GITHUB_APP_CLIENT_ID","\"$defaultGitHubAppClientId\"")
         manifestPlaceholders["ysuitePrivateWebLogin"] = privateWebLogin.toString()
@@ -78,7 +82,11 @@ android {
         buildConfigField("String","PRIVATE_GITHUB_CLIENT_ID","\"$privateWebId\"")
         buildConfigField("String","PRIVATE_GITHUB_CLIENT_SECRET","\"$privateWebSecret\"")
         buildConfigField("int","PRIVATE_GITHUB_CALLBACK_PORT",(privatePort ?: 0).toString())
-        applicationId = if (capabilityPilot) "com.yagay.YSuite.capabilitypilot" else "com.yagay.YSuite.plugins"
+        applicationId = when {
+            filesEmbeddingTrial -> "com.yagay.YSuite.plugins.embeddingtest"
+            capabilityPilot -> "com.yagay.YSuite.capabilitypilot"
+            else -> "com.yagay.YSuite.plugins"
+        }
         minSdk = 31
         targetSdk = 37
         versionCode = 64
@@ -115,7 +123,7 @@ android {
 androidComponents {
     beforeVariants(selector().withBuildType("release")) {
         // Never generate a release with a default Debug key, no key, or the pilot identity.
-        it.enable = managerSigningReady && !capabilityPilot
+        it.enable = managerSigningReady && !capabilityPilot && !filesEmbeddingTrial
     }
 }
 dependencies {
@@ -133,6 +141,7 @@ dependencies {
     if (capabilityPilot) add("debugImplementation","io.github.libxposed:service:102.0.0")
     implementation(platform("androidx.compose:compose-bom:2026.08.00"))
     implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.window:window:1.4.0")
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.browser:browser:1.9.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")

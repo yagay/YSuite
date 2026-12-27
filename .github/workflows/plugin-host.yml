@@ -150,6 +150,36 @@ jobs:
           name: YSuite-plugin-host-arm64-debug
           path: artifacts/YSuite-plugin-host-arm64-debug.apk
           if-no-files-found: error
+      - name: Build and verify isolated YFiles embedding pair
+        if: github.ref == 'refs/heads/hardening/suite-files-embedding' && inputs.candidate == ''
+        run: |
+          python3 ysuite/tools/tests/test_trusted_files_embedding.py
+          KEY="$HOME/.android/debug.keystore"
+          mkdir -p "$(dirname "$KEY")" embedding-artifacts
+          if [ ! -f "$KEY" ]; then
+            keytool -genkeypair -keystore "$KEY" -storepass android -keypass android \
+              -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Android Debug"
+          fi
+          CERT=$(keytool -exportcert -keystore "$KEY" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)
+          REPO="$PWD/ycommon/common-build/build/sdk-repository"
+          bash ysuite/tools/retry_ci_dependency.sh gradle -p ysuite/plugin-host -PysuiteFilesEmbedding=true -PycommonRepository="$REPO" :assembleDebug --stacktrace
+          cp "$(find ysuite/plugin-host/build/outputs/apk/debug -name '*.apk' -type f | head -n1)" embedding-artifacts/YSuite-embedding-test.apk
+          bash ysuite/tools/retry_ci_dependency.sh gradle -p ysuite/plugins/yfiles -PysuiteFilesEmbedding=true -PysuiteEmbeddingHostCert="$CERT" -PycommonRepository="$REPO" :app:assembleDebug --stacktrace
+          cp ysuite/plugins/yfiles/app/build/outputs/apk/debug/app-debug.apk embedding-artifacts/YFiles-embedding-test.apk
+          SDK="$ANDROID_HOME/build-tools/36.0.0"
+          for apk in embedding-artifacts/*.apk; do
+            "$SDK/apksigner" verify --print-certs "$apk" | grep -Fi "certificate SHA-256 digest: $CERT"
+            if unzip -Z1 "$apk" | grep -E '(^META-INF/xposed/|^assets/xposed_init$)'; then exit 1; fi
+          done
+          "$SDK/aapt2" dump badging embedding-artifacts/YSuite-embedding-test.apk | grep -F "package: name='com.yagay.YSuite.plugins.embeddingtest'"
+          YFILES=$("$SDK/aapt2" dump badging embedding-artifacts/YFiles-embedding-test.apk)
+          grep -F "package: name='com.yagay.yfiles.embeddingtest'" <<< "$YFILES"
+          if grep -E 'launchable-activity|android.permission.MANAGE_EXTERNAL_STORAGE' <<< "$YFILES"; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/hardening/suite-files-embedding' && inputs.candidate == ''
+        with:
+          name: YSuite-YFiles-embedded-arm64-debug-pair
+          path: embedding-artifacts/*.apk
       - name: Build and verify original-source declaration APKs
         if: github.ref == 'refs/heads/hardening/suite-original-source' && inputs.candidate == ''
         run: |
