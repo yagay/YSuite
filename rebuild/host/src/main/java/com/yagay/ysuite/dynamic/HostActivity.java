@@ -30,6 +30,7 @@ public final class HostActivity extends Activity {
             Intent doc=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);
             startActivityForResult(doc,1);
         });root.addView(install);
+        Button rescan=new Button(this);rescan.setText("Refresh plugins");rescan.setOnClickListener(v->refresh());root.addView(rescan);
         Button diagnostics=new Button(this);diagnostics.setText("Export Suite and plugin diagnostics");diagnostics.setOnClickListener(v->{
             new AlertDialog.Builder(this).setMessage("Export redacted YCommon diagnostic logs for Suite and enabled plugins? Private notification and file databases are not included.")
                 .setPositiveButton("Export",(d,w)->startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
@@ -42,10 +43,14 @@ public final class HostActivity extends Activity {
     private void refresh(){
         worker.execute(()->{
             var entries=catalog.scan();
+            var report=catalog.scanReport();
             runOnUiThread(()->{
                 if(isDestroyed()||isFinishing())return;
                 list.removeAllViews();
-                if(entries.isEmpty()){TextView empty=theme.label("No compatible installed plugins",16,theme.getSecondary(),false);list.addView(empty);}
+                if(entries.isEmpty()){TextView empty=theme.label(report.isEmpty()?"No plugin services found. Install the plugin APKs from the same build as Suite.":"Installed plugins found but rejected. See reasons below.",16,theme.getSecondary(),false);list.addView(empty);}
+                for(var rejected:report.entrySet())if(!"COMPATIBLE".equals(rejected.getValue())){
+                    list.addView(theme.label(rejected.getKey()+" · "+rejected.getValue(),14,theme.getSecondary(),false));
+                }
                 for(PluginCatalog.Entry entry:entries){
                     TextView title=theme.label(entry.label()+" · "+entry.version(),18,theme.getText(),true);list.addView(title);
                     Switch enabled=new Switch(this);enabled.setText("Enabled");enabled.setChecked(catalog.enabled(entry));
@@ -116,7 +121,7 @@ public final class HostActivity extends Activity {
                         .setNeutralButton("Retain only",(d,w)->retainAndInstall(file,old,candidate,false))
                         .setNegativeButton("Cancel",(d,w)->file.delete()).setOnCancelListener(d->file.delete()).show();
                 });
-            }catch(Exception e){YCommonAndroid.get().log(5,"plugin installer rejected candidate",e);runOnUiThread(()->Toast.makeText(this,"Plugin rejected",Toast.LENGTH_LONG).show());}
+            }catch(Exception e){YCommonAndroid.get().log(5,"plugin installer rejected candidate",e);runOnUiThread(()->Toast.makeText(this,"Plugin rejected: "+PluginCatalog.safeReason(e),Toast.LENGTH_LONG).show());}
         });
     }
     private void retainAndInstall(File file,PluginCatalog.Entry old,PluginCatalog.Entry candidate,boolean auto){

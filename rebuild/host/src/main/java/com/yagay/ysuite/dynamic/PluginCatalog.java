@@ -15,6 +15,10 @@ final class PluginCatalog {
     private final Context context;
     private final PackageManager pm;
     private final SharedPreferences state;
+    private volatile Map<String,String> scanReport=Map.of();
+    private static final String LOCAL_PERMISSION_SUFFIX=".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION";
+    private static final String PROFILE_RECEIVER="androidx.profileinstaller.ProfileInstallReceiver";
+    private static final String ROOM_SERVICE="androidx.room.MultiInstanceInvalidationService";
     private static final int FLAGS = PackageManager.GET_SERVICES | PackageManager.GET_META_DATA |
         PackageManager.GET_SIGNING_CERTIFICATES | PackageManager.GET_ACTIVITIES |
         PackageManager.GET_RECEIVERS | PackageManager.GET_PROVIDERS | PackageManager.GET_PERMISSIONS | PackageManager.MATCH_DISABLED_COMPONENTS;
@@ -34,40 +38,69 @@ final class PluginCatalog {
         } catch(Exception e) { return Collections.emptySet(); }
         return values;
     }
+    private static void require(boolean valid,String reason) {
+        if(!valid)throw new SecurityException(reason);
+    }
+    // These exact AndroidX manifest entries do not grant a device capability to a plugin.
+    private static boolean localPermissionsOnly(PackageInfo info) {
+        String local=info.packageName+LOCAL_PERMISSION_SUFFIX;
+        boolean declared=false;
+        if(info.permissions!=null)for(PermissionInfo permission:info.permissions){
+            if(!local.equals(permission.name)||permission.protectionLevel!=PermissionInfo.PROTECTION_SIGNATURE||declared)return false;
+            declared=true;
+        }
+        if(info.requestedPermissions!=null)for(String permission:info.requestedPermissions)
+            if(!declared||!local.equals(permission))return false;
+        return true;
+    }
+    private static boolean infrastructureReceiversOnly(PackageInfo info){
+        if(info.receivers==null)return true;
+        return info.receivers.length<=1&&Arrays.stream(info.receivers).allMatch(r->
+            PROFILE_RECEIVER.equals(r.name)&&r.exported&&"android.permission.DUMP".equals(r.permission));
+    }
+    private static ServiceInfo pluginService(PackageInfo info){
+        ServiceInfo candidate=null;
+        if(info.services!=null)for(ServiceInfo service:info.services){
+            if(ROOM_SERVICE.equals(service.name)&&!service.exported&&service.permission==null)continue;
+            require(candidate==null,"UNEXPECTED_SERVICE");
+            candidate=service;
+        }
+        require(candidate!=null&&candidate.exported&&candidate.enabled&&info.applicationInfo.enabled&&PERMISSION.equals(candidate.permission)&&candidate.metaData!=null,"PLUGIN_SERVICE_PROTOCOL");
+        return candidate;
+    }
     private Entry validate(PackageInfo info, File apk) throws Exception {
-        if(info==null||info.applicationInfo==null||info.packageName.equals(context.getPackageName())) return null;
+        require(info!=null&&info.applicationInfo!=null&&!context.getPackageName().equals(info.packageName),"INVALID_PACKAGE");
         Set<String> trusted=signers(pm.getPackageInfo(context.getPackageName(),PackageManager.GET_SIGNING_CERTIFICATES));
-        if(trusted.isEmpty()||!trusted.equals(signers(info))) return null;
-        if(info.services==null||info.services.length!=1||nonempty(info.activities)||nonempty(info.receivers)
-            ||nonempty(info.requestedPermissions)||nonempty(info.applicationInfo.splitSourceDirs)
-            ||(info.providers!=null&&Arrays.stream(info.providers).anyMatch(p->p.exported))) return null;
-        ServiceInfo service=info.services[0];
-        if(!service.exported||!service.enabled||!info.applicationInfo.enabled||!PERMISSION.equals(service.permission)
-            ||service.metaData==null) return null;
+        require(!trusted.isEmpty()&&trusted.equals(signers(info)),"SIGNATURE_MISMATCH");
+        require(!nonempty(info.activities)&&!nonempty(info.applicationInfo.splitSourceDirs),"ACTIVITY_OR_SPLIT_NOT_ALLOWED");
+        require(localPermissionsOnly(info),"PLUGIN_REQUESTS_DEVICE_PERMISSION");
+        require(infrastructureReceiversOnly(info),"UNEXPECTED_RECEIVER");
+        require(info.providers==null||Arrays.stream(info.providers).noneMatch(p->p.exported),"EXPORTED_PROVIDER");
+        ServiceInfo service=pluginService(info);
         String id=service.metaData.getString(ID);
-        if(!validId(id)||service.metaData.getInt(API,-1)!=VERSION||!COMMON_VERSION.equals(service.metaData.getString(COMMON))) return null;
+        require(validId(id)&&service.metaData.getInt(API,-1)==VERSION&&COMMON_VERSION.equals(service.metaData.getString(COMMON)),"SDK_PROTOCOL_MISMATCH");
         Set<String> caps=new HashSet<>();
         String raw=service.metaData.getString(CAPABILITIES,"");
-        if(!raw.isBlank()) for(String c:raw.split(",",-1)) { if(!validCapability(c)||!caps.add(c))return null; }
+        if(!raw.isBlank()) for(String c:raw.split(",",-1)) { require(validCapability(c)&&caps.add(c),"INVALID_CAPABILITY"); }
         try(ZipFile zip=new ZipFile(apk)) {
             var entries=zip.entries(); while(entries.hasMoreElements()) {
                 String n=entries.nextElement().getName();
-                if(n.startsWith("META-INF/xposed/")||n.equals("assets/xposed_init"))return null;
-                if(n.startsWith("lib/")&&n.endsWith(".so")&&!n.startsWith("lib/arm64-v8a/"))return null;
+                require(!n.startsWith("META-INF/xposed/")&&!n.equals("assets/xposed_init"),"INDEPENDENT_XPOSED_ENTRY");
+                require(!n.startsWith("lib/")||!n.endsWith(".so")||n.startsWith("lib/arm64-v8a/"),"UNSUPPORTED_ABI");
             }
         }
         String hookClass=service.metaData.getString("ysuite.plugin.hook","");
-        if(!hookClass.isEmpty()&&(!caps.contains("LSPOSED")||!hookClass.matches("[A-Za-z_$][A-Za-z0-9_$]*(\\.[A-Za-z_$][A-Za-z0-9_$]*)+")))return null;
+        require(hookClass.isEmpty()||(caps.contains("LSPOSED")&&hookClass.matches("[A-Za-z_$][A-Za-z0-9_$]*(\\.[A-Za-z_$][A-Za-z0-9_$]*)+")),"INVALID_HOOK");
         Set<String> events=new HashSet<>();
         String eventRaw=service.metaData.getString(EVENTS,"");
         if(!eventRaw.isBlank())for(String e:eventRaw.split(",",-1)){
             String required=eventCapability(e);
-            if(required==null||!caps.contains(required)||!events.add(e))return null;
+            require(required!=null&&caps.contains(required)&&events.add(e),"INVALID_EVENT");
         }
         Set<String> systemTargets=new HashSet<>();
         String systemRaw=service.metaData.getString("ysuite.plugin.systemTargets","");
         if(!systemRaw.isBlank())for(String target:systemRaw.split(",",-1)){
-            if(hookClass.isEmpty()||!("android".equals(target)||target.matches("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+"))||!systemTargets.add(target)||systemTargets.size()>16)return null;
+            require(!hookClass.isEmpty()&&("android".equals(target)||target.matches("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+"))&&systemTargets.add(target)&&systemTargets.size()<=16,"INVALID_SYSTEM_TARGET");
         }
         return new Entry(id,info.applicationInfo.loadLabel(pm).toString(),info.packageName,
             new ComponentName(info.packageName,service.name),info.getLongVersionCode(),info.firstInstallTime,
@@ -82,19 +115,31 @@ final class PluginCatalog {
     List<Entry> scan() {
         ArrayList<Entry> found=new ArrayList<>();
         Map<String,Integer> counts=new HashMap<>();
-        for(ResolveInfo r:pm.queryIntentServices(new Intent(ACTION),PackageManager.GET_META_DATA)) {
+        Map<String,String> report=new TreeMap<>();
+        Set<ComponentName> seen=new HashSet<>();
+        for(ResolveInfo r:pm.queryIntentServices(new Intent(ACTION),PackageManager.GET_META_DATA|PackageManager.MATCH_DISABLED_COMPONENTS)) {
+            if(r.serviceInfo==null)continue;
+            String pkg=r.serviceInfo.packageName;
+            if(!seen.add(new ComponentName(pkg,r.serviceInfo.name)))continue;
             try {
-                PackageInfo info=pm.getPackageInfo(r.serviceInfo.packageName,FLAGS);
+                PackageInfo info=pm.getPackageInfo(pkg,FLAGS);
                 Entry entry=validate(info,new File(info.applicationInfo.sourceDir));
-                if(entry!=null&&entry.service().getClassName().equals(r.serviceInfo.name)) {
-                    found.add(entry); counts.merge(entry.id(),1,Integer::sum);
-                }
-            } catch(Exception ignored) {}
+                require(entry!=null&&entry.service().getClassName().equals(r.serviceInfo.name),"SERVICE_DISCOVERY_MISMATCH");
+                found.add(entry); counts.merge(entry.id(),1,Integer::sum);
+                report.put(pkg,"COMPATIBLE");
+            } catch(SecurityException e) {report.put(pkg,safeReason(e));}
+              catch(Exception e) {report.put(pkg,"PACKAGE_READ_FAILED");}
         }
-        found.removeIf(e->counts.get(e.id())!=1);
+        found.removeIf(e->{if(counts.get(e.id())==1)return false;report.put(e.pkg(),"DUPLICATE_PLUGIN_ID");return true;});
         found.sort(Comparator.comparing(Entry::label,String.CASE_INSENSITIVE_ORDER));
+        scanReport=Map.copyOf(report);
         return found;
     }
+    static String safeReason(Exception e){
+        String reason=e.getMessage();
+        return reason!=null&&reason.matches("[A-Z_]{1,64}")?reason:"PACKAGE_READ_FAILED";
+    }
+    Map<String,String> scanReport(){return scanReport;}
     Entry find(String pkg) { for(Entry e:scan())if(e.pkg().equals(pkg))return e;return null; }
     private String key(Entry e){return e.pkg()+":"+e.id()+":"+e.version()+":"+e.epoch();}
     boolean enabled(Entry e){return state.getBoolean(key(e),false);}
@@ -115,11 +160,11 @@ final class PluginCatalog {
                 while((n=input.read(b))!=-1){total+=n;if(total>256L*1024*1024)throw new IOException("APK too large");out.write(b,0,n);}
             }
             Entry candidate=inspect(file);
-            if(candidate==null)throw new SecurityException("Incompatible or untrusted plugin");
+            if(candidate==null)throw new SecurityException("INCOMPATIBLE_PLUGIN");
             Entry installed=find(candidate.pkg());
             if(installed!=null&&(!installed.id().equals(candidate.id())||candidate.version()<=installed.version()))
-                throw new SecurityException("Plugin ID or version mismatch");
-            for(Entry e:scan())if(e.id().equals(candidate.id())&&!e.pkg().equals(candidate.pkg()))throw new SecurityException("Duplicate plugin ID");
+                throw new SecurityException("PLUGIN_ID_OR_VERSION_MISMATCH");
+            for(Entry e:scan())if(e.id().equals(candidate.id())&&!e.pkg().equals(candidate.pkg()))throw new SecurityException("DUPLICATE_PLUGIN_ID");
             return file;
         } catch(Exception e){file.delete();throw e;}
     }

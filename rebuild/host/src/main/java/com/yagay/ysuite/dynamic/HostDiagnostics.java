@@ -31,6 +31,9 @@ final class HostDiagnostics {
                 if(!catalog.enabled(entry))continue;
                 write(zip,"plugins/"+entry.id()+".txt",collect(context,entry));
             }
+            StringBuilder discovery=new StringBuilder();
+            catalog.scanReport().forEach((pkg,reason)->discovery.append(pkg).append('=').append(reason).append('\n'));
+            write(zip,"plugin-discovery.txt",discovery.length()==0?"NO_PLUGIN_SERVICES_FOUND":discovery.toString());
             write(zip,"status.txt",status.toString());int i=0;
             for(String tail:runtime.collectLogTails().values())write(zip,"host/process-"+(++i)+".txt",tail);
         }

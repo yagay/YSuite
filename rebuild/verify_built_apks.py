@@ -5,6 +5,7 @@ import re
 import subprocess
 from pathlib import Path
 import tools
+from verify_manifest_contract import verify_plugin
 
 def verify(root, aapt, apksigner):
     host_gradle=(root/"host/build.gradle").read_text()
@@ -14,6 +15,7 @@ def verify(root, aapt, apksigner):
     host_name=re.search(r"(?m)^\s*versionName\s+'([^']+)'",host_gradle).group(1)
     targets=[(root/"host/build/outputs/apk/debug",package,host_code,host_name)]
     targets += [(root/"plugins"/p["id"]/"app/build/outputs/apk/debug",p["package"],str(p["versionCode"]),p["version"]) for p in tools.discover(root/"plugins") if p["enabled"]]
+    specs={p["package"]:p for p in tools.discover(root/"plugins") if p["enabled"]}
     signers=set()
     for folder,pkg,code,name in targets:
         apks=list(folder.glob("*.apk"))
@@ -22,6 +24,7 @@ def verify(root, aapt, apksigner):
         result=subprocess.check_output([aapt,"dump","badging",str(apk)],text=True)
         match=re.search(r"^package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'",result,re.M)
         assert match and match.groups()==(pkg,code,name), f"APK identity mismatch: {apk}"
+        if pkg in specs: verify_plugin(apk,specs[pkg])
         cert=subprocess.check_output([apksigner,"verify","--min-sdk-version","31","--print-certs",str(apk)],text=True)
         digests=re.findall(r"^Signer #\d+ certificate SHA-256 digest: ([0-9a-fA-F]{64})\s*$",cert,re.M)
         assert len(digests)==1, f"Expected one signer: {apk}"
