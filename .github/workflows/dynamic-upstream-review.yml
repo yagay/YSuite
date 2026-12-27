@@ -1,0 +1,27 @@
+name: YSuite dynamic upstream review
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * *'
+permissions:
+  contents: read
+jobs:
+  snapshots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: test
+          persist-credentials: false
+      - name: Stage upstream snapshots without executing upstream code
+        run: python3 rebuild/upstream.py sync-all "$RUNNER_TEMP/upstream-review"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: upstream-review
+          path: |
+            ${{ runner.temp }}/upstream-review/
+            rebuild/plugins/*/plugin.json
+          if-no-files-found: error
+          retention-days: 7

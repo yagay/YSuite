@@ -1,0 +1,96 @@
+name: YSuite independent plugin release candidate
+on:
+  workflow_dispatch:
+    inputs:
+      plugin_id:
+        description: 'One independently migrated plugin ID'
+        required: true
+        type: string
+      create_draft:
+        description: Create an independent GitHub draft release after verification
+        required: false
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  signed-candidate:
+    if: github.ref == 'refs/heads/test'
+    runs-on: ubuntu-24.04
+    environment: plugin-release
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: suite
+          persist-credentials: false
+      - id: lock
+        run: python3 -c 'import json; print("commit="+json.load(open("suite/rebuild/common.lock.json"))["commit"])' >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: yagay/YCommon
+          ref: ${{ steps.lock.outputs.commit }}
+          path: common
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.4.1'
+      - run: sdkmanager 'platforms;android-37.0' 'build-tools;36.0.0'
+      - name: Verify independent project contract
+        run: python3 suite/rebuild/tools.py check
+      - name: Build signed candidate for selected plugin only
+        env:
+          PLUGIN_ID: ${{ inputs.plugin_id }}
+          SIGNING_BASE64: ${{ secrets.YSUITE_SIGNING_BASE64 }}
+          YSUITE_SIGNING_PASSWORD: ${{ secrets.YSUITE_SIGNING_PASSWORD }}
+          YSUITE_SIGNING_ALIAS: ${{ secrets.YSUITE_SIGNING_ALIAS }}
+          YSUITE_SIGNING_KEY_PASSWORD: ${{ secrets.YSUITE_SIGNING_KEY_PASSWORD }}
+          YSUITE_RELEASE_CERT_SHA256: ${{ vars.YSUITE_RELEASE_CERT_SHA256 }}
+        run: |
+          umask 077
+          : "${SIGNING_BASE64:?Signing configuration missing}"
+          export YSUITE_SIGNING_FILE="$RUNNER_TEMP/suite-signing.p12"
+          trap 'rm -f "$YSUITE_SIGNING_FILE"' EXIT
+          printf '%s' "$SIGNING_BASE64" | base64 --decode > "$YSUITE_SIGNING_FILE"
+          unset SIGNING_BASE64
+          export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"
+          bash suite/rebuild/build-one-release.sh common "$PLUGIN_ID" "$RUNNER_TEMP/release"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-plugin-release-candidate
+          path: ${{ runner.temp }}/release/*
+          if-no-files-found: error
+  draft-release:
+    needs: signed-candidate
+    if: github.ref == 'refs/heads/test' && inputs.create_draft
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-plugin-release-candidate
+          path: candidate
+      - name: Verify artifact and create draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLUGIN_ID: ${{ inputs.plugin_id }}
+        run: |
+          python3 - <<'PYTHON'
+          import hashlib,json,os,re
+          from pathlib import Path
+          root=Path('candidate'); spec=json.loads((root/'plugin-release.json').read_text())
+          assert spec['id']==os.environ['PLUGIN_ID'] and re.fullmatch(r'[a-z][a-z0-9-]{0,63}',spec['id'])
+          assert re.fullmatch(r'\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?',spec['version'])
+          assert type(spec['versionCode']) is int and 1<=spec['versionCode']<=2100000000
+          name=f"{spec['id']}-{spec['version']}-{spec['versionCode']}.apk"
+          assert spec['apk']==name
+          with (root/name).open('rb') as f: assert hashlib.file_digest(f,'sha256').hexdigest()==spec['sha256']
+          tag=f"plugin-{spec['id']}-v{spec['version']}-{spec['versionCode']}"
+          with open(os.environ['GITHUB_ENV'],'a') as out: out.write(f"RELEASE_TAG={tag}\nAPK_NAME={name}\n")
+          PYTHON
+          gh release create "$RELEASE_TAG" "candidate/$APK_NAME" candidate/plugin-release.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "$RELEASE_TAG" --notes 'Verified independent plugin candidate. Review before publication.'

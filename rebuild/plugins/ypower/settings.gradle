@@ -1,0 +1,17 @@
+pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google(); mavenCentral()
+        maven {
+            url = uri(providers.gradleProperty('ycommonRepository').getOrElse('.common-repository'))
+            content { includeGroup('com.yagay.ycommon') }
+        }
+        maven {
+            url = uri(providers.gradleProperty('suiteSdkRepository').getOrElse('.suite-repository'))
+            content { includeGroup('com.yagay.ysuite') }
+        }
+    }
+}
+rootProject.name = 'ypower'
+include ':app'

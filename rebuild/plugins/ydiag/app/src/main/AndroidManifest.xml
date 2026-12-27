@@ -1,0 +1,12 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:name="com.yagay.ydiag.PluginApplication" android:label="@string/plugin_name" android:allowBackup="false">
+        <service android:name="com.yagay.ydiag.PluginService" android:exported="true" android:permission="com.yagay.ysuite.plugin.PREVIEW_HOST">
+            <intent-filter><action android:name="com.yagay.ysuite.plugin.BIND"/></intent-filter>
+            <meta-data android:name="ysuite.plugin.id" android:value="${pluginId}"/>
+            <meta-data android:name="ysuite.plugin.api" android:value="1"/>
+            <meta-data android:name="ysuite.plugin.common" android:value="1.0.0-rc.2"/>
+            <meta-data android:name="ysuite.plugin.capabilities" android:value="${pluginCapabilities}"/>
+            <meta-data android:name="ysuite.plugin.hook" android:value="com.yagay.ydiag.xposed.DiagTraceHook"/>
+        </service>
+    </application>
+</manifest>

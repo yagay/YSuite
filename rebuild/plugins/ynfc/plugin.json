@@ -1,0 +1,49 @@
+{
+  "id": "ynfc",
+  "name": "YNFC",
+  "package": "com.yagay.YNFC.suitepreview",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "enabled": true,
+  "common": "1.0.0-rc.2",
+  "suiteSdk": "1.0.0-alpha.1",
+  "capabilities": [
+    "ROOT",
+    "LSPOSED",
+    "NFC"
+  ],
+  "upstream": null,
+  "originCommit": "3fe59c48f8fbab4956165e58008a0bc5cfeb84b2",
+  "originPaths": [
+    "apps/YNFC"
+  ],
+  "migrationState": "partial",
+  "originalRuntime": "com.yagay.YNFC.YNFCSuiteRuntime",
+  "originalHooks": [
+    {
+      "class": "com.yagay.YNFC.xposed.NfcInjectionModule",
+      "id": "ynfc/main"
+    }
+  ],
+  "portedOriginalFiles": [
+    "apps/YNFC/feature/src/main/java/com/yagay/YNFC/CardModel.kt",
+    "apps/YNFC/feature/src/main/java/com/yagay/YNFC/NfcControlPolicy.java",
+    "apps/YNFC/feature/src/main/java/com/yagay/YNFC/xposed/NfcPollingGuard.java",
+    "apps/YNFC/feature/src/main/java/com/yagay/YNFC/xposed/NfcDiscoveryCapabilityRegistry.java",
+    "apps/YNFC/feature/src/main/java/com/yagay/YNFC/xposed/payload/OplusTextConfigCodec.java",
+    "apps/YNFC/feature/src/main/java/com/yagay/YNFC/xposed/payload/UidPayloadProbe.java",
+    "apps/YNFC/feature/src/main/java/com/yagay/YNFC/xposed/payload/RfPayloadEngine.java",
+    "apps/YNFC/feature/src/main/java/com/yagay/YNFC/xposed/payload/RfPayloadCodec.java",
+    "apps/YNFC/feature/src/main/java/com/yagay/YNFC/xposed/payload/RewriteResult.java",
+    "apps/YNFC/feature/src/main/java/com/yagay/YNFC/xposed/payload/RawNciCodec.java",
+    "apps/YNFC/feature/src/main/java/com/yagay/YNFC/xposed/discovery/HookTarget.java",
+    "apps/YNFC/feature/src/main/java/com/yagay/YNFC/xposed/discovery/HookDiscoveryEngine.java",
+    "apps/YNFC/feature/src/main/java/com/yagay/YNFC/xposed/discovery/Capability.java",
+    "apps/YNFC/feature/src/main/java/com/yagay/YNFC/xposed/NfcHookUtils.java",
+    "apps/YNFC/feature/src/main/java/com/yagay/YNFC/xposed/NativeOutcome.java",
+    "apps/YNFC/feature/src/main/java/com/yagay/YNFC/xposed/OwnNciLifecyclePolicy.java",
+    "apps/YNFC/feature/src/main/java/com/yagay/YNFC/NciHalTrace.kt"
+  ],
+  "originalPackage": "com.yagay.YNFC",
+  "previewOnly": true
+}

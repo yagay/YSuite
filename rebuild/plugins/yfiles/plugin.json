@@ -1,0 +1,55 @@
+{
+  "id": "yfiles",
+  "name": "YFiles",
+  "package": "com.yagay.yfiles.suitepreview",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "enabled": true,
+  "common": "1.0.0-rc.2",
+  "suiteSdk": "1.0.0-alpha.1",
+  "capabilities": [
+    "ROOT",
+    "LSPOSED",
+    "ALL_FILES",
+    "NETWORK"
+  ],
+  "upstream": null,
+  "originCommit": "3fe59c48f8fbab4956165e58008a0bc5cfeb84b2",
+  "originPaths": [
+    "apps/YFiles",
+    "next/feature/yfiles"
+  ],
+  "migrationState": "partial",
+  "originalRuntime": "com.yagay.yfiles.YFilesSuiteRuntime",
+  "originalHooks": [
+    {
+      "class": "com.yagay.yfiles.xposed.YFilesModule",
+      "id": "yfiles/main"
+    }
+  ],
+  "portedOriginalFiles": [
+    "next/feature/yfiles/impl/src/main/java/com/explorer/fileexplorer/core/model/ConflictNamePolicy.kt",
+    "next/feature/yfiles/impl/src/main/java/com/explorer/fileexplorer/core/model/FileItem.kt"
+  ],
+  "originalPackage": "com.yagay.yfiles",
+  "previewOnly": true,
+  "portedHostBusinessFiles": [
+    "next/feature/yfiles/api/src/main/kotlin/com/yagay/ysuite/feature/yfiles/api/YFileProvider.kt",
+    "next/feature/yfiles/api/src/main/kotlin/com/yagay/ysuite/feature/yfiles/api/YFilesModels.kt",
+    "next/feature/yfiles/impl/src/main/java/com/explorer/fileexplorer/core/model/ConflictNamePolicy.kt",
+    "next/feature/yfiles/impl/src/main/java/com/explorer/fileexplorer/core/model/FileItem.kt",
+    "next/feature/yfiles/impl/src/main/java/com/explorer/fileexplorer/core/model/RepositoryContract.kt",
+    "next/feature/yfiles/impl/src/main/java/com/explorer/fileexplorer/core/model/RepositoryOperationLimits.kt",
+    "next/feature/yfiles/impl/src/main/java/com/explorer/fileexplorer/core/model/TransferTask.kt",
+    "next/feature/yfiles/impl/src/main/java/com/explorer/fileexplorer/core/network/NetworkFileRepository.kt",
+    "next/feature/yfiles/impl/src/main/java/com/explorer/fileexplorer/core/network/NetworkTraversal.kt",
+    "next/feature/yfiles/impl/src/main/java/com/explorer/fileexplorer/core/network/ftp/FtpFileRepository.kt",
+    "next/feature/yfiles/impl/src/main/java/com/explorer/fileexplorer/core/network/sftp/SftpFileRepository.kt",
+    "next/feature/yfiles/impl/src/main/java/com/explorer/fileexplorer/core/network/sftp/SftpKnownHostsStore.kt",
+    "next/feature/yfiles/impl/src/main/java/com/explorer/fileexplorer/core/network/smb/SmbFileRepository.kt",
+    "next/feature/yfiles/impl/src/main/java/com/explorer/fileexplorer/core/network/webdav/WebDavFileRepository.kt",
+    "next/feature/yfiles/impl/src/main/java/com/yagay/ysuite/feature/yfiles/provider/cloud/CloudFileProvider.kt",
+    "next/feature/yfiles/impl/src/main/java/com/yagay/ysuite/feature/yfiles/provider/cloud/YFilesCloudStore.kt",
+    "next/feature/yfiles/impl/src/main/java/com/yagay/ysuite/feature/yfiles/provider/remote/YFilesNetworkStore.kt"
+  ]
+}

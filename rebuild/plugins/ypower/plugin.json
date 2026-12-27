@@ -1,0 +1,44 @@
+{
+  "id": "ypower",
+  "name": "YPower",
+  "package": "com.yagay.ypower.suitepreview",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "enabled": true,
+  "common": "1.0.0-rc.2",
+  "suiteSdk": "1.0.0-alpha.1",
+  "capabilities": [
+    "ROOT",
+    "LSPOSED"
+  ],
+  "upstream": null,
+  "originCommit": "3fe59c48f8fbab4956165e58008a0bc5cfeb84b2",
+  "originPaths": [
+    "apps/YPower"
+  ],
+  "migrationState": "partial",
+  "originalRuntime": "com.yagay.ypower.YPowerRuntime",
+  "originalHooks": [
+    {
+      "class": "com.yagay.ypower.hook.YPowerModule",
+      "id": "ypower/main"
+    },
+    {
+      "class": "com.yagay.ypower.hook.SupplementalSecurityModule",
+      "id": "ypower/security"
+    },
+    {
+      "class": "com.yagay.ypower.hook.DeepObservationModule",
+      "id": "ypower/observation"
+    }
+  ],
+  "portedOriginalFiles": [
+    "apps/YPower/feature/src/main/java/com/yagay/ypower/diag/DetectionRuleCatalog.java",
+    "apps/YPower/feature/src/main/java/com/yagay/ypower/diag/DetectionRuleDefinition.java",
+    "apps/YPower/feature/src/main/java/com/yagay/ypower/diag/LogEventParser.java",
+    "apps/YPower/feature/src/main/java/com/yagay/ypower/hook/DetectionRuleIds.java",
+    "apps/YPower/feature/src/main/java/com/yagay/ypower/model/DetectionHitState.java"
+  ],
+  "originalPackage": "com.yagay.ypower",
+  "previewOnly": true
+}

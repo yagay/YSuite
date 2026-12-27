@@ -1,0 +1,54 @@
+name: YSuite dynamic rebuild preview
+on:
+  push:
+    branches: [test]
+    paths: ['rebuild/**', 'tools/rebuild_workspace.py', '.github/workflows/dynamic-rebuild-preview.yml']
+  pull_request:
+    branches: [test]
+    paths: ['rebuild/**', 'tools/rebuild_workspace.py', '.github/workflows/dynamic-rebuild-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/test' || github.base_ref == 'test'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: suite
+          persist-credentials: false
+      - id: lock
+        run: python3 -c 'import json; print("commit="+json.load(open("suite/rebuild/common.lock.json"))["commit"])' >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: yagay/YCommon
+          ref: ${{ steps.lock.outputs.commit }}
+          path: common
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.4.1'
+      - name: Verify source tooling
+        run: |
+          cd suite
+          python3 -m unittest discover -s rebuild/tests -v
+          python3 -m unittest discover -s tools/tests -p test_rebuild_workspace.py -v
+      - name: Install Android API 37
+        run: sdkmanager 'platforms;android-37.0' 'build-tools;36.0.0'
+      - name: Build host and independent dynamic plugin projects
+        run: bash suite/rebuild/build-all.sh common
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ysuite-dynamic-preview
+          path: |
+            suite/rebuild/build-results.json
+            suite/rebuild/host/build/outputs/apk/debug/*.apk
+            suite/rebuild/plugins/*/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

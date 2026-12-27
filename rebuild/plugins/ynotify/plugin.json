@@ -1,0 +1,52 @@
+{
+  "id": "ynotify",
+  "name": "YNotify",
+  "package": "com.yagay.YNotify.suitepreview",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "enabled": true,
+  "common": "1.0.0-rc.2",
+  "suiteSdk": "1.0.0-alpha.1",
+  "capabilities": [
+    "LSPOSED",
+    "ACCESSIBILITY",
+    "NOTIFICATION_LISTENER"
+  ],
+  "upstream": null,
+  "originCommit": "3fe59c48f8fbab4956165e58008a0bc5cfeb84b2",
+  "originPaths": [
+    "apps/YNotify"
+  ],
+  "migrationState": "partial",
+  "originalRuntime": "com.yagay.YNotify.YNotifyRuntime",
+  "originalHooks": [
+    {
+      "class": "com.yagay.YNotify.xposed.YNotifyModule",
+      "id": "ynotify/main"
+    }
+  ],
+  "portedOriginalFiles": [
+    "apps/YNotify/feature/src/main/java/com/yagay/YNotify/data/AppSummary.java",
+    "apps/YNotify/feature/src/main/java/com/yagay/YNotify/data/CaptureGap.java",
+    "apps/YNotify/feature/src/main/java/com/yagay/YNotify/data/CapturePolicy.java",
+    "apps/YNotify/feature/src/main/java/com/yagay/YNotify/data/DatabaseMigrations.java",
+    "apps/YNotify/feature/src/main/java/com/yagay/YNotify/data/DbKeyManager.java",
+    "apps/YNotify/feature/src/main/java/com/yagay/YNotify/data/EventDao.java",
+    "apps/YNotify/feature/src/main/java/com/yagay/YNotify/data/EventFilters.java",
+    "apps/YNotify/feature/src/main/java/com/yagay/YNotify/data/EventFts.java",
+    "apps/YNotify/feature/src/main/java/com/yagay/YNotify/data/EventFtsDao.java",
+    "apps/YNotify/feature/src/main/java/com/yagay/YNotify/data/EventRecord.java",
+    "apps/YNotify/feature/src/main/java/com/yagay/YNotify/data/EventStore.java",
+    "apps/YNotify/feature/src/main/java/com/yagay/YNotify/data/EventTypes.java",
+    "apps/YNotify/feature/src/main/java/com/yagay/YNotify/data/HistoryDao.java",
+    "apps/YNotify/feature/src/main/java/com/yagay/YNotify/data/HistoryRepairEngine.java",
+    "apps/YNotify/feature/src/main/java/com/yagay/YNotify/data/NotificationFilterCatalog.java",
+    "apps/YNotify/feature/src/main/java/com/yagay/YNotify/data/NotificationInstance.java",
+    "apps/YNotify/feature/src/main/java/com/yagay/YNotify/data/NotificationKindClassifier.java",
+    "apps/YNotify/feature/src/main/java/com/yagay/YNotify/data/NotificationRevision.java",
+    "apps/YNotify/feature/src/main/java/com/yagay/YNotify/data/NotifyDatabase.java",
+    "apps/YNotify/feature/src/main/java/com/yagay/YNotify/util/ContentHasher.java"
+  ],
+  "originalPackage": "com.yagay.YNotify",
+  "previewOnly": true
+}

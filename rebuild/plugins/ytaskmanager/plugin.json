@@ -1,0 +1,38 @@
+{
+  "id": "ytaskmanager",
+  "name": "YTaskManager",
+  "package": "com.yagay.YTaskManager.suitepreview",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "enabled": true,
+  "common": "1.0.0-rc.2",
+  "suiteSdk": "1.0.0-alpha.1",
+  "capabilities": [
+    "ROOT",
+    "LSPOSED",
+    "SHIZUKU"
+  ],
+  "upstream": {
+    "repository": "RohitKushvaha01/TaskManager",
+    "branch": "main",
+    "commit": null
+  },
+  "originCommit": "3fe59c48f8fbab4956165e58008a0bc5cfeb84b2",
+  "originPaths": [
+    "apps/YTaskManager"
+  ],
+  "migrationState": "partial",
+  "originalRuntime": "com.yagay.YTaskManager.YTaskManagerSuiteRuntime",
+  "originalHooks": [
+    {
+      "class": "com.yagay.YTaskManager.xposed.TaskManagerModule",
+      "id": "ytaskmanager/main"
+    }
+  ],
+  "portedOriginalFiles": [
+    "apps/YTaskManager/feature/src/main/java/com/yagay/YTaskManager/model/Models.kt",
+    "apps/YTaskManager/feature/src/main/java/com/yagay/YTaskManager/model/SystemModels.kt"
+  ],
+  "originalPackage": "com.yagay.YTaskManager",
+  "previewOnly": true
+}

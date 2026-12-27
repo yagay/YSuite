@@ -1,0 +1,32 @@
+{
+  "id": "yparam",
+  "name": "YParam",
+  "package": "com.yagay.yparam.suitepreview",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "enabled": true,
+  "common": "1.0.0-rc.2",
+  "suiteSdk": "1.0.0-alpha.1",
+  "capabilities": [
+    "LSPOSED"
+  ],
+  "upstream": null,
+  "originCommit": "3fe59c48f8fbab4956165e58008a0bc5cfeb84b2",
+  "originPaths": [
+    "apps/YParam"
+  ],
+  "migrationState": "partial-hook-preview",
+  "originalRuntime": "com.yagay.yparam.YParamSuiteRuntime",
+  "originalHooks": [
+    {
+      "class": "com.yagay.yparam.hook.YParamModule",
+      "id": "yparam/main"
+    }
+  ],
+  "portedOriginalFiles": [
+    "apps/YParam/feature/src/main/java/com/yagay/yparam/data/AppConfig.java",
+    "apps/YParam/feature/src/main/java/com/yagay/yparam/hook/EnvironmentHooks.java"
+  ],
+  "originalPackage": "com.yagay.yparam",
+  "previewOnly": true
+}

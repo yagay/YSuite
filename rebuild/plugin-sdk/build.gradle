@@ -1,0 +1,30 @@
+plugins { id 'com.android.library'; id 'maven-publish' }
+android {
+    namespace 'com.yagay.ysuite.pluginsdk'
+    compileSdk 37
+    defaultConfig { minSdk 31 }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    publishing { singleVariant('release') { withSourcesJar() } }
+}
+dependencies {
+    api platform('com.yagay.ycommon:common-bom:1.0.0-rc.2')
+    api 'com.yagay.ycommon:common-core'
+    api 'com.yagay.ycommon:common-ui'
+    compileOnly 'com.yagay.ycommon:common-hook-modern'
+    compileOnly 'io.github.libxposed:api:102.0.0'
+}
+afterEvaluate {
+    publishing {
+        publications {
+            release(MavenPublication) {
+                groupId = 'com.yagay.ysuite'
+                artifactId = 'plugin-sdk'
+                version = '1.0.0-alpha.1'
+                from components.release
+            }
+        }
+        repositories {
+            maven { name = 'suiteSdk'; url = layout.buildDirectory.dir('sdk-repository') }
+        }
+    }
+}

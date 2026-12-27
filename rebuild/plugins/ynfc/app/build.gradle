@@ -1,0 +1,43 @@
+plugins { id 'com.android.application' version '9.2.1' }
+def pluginSpec = new groovy.json.JsonSlurper().parse(rootProject.file('plugin.json'))
+android {
+    namespace 'com.yagay.YNFC'
+    compileSdk 37
+    defaultConfig {
+        applicationId pluginSpec.package
+        minSdk 31
+        targetSdk 37
+        versionName pluginSpec.version
+        versionCode pluginSpec.versionCode as int
+        ndk { abiFilters 'arm64-v8a' }
+        manifestPlaceholders = [pluginId:pluginSpec.id, pluginCapabilities:pluginSpec.capabilities.join(',')]
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    def credentials = ['YSUITE_SIGNING_FILE','YSUITE_SIGNING_PASSWORD','YSUITE_SIGNING_ALIAS','YSUITE_SIGNING_KEY_PASSWORD'].collect { System.getenv(it) }
+    if (credentials.any { it } && !credentials.every { it }) throw new GradleException('Incomplete signing configuration')
+    if (credentials.every { it }) {
+        signingConfigs {
+            shared {
+                storeFile file(credentials[0])
+                storePassword credentials[1]
+                keyAlias credentials[2]
+                keyPassword credentials[3]
+            }
+        }
+        buildTypes.release.signingConfig signingConfigs.shared
+    }
+}
+dependencies {
+    implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.2')
+    implementation 'com.yagay.ycommon:common-core'
+    implementation 'com.yagay.ycommon:common-ui'
+    implementation 'com.yagay.ysuite:plugin-sdk:1.0.0-alpha.1'
+}
+
+tasks.matching { it.name == 'assembleRelease' || it.name == 'bundleRelease' }.configureEach { doFirst { if (pluginSpec.previewOnly || (pluginSpec.migrationState ?: '').startsWith('partial')) throw new GradleException('Incomplete migration; release refused'); if (!System.getenv('YSUITE_SIGNING_FILE')) throw new GradleException('Explicit shared release signing required') } }
+
+dependencies {
+    compileOnly 'com.yagay.ycommon:common-hook-modern'
+    compileOnly 'com.yagay.ycommon:common-hook'
+    compileOnly 'io.github.libxposed:api:102.0.0'
+}

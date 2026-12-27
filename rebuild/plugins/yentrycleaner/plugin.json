@@ -1,0 +1,48 @@
+{
+  "id": "yentrycleaner",
+  "name": "YEntryCleaner",
+  "package": "com.yagay.YEntryCleaner.suitepreview",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "enabled": true,
+  "common": "1.0.0-rc.2",
+  "suiteSdk": "1.0.0-alpha.1",
+  "capabilities": [
+    "ROOT",
+    "LSPOSED"
+  ],
+  "upstream": null,
+  "originCommit": "3fe59c48f8fbab4956165e58008a0bc5cfeb84b2",
+  "originPaths": [
+    "apps/YEntryCleaner"
+  ],
+  "migrationState": "partial",
+  "originalRuntime": "com.yagay.YEntryCleaner.YEntryCleanerRuntime",
+  "originalHooks": [
+    {
+      "class": "com.yagay.YEntryCleaner.xposed.YEntryCleanerModule",
+      "id": "yentrycleaner/main"
+    },
+    {
+      "class": "com.yagay.YEntryCleaner.xposed.ComponentStateGuardModule",
+      "id": "yentrycleaner/state"
+    },
+    {
+      "class": "com.yagay.YEntryCleaner.xposed.ComponentDiscoveryFilterModule",
+      "id": "yentrycleaner/discovery"
+    },
+    {
+      "class": "com.yagay.YEntryCleaner.xposed.SuiteRuntimeProbeBridgeModule",
+      "id": "yentrycleaner/probe"
+    }
+  ],
+  "portedOriginalFiles": [
+    "apps/YEntryCleaner/feature/src/main/java/com/yagay/YEntryCleaner/domain/ComponentIdentity.java",
+    "apps/YEntryCleaner/feature/src/main/java/com/yagay/YEntryCleaner/domain/ComponentStatePolicy.java",
+    "apps/YEntryCleaner/feature/src/main/java/com/yagay/YEntryCleaner/domain/FilterPolicy.java",
+    "apps/YEntryCleaner/feature/src/main/java/com/yagay/YEntryCleaner/domain/IntentClassification.java",
+    "apps/YEntryCleaner/feature/src/main/java/com/yagay/YEntryCleaner/xposed/OrderingAccess.java"
+  ],
+  "originalPackage": "com.yagay.YEntryCleaner",
+  "previewOnly": true
+}

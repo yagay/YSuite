@@ -1,0 +1,12 @@
+{
+  "id": "native-reference",
+  "name": "Native page reference",
+  "package": "com.yagay.ysuite.reference",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "enabled": false,
+  "common": "1.0.0-rc.2",
+  "suiteSdk": "1.0.0-alpha.1",
+  "capabilities": [],
+  "upstream": null
+}

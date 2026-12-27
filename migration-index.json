@@ -1,0 +1,398 @@
+[
+  {
+    "capabilities": [
+      "ROOT",
+      "LSPOSED",
+      "NOTIFICATIONS"
+    ],
+    "common": {
+      "apiMajor": 1,
+      "commit": "da73acf9bd43e6c453c567509fe5ec88e68e371e",
+      "repository": "yagay/YCommon",
+      "version": "1.0.0-rc.2"
+    },
+    "entryActivity": "com.yagay.ydiag.ui.MainActivity",
+    "hooks": [
+      {
+        "class": "com.yagay.ydiag.xposed.YDiagModule",
+        "id": "ydiag/main"
+      }
+    ],
+    "id": "ydiag",
+    "javaKotlin": 20,
+    "legacyReferences": 14,
+    "name": "YDiag",
+    "originCommit": "3fe59c48f8fbab4956165e58008a0bc5cfeb84b2",
+    "originPaths": [
+      "apps/YDiag"
+    ],
+    "package": "com.yagay.ydiag",
+    "runtime": "com.yagay.ydiag.YDiagRuntime",
+    "sourceEnabled": true,
+    "state": "unported",
+    "suitePluginApiRequired": 1,
+    "upstream": null
+  },
+  {
+    "capabilities": [
+      "ROOT",
+      "LSPOSED",
+      "NOTIFICATIONS"
+    ],
+    "common": {
+      "apiMajor": 1,
+      "commit": "da73acf9bd43e6c453c567509fe5ec88e68e371e",
+      "repository": "yagay/YCommon",
+      "version": "1.0.0-rc.2"
+    },
+    "entryActivity": "com.yagay.ydownload.MainActivity",
+    "hooks": [
+      {
+        "class": "com.yagay.ydownload.xposed.YDownloadModule",
+        "id": "ydownload/main"
+      }
+    ],
+    "id": "ydownload",
+    "javaKotlin": 26,
+    "legacyReferences": 30,
+    "name": "YDownload",
+    "originCommit": "3fe59c48f8fbab4956165e58008a0bc5cfeb84b2",
+    "originPaths": [
+      "apps/YDownload",
+      "next/feature/ydownload"
+    ],
+    "package": "com.yagay.ydownload",
+    "runtime": "com.yagay.ydownload.YDownloadSuiteRuntime",
+    "sourceEnabled": true,
+    "state": "unported",
+    "suitePluginApiRequired": 1,
+    "upstream": null
+  },
+  {
+    "capabilities": [
+      "ROOT",
+      "LSPOSED"
+    ],
+    "common": {
+      "apiMajor": 1,
+      "commit": "da73acf9bd43e6c453c567509fe5ec88e68e371e",
+      "repository": "yagay/YCommon",
+      "version": "1.0.0-rc.2"
+    },
+    "entryActivity": "com.yagay.YEntryCleaner.ui.MainActivity",
+    "hooks": [
+      {
+        "class": "com.yagay.YEntryCleaner.xposed.YEntryCleanerModule",
+        "id": "yentrycleaner/main"
+      },
+      {
+        "class": "com.yagay.YEntryCleaner.xposed.ComponentStateGuardModule",
+        "id": "yentrycleaner/state"
+      },
+      {
+        "class": "com.yagay.YEntryCleaner.xposed.ComponentDiscoveryFilterModule",
+        "id": "yentrycleaner/discovery"
+      },
+      {
+        "class": "com.yagay.YEntryCleaner.xposed.SuiteRuntimeProbeBridgeModule",
+        "id": "yentrycleaner/probe"
+      }
+    ],
+    "id": "yentrycleaner",
+    "javaKotlin": 100,
+    "legacyReferences": 9,
+    "name": "YEntryCleaner",
+    "originCommit": "3fe59c48f8fbab4956165e58008a0bc5cfeb84b2",
+    "originPaths": [
+      "apps/YEntryCleaner"
+    ],
+    "package": "com.yagay.YEntryCleaner",
+    "runtime": "com.yagay.YEntryCleaner.YEntryCleanerRuntime",
+    "sourceEnabled": true,
+    "state": "unported",
+    "suitePluginApiRequired": 1,
+    "upstream": null
+  },
+  {
+    "capabilities": [
+      "ROOT",
+      "LSPOSED",
+      "ALL_FILES",
+      "FILE_SHARE"
+    ],
+    "common": {
+      "apiMajor": 1,
+      "commit": "da73acf9bd43e6c453c567509fe5ec88e68e371e",
+      "repository": "yagay/YCommon",
+      "version": "1.0.0-rc.2"
+    },
+    "entryActivity": "com.yagay.yfiles.MainActivity",
+    "hooks": [
+      {
+        "class": "com.yagay.yfiles.xposed.YFilesModule",
+        "id": "yfiles/main"
+      }
+    ],
+    "id": "yfiles",
+    "javaKotlin": 66,
+    "legacyReferences": 57,
+    "name": "YFiles",
+    "originCommit": "3fe59c48f8fbab4956165e58008a0bc5cfeb84b2",
+    "originPaths": [
+      "apps/YFiles",
+      "next/feature/yfiles"
+    ],
+    "package": "com.yagay.yfiles",
+    "runtime": "com.yagay.yfiles.YFilesSuiteRuntime",
+    "sourceEnabled": true,
+    "state": "unported",
+    "suitePluginApiRequired": 1,
+    "upstream": null
+  },
+  {
+    "capabilities": [
+      "ROOT",
+      "LSPOSED",
+      "ACCESSIBILITY",
+      "OVERLAY",
+      "NOTIFICATIONS",
+      "FILE_SHARE"
+    ],
+    "common": {
+      "apiMajor": 1,
+      "commit": "da73acf9bd43e6c453c567509fe5ec88e68e371e",
+      "repository": "yagay/YCommon",
+      "version": "1.0.0-rc.2"
+    },
+    "entryActivity": "com.yagay.YFloat.MainActivity",
+    "hooks": [
+      {
+        "class": "com.yagay.YFloat.hook.YFloatModule",
+        "id": "yfloat/main"
+      }
+    ],
+    "id": "yfloat",
+    "javaKotlin": 288,
+    "legacyReferences": 31,
+    "name": "YFloat",
+    "originCommit": "3fe59c48f8fbab4956165e58008a0bc5cfeb84b2",
+    "originPaths": [
+      "apps/YFloat"
+    ],
+    "package": "com.yagay.YFloat",
+    "runtime": "com.yagay.YFloat.YFloatSuiteRuntime",
+    "sourceEnabled": true,
+    "state": "unported",
+    "suitePluginApiRequired": 1,
+    "upstream": null
+  },
+  {
+    "capabilities": [
+      "ROOT",
+      "LSPOSED",
+      "NOTIFICATIONS",
+      "NOTIFICATION_LISTENER"
+    ],
+    "common": {
+      "apiMajor": 1,
+      "commit": "da73acf9bd43e6c453c567509fe5ec88e68e371e",
+      "repository": "yagay/YCommon",
+      "version": "1.0.0-rc.2"
+    },
+    "entryActivity": "com.yagay.YMiniGuard.MainActivity",
+    "hooks": [
+      {
+        "class": "com.yagay.YMiniGuard.GuardModule",
+        "id": "yminiguard/main"
+      }
+    ],
+    "id": "yminiguard",
+    "javaKotlin": 30,
+    "legacyReferences": 10,
+    "name": "YMiniGuard",
+    "originCommit": "3fe59c48f8fbab4956165e58008a0bc5cfeb84b2",
+    "originPaths": [
+      "apps/YMiniGuard"
+    ],
+    "package": "com.yagay.YMiniGuard",
+    "runtime": "com.yagay.YMiniGuard.GuardRuntime",
+    "sourceEnabled": true,
+    "state": "unported",
+    "suitePluginApiRequired": 1,
+    "upstream": null
+  },
+  {
+    "capabilities": [
+      "ROOT",
+      "LSPOSED",
+      "NFC"
+    ],
+    "common": {
+      "apiMajor": 1,
+      "commit": "da73acf9bd43e6c453c567509fe5ec88e68e371e",
+      "repository": "yagay/YCommon",
+      "version": "1.0.0-rc.2"
+    },
+    "entryActivity": "com.yagay.YNFC.MainActivity",
+    "hooks": [
+      {
+        "class": "com.yagay.YNFC.xposed.NfcInjectionModule",
+        "id": "ynfc/main"
+      }
+    ],
+    "id": "ynfc",
+    "javaKotlin": 82,
+    "legacyReferences": 11,
+    "name": "YNFC",
+    "originCommit": "3fe59c48f8fbab4956165e58008a0bc5cfeb84b2",
+    "originPaths": [
+      "apps/YNFC"
+    ],
+    "package": "com.yagay.YNFC",
+    "runtime": "com.yagay.YNFC.YNFCSuiteRuntime",
+    "sourceEnabled": true,
+    "state": "unported",
+    "suitePluginApiRequired": 1,
+    "upstream": null
+  },
+  {
+    "capabilities": [
+      "LSPOSED",
+      "ACCESSIBILITY",
+      "NOTIFICATION_LISTENER"
+    ],
+    "common": {
+      "apiMajor": 1,
+      "commit": "da73acf9bd43e6c453c567509fe5ec88e68e371e",
+      "repository": "yagay/YCommon",
+      "version": "1.0.0-rc.2"
+    },
+    "entryActivity": "com.yagay.YNotify.ui.MainActivity",
+    "hooks": [
+      {
+        "class": "com.yagay.YNotify.xposed.YNotifyModule",
+        "id": "ynotify/main"
+      }
+    ],
+    "id": "ynotify",
+    "javaKotlin": 50,
+    "legacyReferences": 12,
+    "name": "YNotify",
+    "originCommit": "3fe59c48f8fbab4956165e58008a0bc5cfeb84b2",
+    "originPaths": [
+      "apps/YNotify"
+    ],
+    "package": "com.yagay.YNotify",
+    "runtime": "com.yagay.YNotify.YNotifyRuntime",
+    "sourceEnabled": true,
+    "state": "unported",
+    "suitePluginApiRequired": 1,
+    "upstream": null
+  },
+  {
+    "capabilities": [
+      "LSPOSED"
+    ],
+    "common": {
+      "apiMajor": 1,
+      "commit": "da73acf9bd43e6c453c567509fe5ec88e68e371e",
+      "repository": "yagay/YCommon",
+      "version": "1.0.0-rc.2"
+    },
+    "entryActivity": "com.yagay.yparam.ui.MainActivity",
+    "hooks": [
+      {
+        "class": "com.yagay.yparam.hook.YParamModule",
+        "id": "yparam/main"
+      }
+    ],
+    "id": "yparam",
+    "javaKotlin": 10,
+    "legacyReferences": 8,
+    "name": "YParam",
+    "originCommit": "3fe59c48f8fbab4956165e58008a0bc5cfeb84b2",
+    "originPaths": [
+      "apps/YParam"
+    ],
+    "package": "com.yagay.yparam",
+    "runtime": "com.yagay.yparam.YParamSuiteRuntime",
+    "sourceEnabled": true,
+    "state": "unported",
+    "suitePluginApiRequired": 1,
+    "upstream": null
+  },
+  {
+    "capabilities": [
+      "ROOT",
+      "LSPOSED"
+    ],
+    "common": {
+      "apiMajor": 1,
+      "commit": "da73acf9bd43e6c453c567509fe5ec88e68e371e",
+      "repository": "yagay/YCommon",
+      "version": "1.0.0-rc.2"
+    },
+    "entryActivity": "com.yagay.ypower.ui.MainActivity",
+    "hooks": [
+      {
+        "class": "com.yagay.ypower.hook.YPowerModule",
+        "id": "ypower/main"
+      },
+      {
+        "class": "com.yagay.ypower.hook.SupplementalSecurityModule",
+        "id": "ypower/security"
+      },
+      {
+        "class": "com.yagay.ypower.hook.DeepObservationModule",
+        "id": "ypower/observation"
+      }
+    ],
+    "id": "ypower",
+    "javaKotlin": 52,
+    "legacyReferences": 22,
+    "name": "YPower",
+    "originCommit": "3fe59c48f8fbab4956165e58008a0bc5cfeb84b2",
+    "originPaths": [
+      "apps/YPower"
+    ],
+    "package": "com.yagay.ypower",
+    "runtime": "com.yagay.ypower.YPowerRuntime",
+    "sourceEnabled": true,
+    "state": "unported",
+    "suitePluginApiRequired": 1,
+    "upstream": null
+  },
+  {
+    "capabilities": [
+      "ROOT",
+      "LSPOSED"
+    ],
+    "common": {
+      "apiMajor": 1,
+      "commit": "da73acf9bd43e6c453c567509fe5ec88e68e371e",
+      "repository": "yagay/YCommon",
+      "version": "1.0.0-rc.2"
+    },
+    "entryActivity": "com.yagay.YTaskManager.MainActivity",
+    "hooks": [
+      {
+        "class": "com.yagay.YTaskManager.xposed.TaskManagerModule",
+        "id": "ytaskmanager/main"
+      }
+    ],
+    "id": "ytaskmanager",
+    "javaKotlin": 21,
+    "legacyReferences": 12,
+    "name": "YTaskManager",
+    "originCommit": "3fe59c48f8fbab4956165e58008a0bc5cfeb84b2",
+    "originPaths": [
+      "apps/YTaskManager"
+    ],
+    "package": "com.yagay.YTaskManager",
+    "runtime": "com.yagay.YTaskManager.YTaskManagerSuiteRuntime",
+    "sourceEnabled": true,
+    "state": "unported",
+    "suitePluginApiRequired": 1,
+    "upstream": null
+  }
+]
