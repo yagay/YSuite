@@ -2,7 +2,7 @@ name: Build YSuite Debug
 
 on:
   push:
-    branches: [test, rebuild/material3-full-ui, refactor/yfloat-google-v2, refactor/yfloat-circle-native, refactor/yfloat-cts-session, experiment/yfloat-google-lens-image-bridge, experiment/yfloat-paddle-mobile, experiment/yfloat-ocr-v3, experiment/yfloat-ocr-v4]
+    branches: [rebuild/material3-full-ui, refactor/yfloat-google-v2, refactor/yfloat-circle-native, refactor/yfloat-cts-session, experiment/yfloat-google-lens-image-bridge, experiment/yfloat-paddle-mobile, experiment/yfloat-ocr-v3, experiment/yfloat-ocr-v4]
   workflow_dispatch:
 
 permissions:
@@ -14,6 +14,7 @@ concurrency:
 
 jobs:
   build-debug:
+    if: github.ref != 'refs/heads/test'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:

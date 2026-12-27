@@ -2,20 +2,10 @@ plugins {
     id("com.android.application") version "9.2.1"
     id("org.jetbrains.kotlin.plugin.compose") version "2.1.20"
 }
-val capabilityPilot = providers.gradleProperty("capabilityPilot").orNull == "true"
 val commonLock = groovy.json.JsonSlurper().parseText(
     providers.fileContents(layout.projectDirectory.file("ycommon.lock.json")).asText.get()
 ) as Map<*, *>
 val commonVersion = commonLock["version"] as String
-// Routing membership only. Installed-plugin discovery still uses YCommon declarations.
-val suitePluginPackages = file("../plugins").listFiles().orEmpty().sortedBy { it.name }
-    .map { it.resolve("plugin.json") }.filter { it.isFile }.map {
-        (groovy.json.JsonSlurper().parse(it) as Map<*, *>)["applicationId"] as String
-    }
-require(suitePluginPackages.isNotEmpty() && suitePluginPackages.distinct().size == suitePluginPackages.size &&
-    suitePluginPackages.all { it.matches(Regex("[A-Za-z][A-Za-z0-9_]*(?:[.][A-Za-z][A-Za-z0-9_]*)+")) }) {
-    "Invalid YSuite routing membership"
-}
 require(commonVersion.matches(Regex("[0-9]+[.][0-9]+[.][0-9]+"))) { "Invalid Common lock version" }
 
 // Only a public GitHub App Client ID may be compiled into the APK.
@@ -57,32 +47,23 @@ require(managerSigning.none { it.isNotBlank() } || managerSigningReady) {
 }
 android {
     buildFeatures { buildConfig = true }
-    if (capabilityPilot) {
-        sourceSets.named("debug") {
-            manifest.srcFile("src/capabilityPilot/AndroidManifest.xml")
-            java.srcDir("src/capabilityPilot/java")
-            resources.srcDir("src/capabilityPilot/resources")
-        }
-    }
     namespace = "com.yagay.ysuite.plugins"
     compileSdk = 37
     defaultConfig {
-        buildConfigField("boolean","CAPABILITY_PILOT","false")
-        buildConfigField("String", "SUITE_PLUGIN_PACKAGES", "\"${suitePluginPackages.joinToString(",")}\"")
         buildConfigField("String","GITHUB_APP_CLIENT_ID","\"$defaultGitHubAppClientId\"")
         manifestPlaceholders["ysuitePrivateWebLogin"] = privateWebLogin.toString()
         buildConfigField("boolean","PRIVATE_GITHUB_WEB_LOGIN",privateWebLogin.toString())
         buildConfigField("String","PRIVATE_GITHUB_CLIENT_ID","\"$privateWebId\"")
         buildConfigField("String","PRIVATE_GITHUB_CLIENT_SECRET","\"$privateWebSecret\"")
         buildConfigField("int","PRIVATE_GITHUB_CALLBACK_PORT",(privatePort ?: 0).toString())
-        applicationId = if (capabilityPilot) "com.yagay.YSuite.capabilitypilot" else "com.yagay.YSuite.plugins"
+        applicationId = "com.yagay.YSuite.plugins"
         minSdk = 31
         targetSdk = 37
         versionCode = 64
         versionName = "1.4.3-manager"
         ndk { abiFilters.add("arm64-v8a") }
     }
-    if (managerSigningReady && !capabilityPilot) {
+    if (managerSigningReady) {
         signingConfigs.create("managerRelease") {
             storeFile = file(managerSigning[0])
             storePassword = managerSigning[1]
@@ -91,12 +72,9 @@ android {
         }
     }
     buildTypes {
-        getByName("debug") {
-            if (capabilityPilot) buildConfigField("boolean","CAPABILITY_PILOT","true")
-        }
         getByName("release") {
             isMinifyEnabled = false
-            if (managerSigningReady && !capabilityPilot) signingConfig = signingConfigs.getByName("managerRelease")
+            if (managerSigningReady) signingConfig = signingConfigs.getByName("managerRelease")
         }
     }
     buildFeatures { compose = true }
@@ -107,13 +85,11 @@ android {
 }
 androidComponents {
     beforeVariants(selector().withBuildType("release")) {
-        // Never generate a release with a default Debug key, no key, or the pilot identity.
-        it.enable = managerSigningReady && !capabilityPilot
+        // Never generate a release with a default Debug key, or no key.
+        it.enable = managerSigningReady
     }
 }
 dependencies {
-    if (capabilityPilot) add("debugCompileOnly","io.github.libxposed:api:102.0.0")
-    if (capabilityPilot) add("debugImplementation","io.github.libxposed:service:102.0.0")
     implementation(platform("androidx.compose:compose-bom:2026.08.00"))
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.core:core-ktx:1.17.0")

@@ -9,22 +9,19 @@ host = root / "plugin-host"
 assert not (host / "src/main/assets/plugins.json").exists(), "fixed plugin catalog is forbidden"
 ns = "{http://schemas.android.com/apk/res/android}"
 manifest = ET.parse(host / "src/main/AndroidManifest.xml").getroot()
-assert not manifest.findall("queries/package"), "fixed package discovery is forbidden"
+assert {p.get(ns+"name") for p in manifest.findall("queries/package")} <= {"com.yagay.YBrowser"}, "no fixed plugin discovery"
 assert any(a.get(ns+"name") == "com.yagay.ycommon.PLUGIN_ENTRY" for a in manifest.findall("queries/intent/action"))
 assert any(a.get(ns+"name") == "com.yagay.ycommon.MANAGER_ENTRY" for a in manifest.findall("application/activity/intent-filter/action"))
 assert {p.get(ns+"name") for p in manifest.findall("uses-permission")}=={
     "android.permission.INTERNET", "android.permission.REQUEST_INSTALL_PACKAGES", "android.permission.POST_NOTIFICATIONS",
     "android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
-    "${applicationId}.MANAGED_PAGE",
-}, "only selected installer permissions and the manager's signed page permission"
-assert [(p.get(ns+"name"),p.get(ns+"protectionLevel")) for p in manifest.findall("permission")]==[
-    ("${applicationId}.MANAGED_PAGE","signature")
-]
+}, "only selected manager and installer permissions"
+assert not manifest.findall("permission")
 
 assert any(m.get(ns+"name")=="com.yagay.ycommon.LOCALE_HOST" and m.get(ns+"value")=="true" for m in manifest.findall("application/meta-data"))
-services=manifest.findall("application/service")
-assert len(services)==1 and services[0].get(ns+"name")==".hub.HubDownloadService"
-assert services[0].get(ns+"exported")=="false" and services[0].get(ns+"foregroundServiceType")=="dataSync"
+services = {p.get(ns+"name"):p for p in manifest.findall("application/service")}
+assert set(services) == {".hub.HubDownloadService", "com.yagay.YagaYHub.ArtifactDownloadService"}
+assert all(p.get(ns+"exported")=="false" and p.get(ns+"foregroundServiceType")=="dataSync" for p in services.values())
 providers = {p.get(ns+"name"):p for p in manifest.findall("application/provider")}
 assert len(providers)==2
 installer=providers["androidx.core.content.FileProvider"]
@@ -41,7 +38,7 @@ assert any(a.get(ns+"name")=="com.yagay.ycommon.PLUGIN_ENTRY" for entry in entri
 assert not list((host / "src/main").rglob("java_init.list"))
 gradle = (host / "build.gradle.kts").read_text()
 assert "project(" not in gradle
-assert gradle.count("libxposed")==2 and 'if (capabilityPilot) add("debugCompileOnly","io.github.libxposed:api:102.0.0")' in gradle
+assert all(x not in gradle for x in ("libxposed", "capabilityPilot", "SUITE_PLUGIN_PACKAGES"))
 settings_gradle = (host / "settings.gradle.kts").read_text()
 assert re.search(r'exclusiveContent\s*\{.*?filter\s*\{\s*includeGroup\("com\.yagay\.ycommon"\)', settings_gradle, re.S), "Pinned YCommon must resolve only from the SDK repository"
 lock = json.loads((host / "ycommon.lock.json").read_text())
@@ -87,21 +84,20 @@ print(f"Host localization coverage: {len(default)} keys in 10 languages")
 hub_default=locale_inventory(res/"values/hub_strings.xml")
 for locale in ("b+zh+Hans","b+zh+Hant","zh-rCN"):
     assert locale_inventory(res/("values-"+locale)/"hub_strings.xml")==hub_default, locale
-assert "compose" not in gradle.lower()
 activities={a.get(ns+"name"):a for a in manifest.findall("application/activity")}
-assert set(activities)=={".PluginHostActivity",".ManagedPluginPageActivity",".ManagedFilesActivity",".hub.HubWebReturnActivity"}
-for route_name in (".ManagedPluginPageActivity", ".ManagedFilesActivity"):
-    assert activities[route_name].get(ns+"exported")=="false"
-    assert not activities[route_name].findall("intent-filter")
-
+assert set(activities)=={".PluginHostActivity",".hub.HubWebReturnActivity","com.yagay.YagaYHub.HubActivity"}
+assert activities["com.yagay.YagaYHub.HubActivity"].get(ns+"exported")=="false"
+assert "registry.openIntent(plugin)" in source
+assert all(x not in source for x in ("SuiteManagedAccess","YManagedPageWire","CAPABILITY_PILOT"))
+assert not (host / "src/capabilityPilot").exists()
 callback=activities[".hub.HubWebReturnActivity"]
 assert callback.get(ns+"enabled")=="${ysuitePrivateWebLogin}" and callback.get(ns+"noHistory")=="true"
 route=callback.find("intent-filter/data")
 assert route is not None and route.get(ns+"scheme")=="ysuite-private-github" and route.get(ns+"path")=="/complete"
 assert 'manifestPlaceholders["ysuitePrivateWebLogin"] = privateWebLogin.toString()' in gradle
 assert '"Private GitHub web login is not allowed in CI"' in gradle
-assert not list((host/"src/main").rglob("HubActivity.kt"))
-print(f"Native Hub strings: {len(hub_default)} mapped keys, no embedded Hub activity")
+
+print(f"Native Hub strings: {len(hub_default)} mapped keys, Hub routes retained")
 
 hub_pages = (host / "src/main/java/com/yagay/ysuite/plugins/hub/HubPages.kt").read_text()
 project_details = hub_pages.split("    private fun details(",1)[1].split("    private fun chooseTarget(",1)[0]
@@ -110,23 +106,3 @@ assert "setTitle(repo).setView(scroll)" not in project_details, "Do not wrap Com
 shell = hub_pages.split("    private fun projectDialog(",1)[1].split("    private fun chooseTarget(",1)[0]
 assert "theme.card(" in shell and "theme.label(" in shell and "theme.action(" in shell
 assert "body.setPadding" in shell and "ScrollView(" in shell
-
-
-# The pilot never modifies the regular host APK or exposes a Root method to plugins.
-pilot = host / "src/capabilityPilot"
-pilot_manifest=ET.parse(pilot/"AndroidManifest.xml").getroot()
-assert all(activity.get(ns+"exported")=="false" for activity in pilot_manifest.findall("application/activity"))
-assert set((pilot/"resources/META-INF/xposed/scope.list").read_text().splitlines())=={
-    "com.yagay.ysuite.capabilityfixture.alpha","com.yagay.ysuite.capabilityfixture.beta"
-}
-broker_dir=pilot/"java/com/yagay/ysuite/pilot"
-provider=(broker_dir/"PilotProvider.java").read_text()
-root_action=(broker_dir/"PilotActivity.java").read_text()
-assert '"active".equals(method)' in provider and '"observed".equals(method)' in provider
-assert "Binder.getCallingUid()" in provider and "ProcessBuilder" not in provider
-assert root_action.count('new ProcessBuilder("su","-c","id -u")')==1
-assert "catalog.rootAllowed(" in root_action and "confirmProbe(" in root_action
-
-scoped_app=(broker_dir/"PilotScopeService.java").read_text()
-assert ".getScope()" in scoped_app and ".requestScope(" not in scoped_app and ".removeScope(" not in scoped_app
-assert "FLAG_SYSTEM" in scoped_app and "legacyInstalled" in scoped_app

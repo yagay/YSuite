@@ -1,7 +1,7 @@
 # YSuite — independent integration manager
 
 **YSuite is the management entry point; YCommon is a generic SDK; every plugin is an independent APK.**
-The default manager CI builds `plugin-host`, using pinned Common Core, UI and Services. Independent plugins have separate CI.
+On `test`, the manager CI builds only `plugin-host`, using pinned Common Core, UI and Services. The old eleven integration projects, managed pages and privilege trials were removed from this branch. The original sources under `apps/` and `next/` remain available as references; new independent plugins can be added from scratch.
 No embedded feature, LSPosed entry, DexKit, fixed package list, or copied UI framework is included.
 Plugins declare their own protocol entry and optional release repository, and may run without YSuite.
 Different-signature declarations are visible and can be opened; private status and locale still require authorization/signatures.

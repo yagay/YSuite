@@ -1,6 +1,4 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <permission android:name="${applicationId}.MANAGED_PAGE" android:protectionLevel="signature" />
-    <uses-permission android:name="${applicationId}.MANAGED_PAGE" />
     <queries>
         <intent>
             <action android:name="com.yagay.ycommon.PLUGIN_ENTRY" />
@@ -38,8 +36,6 @@
                 <data android:scheme="ysuite-private-github" android:host="oauth" android:path="/complete" />
             </intent-filter>
         </activity>
-        <activity android:name=".ManagedPluginPageActivity" android:exported="false" />
-        <activity android:name=".ManagedFilesActivity" android:exported="false" />
         <activity android:name=".PluginHostActivity" android:exported="true">
             <meta-data android:name="com.yagay.ycommon.MANAGER_PROTOCOL" android:value="1" />
             <intent-filter>

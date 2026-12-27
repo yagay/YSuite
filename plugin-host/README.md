@@ -1,6 +1,6 @@
 # YSuite manager
 
-The independent manager is the primary main-branch build. YCommon is pinned by commit; see [the manager lock](ycommon.lock.json).
+The independent manager is the primary test-branch build. YCommon is pinned by commit; see [the manager lock](ycommon.lock.json).
 It depends only on Common Core, UI and Services; it has no Hook or embedded business modules.
 
 - Auto-discover installed APK declarations, including different signatures, without a project list.
@@ -10,7 +10,7 @@ It depends only on Common Core, UI and Services; it has no Hook or embedded busi
 - Optional GitHub release declaration from each plugin; explicitly check numeric stable releases and show notes.
   Android compatibility is unknown unless trusted metadata exists. No APK auto-download or installation.
 - Global/local language management uses Common; application local choice remains authoritative.
-- Debug is com.yagay.YSuite.plugins and can coexist with the old APK. Release package remains com.yagay.YSuite;
+- Debug is com.yagay.YSuite.plugins and can coexist with the old APK. Release also uses com.yagay.YSuite.plugins;
   no production signing, data migration or automatic replacement is performed.
 - Legacy monorepo source and standalone build workflows remain available manually; no downstream app is migrated in this change.
 
@@ -165,8 +165,6 @@ transfer. YSuite never opens another app's private storage.
 
 The independent manager uses `com.yagay.YSuite.plugins` for Debug and Release.
 It must not replace the legacy embedded application `com.yagay.YSuite`.
-The capability pilot is Debug-only and remains separately installed
-(`com.yagay.YSuite.capabilitypilot`).
 
 Set `YSUITE_MANAGER_KEYSTORE_PATH`, `YSUITE_MANAGER_KEYSTORE_PASSWORD`,
 `YSUITE_MANAGER_KEY_ALIAS`, and `YSUITE_MANAGER_KEY_PASSWORD` in the private
@@ -188,4 +186,4 @@ non-debuggable candidate and the same verified signer. This conservative gate
 does not try to migrate signing keys. If the original key is unavailable, do
 not uninstall the existing installation or present a new key as a compatible
 upgrade. This gate verifies upgrade identity, not whether any plugin has
-implemented its managed settings interface.
+implemented the independent plugin protocol.
