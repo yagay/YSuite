@@ -125,7 +125,7 @@ final class HookBroker implements XposedServiceHelper.OnServiceListener {
                 if(!hash(plugin.apkPath()).equals(e.optString("sha256"))){clearRemote(s,e);continue;}
                 if(out.length()>=64){clearRemote(s,e);continue;}
                 String desired=e.optString("config","");
-                // Older preview selections have no retained configuration; they require explicit reapplication.
+                // Older selections have no retained configuration; they require explicit reapplication.
                 if(desired.isEmpty()){clearRemote(s,e);continue;}
                 var remote=s.getRemotePreferences("plugin_"+plugin.id());String tk="event.token."+e.optString("target"),ck="app."+e.optString("target");
                 if(!desired.equals(remote.getString(ck,""))||!e.optString("eventToken").equals(remote.getString(tk,""))){

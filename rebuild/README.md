@@ -43,7 +43,7 @@ codes are native-call evidence only, not proof of externally read UID or complet
 simulation. The port does not force replay or controller restarts.
 
 The original trees remain untouched in main; the source-inventory tool stages
-all 11 exact baselines. The port tool preserves existing preview ports on rerun.
+all 11 exact baselines. The port tool preserves existing migrated ports on rerun.
 
 ## Host implementation and gaps
 
@@ -57,22 +57,20 @@ scope and target restart may still be required. In-process hooks cannot promise
 crash isolation from a target process; native remote surfaces are isolated
 from host UI process. Host now delivers consented notification/Toast events to enabled plugin processes, with bounded queues and repeated-failure suspension, and exports Common redacted host/plugin diagnostics. Shizuku permission and typed operations are added (the legacy process API may be unavailable). Encrypted, bounded 24-hour event journal and acknowledged replay are implemented in source; events lost before journal admission, expiry, queue limits, and OEM restrictions remain possible. Hook event ingress requires the scoped calling UID, per-scope token, installed plugin identity, event capability and explicit capture opt-in. Root in-place downgrade is available after retaining the prior verified APK, optionally attempted once after pre-READY page failure with explicit prior consent; Android can reject downgrades and old database schemas may be incompatible. It never uninstalls or wipes data. Full hook diagnostics and production release lifecycle remain unfinished. Disabling a plugin revokes its private transfer jobs. Range transport requires HTTPS, 206 and a strong ETag; an explicitly enabled single-stream fallback restarts from zero, and mirror failover requires a digest. Unsupported servers do not silently report range success. A narrow crash window before recording an inserted MediaStore row can leave a pending row. The YDownload split algorithm, YTaskManager CPU estimator and partial YDiag/YPower/YDownload hooks are adapted from the original source, not claimed as full replacements. System-server loading is now supported for explicitly declared and confirmed android scope. YMiniGuard has narrow experimental vendor STOP and opt-in PAUSE decision ports, not its original full engine. Its media relay uses real reported session states only. Clearing a disabled scope revokes its remote configuration when LSPosed is connected; a failed detach is quarantined until target restart. No root, system-server, or downgrade behavior has been device validated.
 
-For safety, the preview host and real plugin application IDs are distinct from
-original applications. No production installation is implied. No Android
-compilation, signing, installation or device validation has been performed.
+The host and all eleven plugins use their original application IDs in every build. Debug APKs are not production releases: upgrading an existing installation requires its original signing certificate and a compatible version code. No device validation is implied.
 
-## Build preview (when user wants compilation)
+## Build host and plugins
 
     bash rebuild/build-all.sh /absolute/path/to/YCommon
 
-Builds Common pin plus SDK and host and all enabled dynamic preview projects.
+Builds Common pin plus SDK and host and all enabled dynamic plugin projects.
 Use the same debug key for the host and plugins (one runner). For release builds
 configure one trusted shared signing identity; never check the key in.
-The preview workflow runs on relevant test-branch push/PR or manually; it never publishes releases. Build failures are recorded per project in build-results.json; after successful SDK prerequisites, other plugin builds continue. Legacy root build workflows have not been cut over.
+The build workflow runs on relevant test-branch push/PR or manually; it never publishes releases. Build failures are recorded per project in build-results.json; after successful SDK prerequisites, other plugin builds continue. Legacy root build workflows have not been cut over.
 
 ## Source management
 
-The dual SDK static-contract CI definition applies to test. Release builds are blocked for incomplete previews. Upstream configuration and snapshots are managed independently; snapshot staging never silently overwrites migrated source. The original YTaskManager UPSTREAM.md records RohitKushvaha01/TaskManager; its default main branch was verified and configured as an upstream reference (no common source ancestry or mapped files claimed). Other upstreams are not guessed. Three-way merge candidates require explicit source-file mappings and paired staged snapshots; clean/conflicting/unmapped changes are separately reported and never overwrite the project. The scheduled review workflow stages snapshots from the test branch only; it creates artifacts, not automatic source commits. The staged revision descriptor and prior snapshot must be retained/adopted for incremental comparisons.
+The dual SDK static-contract CI definition applies to test. Release builds are blocked for incomplete migrations. Upstream configuration and snapshots are managed independently; snapshot staging never silently overwrites migrated source. The original YTaskManager UPSTREAM.md records RohitKushvaha01/TaskManager; its default main branch was verified and configured as an upstream reference (no common source ancestry or mapped files claimed). Other upstreams are not guessed. Three-way merge candidates require explicit source-file mappings and paired staged snapshots; clean/conflicting/unmapped changes are separately reported and never overwrite the project. The scheduled review workflow stages snapshots from the test branch only; it creates artifacts, not automatic source commits. The staged revision descriptor and prior snapshot must be retained/adopted for incremental comparisons.
 
     python3 rebuild/upstream.py configure example owner/repository main
     python3 rebuild/upstream.py check
@@ -84,8 +82,7 @@ The dual SDK static-contract CI definition applies to test. Release builds are b
 Independent release candidate workflow is manual on test, gated by the actual project contract,
 completed migration marker, explicit shared signing identity and trusted certificate digest. It
 verifies the signed APK package/version/native ABI and emits SHA-256 release metadata. It can
-optionally create a GitHub draft release (no automatic publication). Existing previews remain
-blocked. Configure the plugin-release environment and trusted signing secrets before use. No release
+optionally create a GitHub draft release (no automatic publication). Incomplete migrations remain blocked. Configure the plugin-release environment and trusted signing secrets before use. No release
 or CI run has been performed here.
 
     bash rebuild/build-one-release.sh /absolute/path/to/YCommon example /absolute/output
@@ -109,7 +106,7 @@ Background Root diagnostic capture is explicit, foreground-notified and time/siz
 
 ## Current continuation checkpoint limits
 
-All eleven enabled source projects remain `partial` and `previewOnly`. The dual-SDK validator now
+All eleven enabled source projects remain `partial`. The dual-SDK validator now
 also checks actual Application initialization and hosted-service source entry, manifest protocol
 metadata and independent Xposed entry restrictions. This is a source-contract check, not a guarantee
 of compiled/dynamic behavior or CI branch protection. No legacy root tree was deleted, because the

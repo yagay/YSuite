@@ -39,7 +39,22 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.4.1'
-      - run: sdkmanager 'platforms;android-37.0' 'build-tools;36.0.0'
+      - name: Set up Android SDK command line tools
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install Android API 37
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --channel=3 --list | grep -E 'platforms;android-37(\\.0)?([[:space:]]|$)' || true
+          sdkmanager --channel=3 --install 'build-tools;36.0.0'
+          if ! sdkmanager --channel=3 --install 'platforms;android-37'; then
+            sdkmanager --channel=3 --install 'platforms;android-37.0'
+          fi
+          find "$ANDROID_HOME/platforms" -maxdepth 2 -name android.jar -print
+          test -x "$ANDROID_HOME/build-tools/36.0.0/aapt2"
+          test -s "$ANDROID_HOME/platforms/android-37/android.jar" || test -s "$ANDROID_HOME/platforms/android-37.0/android.jar"
       - name: Verify independent project contract
         run: python3 suite/rebuild/tools.py check
       - name: Build signed candidate for selected plugin only

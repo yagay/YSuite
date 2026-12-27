@@ -1,7 +1,7 @@
 {
   "id": "ynfc",
   "name": "YNFC",
-  "package": "com.yagay.YNFC.suitepreview",
+  "package": "com.yagay.YNFC",
   "version": "1.0.0",
   "versionCode": 1,
   "enabled": true,
@@ -44,6 +44,5 @@
     "apps/YNFC/feature/src/main/java/com/yagay/YNFC/xposed/OwnNciLifecyclePolicy.java",
     "apps/YNFC/feature/src/main/java/com/yagay/YNFC/NciHalTrace.kt"
   ],
-  "originalPackage": "com.yagay.YNFC",
-  "previewOnly": true
+  "originalPackage": "com.yagay.YNFC"
 }

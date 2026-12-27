@@ -39,5 +39,5 @@ class RuntimeExtensionContracts(unittest.TestCase):
         for file in (BASE/'plugins').glob('*/plugin.json'):
             spec=json.loads(file.read_text())
             if spec.get('enabled'):
-                self.assertTrue(spec['previewOnly'])
+                self.assertEqual(spec['package'],spec['originalPackage'])
                 self.assertTrue(spec['migrationState'].startswith('partial'))

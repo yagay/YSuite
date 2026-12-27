@@ -6,12 +6,12 @@ public final class PluginProtocol {
     public static final int VERSION = 1;
     public static final String SDK_VERSION = "1.0.0-alpha.1";
     public static final String COMMON_VERSION = "1.0.0-rc.2";
-    public static final String HOST_PACKAGE = "com.yagay.YSuite.plugins.preview";
+    public static final String HOST_PACKAGE = "com.yagay.YSuite.plugins";
     public static final String ACTION = "com.yagay.ysuite.plugin.BIND";
     public static final String EVENT_ACTION = "com.yagay.ysuite.plugin.EVENT";
     public static final String EVENTS = "ysuite.plugin.events";
     public static final int SYSTEM_EVENT = 12, EVENT_RESULT = 13, DIAGNOSTIC_REQUEST = 14, DIAGNOSTIC_RESULT = 15, CAPTURE_REQUEST = 16, CAPTURE_RESULT = 17;
-    public static final String PERMISSION = "com.yagay.ysuite.plugin.PREVIEW_HOST";
+    public static final String PERMISSION = "com.yagay.ysuite.plugin.HOST";
     public static final String ID = "ysuite.plugin.id";
     public static final String API = "ysuite.plugin.api";
     public static final String COMMON = "ysuite.plugin.common";

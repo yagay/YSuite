@@ -4,7 +4,7 @@
             android:authorities="${applicationId}.image-share"
             android:exported="false"
             android:grantUriPermissions="true"/>
-        <service android:name="com.yagay.YFloat.PluginService" android:exported="true" android:permission="com.yagay.ysuite.plugin.PREVIEW_HOST">
+        <service android:name="com.yagay.YFloat.PluginService" android:exported="true" android:permission="com.yagay.ysuite.plugin.HOST">
             <intent-filter><action android:name="com.yagay.ysuite.plugin.BIND"/></intent-filter>
             <meta-data android:name="ysuite.plugin.id" android:value="${pluginId}"/>
             <meta-data android:name="ysuite.plugin.api" android:value="1"/>

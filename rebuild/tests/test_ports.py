@@ -4,14 +4,23 @@ ROOT=Path(__file__).resolve().parents[1]
 class Ports(unittest.TestCase):
     def setUp(self):
         self.ports=[p for p in (ROOT/'plugins').glob('*/plugin.json') if json.loads(p.read_text()).get('originalPackage')]
-    def test_all_original_plugins_have_preview_project(self):
+    def test_all_original_plugins_have_original_package(self):
         self.assertEqual(len(self.ports),11)
         for path in self.ports:
             spec=json.loads(path.read_text())
-            self.assertTrue(spec['previewOnly'])
-            self.assertNotEqual(spec['originalPackage'],spec['package'])
+            self.assertNotIn('previewOnly',spec)
+            self.assertEqual(spec['originalPackage'],spec['package'])
             self.assertTrue(spec['portedOriginalFiles'])
             self.assertTrue((path.parent/'app/build.gradle').exists())
+    def test_host_identity_and_signature_permission_match_sdk(self):
+        gradle=(ROOT/"host/build.gradle").read_text()
+        protocol=(ROOT/"plugin-sdk/src/main/java/com/yagay/ysuite/pluginsdk/PluginProtocol.java").read_text()
+        self.assertIn("applicationId 'com.yagay.YSuite.plugins'",gradle)
+        self.assertIn('HOST_PACKAGE = "com.yagay.YSuite.plugins"',protocol)
+        self.assertIn('PERMISSION = "com.yagay.ysuite.plugin.HOST"',protocol)
+        attr="{http://schemas.android.com/apk/res/android}"
+        manifest=ET.parse(ROOT/"host/src/main/AndroidManifest.xml").getroot()
+        self.assertTrue(any(p.get(attr+"name")=="com.yagay.ysuite.plugin.HOST" and p.get(attr+"protectionLevel")=="signature" for p in manifest.findall("permission")))
     def test_no_legacy_source_imports(self):
         for path in self.ports:
             for path in (path.parent/'app/src/main/java').rglob('*'):

@@ -59,5 +59,5 @@ class RemainingRuntimeContracts(unittest.TestCase):
             root=ET.parse(plugin(id,'AndroidManifest.xml')).getroot()
             metadata={m.attrib[attr]:m.attrib.get('{http://schemas.android.com/apk/res/android}value') for m in root.iter('meta-data')}
             self.assertTrue(metadata['ysuite.plugin.hook'].endswith(entry))
-            spec=json.loads(src(ROOT/'plugins'/id/'plugin.json'));self.assertTrue(spec['previewOnly'])
+            spec=json.loads(src(ROOT/'plugins'/id/'plugin.json'));self.assertTrue(spec['migrationState'].startswith('partial'));self.assertEqual(spec['package'],spec['originalPackage'])
         ET.parse(ROOT/'host/src/main/AndroidManifest.xml')

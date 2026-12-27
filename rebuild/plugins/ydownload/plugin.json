@@ -1,7 +1,7 @@
 {
   "id": "ydownload",
   "name": "YDownload",
-  "package": "com.yagay.ydownload.suitepreview",
+  "package": "com.yagay.ydownload",
   "version": "1.0.0",
   "versionCode": 1,
   "enabled": true,
@@ -31,6 +31,5 @@
     "next/feature/ydownload/api/src/main/kotlin/com/yagay/ysuite/feature/ydownload/api/YDownloadModels.kt",
     "next/feature/ydownload/api/src/main/kotlin/com/yagay/ysuite/feature/ydownload/api/YDownloadRetryPolicy.kt"
   ],
-  "originalPackage": "com.yagay.ydownload",
-  "previewOnly": true
+  "originalPackage": "com.yagay.ydownload"
 }

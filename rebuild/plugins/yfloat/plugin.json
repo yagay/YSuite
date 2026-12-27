@@ -1,7 +1,7 @@
 {
   "id": "yfloat",
   "name": "YFloat",
-  "package": "com.yagay.YFloat.suitepreview",
+  "package": "com.yagay.YFloat",
   "version": "1.0.0",
   "versionCode": 1,
   "enabled": true,
@@ -72,6 +72,5 @@
     "apps/YFloat/ppocr-sdk/src/main/java/com/paddle/ocr/util/OpenCVUtils.kt",
     "apps/YFloat/ppocr-sdk/src/main/java/com/paddle/ocr/util/YamlUtils.kt"
   ],
-  "originalPackage": "com.yagay.YFloat",
-  "previewOnly": true
+  "originalPackage": "com.yagay.YFloat"
 }

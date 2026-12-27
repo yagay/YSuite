@@ -1,7 +1,7 @@
 {
   "id": "yminiguard",
   "name": "YMiniGuard",
-  "package": "com.yagay.YMiniGuard.suitepreview",
+  "package": "com.yagay.YMiniGuard",
   "version": "1.0.0",
   "versionCode": 1,
   "enabled": true,
@@ -31,6 +31,5 @@
     "apps/YMiniGuard/feature/src/main/java/com/yagay/YMiniGuard/ConfigKeys.java",
     "apps/YMiniGuard/feature/src/main/java/com/yagay/YMiniGuard/LockScreenPolicy.java"
   ],
-  "originalPackage": "com.yagay.YMiniGuard",
-  "previewOnly": true
+  "originalPackage": "com.yagay.YMiniGuard"
 }

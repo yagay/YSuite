@@ -22,18 +22,18 @@ PORTS={
 }
 for descriptor in sorted(SRC.glob("*/plugin-source.json")):
     info=json.loads(descriptor.read_text());id=info["id"];dest=ROOT/"plugins"/id
-    if dest.exists() and tools.read(dest/"plugin.json").get("previewOnly"):
+    if dest.exists() and tools.read(dest/"plugin.json").get("originalPackage"):
         tools.check(dest)
         continue
     if not dest.exists():
-        # Stage the original namespace. Existing preview ports are preserved on reruns.
+        # Stage the original namespace. Existing migrated ports are preserved on reruns.
         caps=[x for x in info["capabilities"] if x in tools.CAPS]
         if id=="ydownload":caps.append("NETWORK")
         if id=="yfiles" and "ALL_FILES" not in caps:caps.append("ALL_FILES")
         tools.create(ROOT/"plugins",id,info["name"],info["package"],caps)
     spec=tools.read(dest/"plugin.json")
     spec.update({"originCommit":info["originCommit"],"originPaths":info["originPaths"],"migrationState":"partial",
-        "originalRuntime":info["runtime"],"originalHooks":info["hooks"]})
+        "originalPackage":info["package"],"originalRuntime":info["runtime"],"originalHooks":info["hooks"]})
     tools.write(dest/"plugin.json",spec)
     java=dest/"app/src/main/java"
     copied=[]

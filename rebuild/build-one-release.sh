@@ -9,7 +9,7 @@ python3 - "$ROOT" "$COMMON" "$PLUGIN" <<'PY'
 import json, subprocess, sys
 from pathlib import Path
 root,common=map(Path,sys.argv[1:3]);sys.path.insert(0,str(root));import tools
-spec=tools.check(tools.path_for(root/'plugins',sys.argv[3]));tools.need(spec['enabled'] and not spec.get('previewOnly') and not str(spec.get('migrationState','')).startswith('partial'),'Incomplete migration or disabled')
+spec=tools.check(tools.path_for(root/'plugins',sys.argv[3]));tools.need(spec['enabled'] and not str(spec.get('migrationState','')).startswith('partial'),'Incomplete migration or disabled')
 lock=json.loads((root/'common.lock.json').read_text())
 assert subprocess.check_output(['git','-C',str(common),'rev-parse','HEAD'],text=True).strip()==lock['commit']
 assert not subprocess.check_output(['git','-C',str(common),'status','--porcelain','--untracked-files=no'],text=True).strip()

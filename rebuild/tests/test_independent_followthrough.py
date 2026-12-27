@@ -34,7 +34,7 @@ class Followthrough(unittest.TestCase):
         meta=tools.read(result/'plugin-release.json');self.assertEqual(meta['sha256'],hashlib.sha256(apk.read_bytes()).hexdigest());self.assertEqual(meta['certificateSha256'],cert)
         with patch('release_plugin.subprocess.check_output',return_value=signature):
             with self.assertRaises(ValueError):release_plugin.verify(self.root,'alpha',apk,self.base/'wrong','b'*64)
-        descriptor=tools.read(self.plugin/'plugin.json');descriptor['previewOnly']=True;tools.write(self.plugin/'plugin.json',descriptor)
+        descriptor=tools.read(self.plugin/'plugin.json');descriptor['migrationState']='partial';tools.write(self.plugin/'plugin.json',descriptor)
         with patch('release_plugin.subprocess.check_output') as call:
             with self.assertRaises(ValueError):release_plugin.verify(self.root,'alpha',apk,self.base/'blocked',cert)
             call.assert_not_called()

@@ -42,11 +42,11 @@ class NetworkCloudAssets(unittest.TestCase):
         self.assertIn('hook_status',plugin('ynfc','PluginService.java'))
         self.assertIn('replaceExisting',plugin('ynfc','RfUidHook.java'))
 
-    def test_project_count_and_preview_marker(self):
+    def test_project_count_and_original_identity(self):
         enabled=[json.loads(p.read_text()) for p in (BASE/'plugins').glob('*/plugin.json')]
         enabled=[p for p in enabled if p['enabled']]
         self.assertEqual(len(enabled),11)
-        self.assertTrue(all(p['previewOnly'] for p in enabled))
+        self.assertTrue(all(p['package']==p['originalPackage'] and 'previewOnly' not in p for p in enabled))
         yfiles=next(p for p in enabled if p['id']=='yfiles')
         self.assertIn('NETWORK',yfiles['capabilities'])
         self.assertTrue(any(p.endswith('CloudFileProvider.kt') for p in yfiles['portedHostBusinessFiles']))

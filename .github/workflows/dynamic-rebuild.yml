@@ -1,16 +1,16 @@
-name: YSuite dynamic rebuild preview
+name: YSuite dynamic build
 on:
   push:
     branches: [test]
-    paths: ['rebuild/**', 'tools/rebuild_workspace.py', '.github/workflows/dynamic-rebuild-preview.yml']
+    paths: ['rebuild/**', 'tools/rebuild_workspace.py', '.github/workflows/dynamic-rebuild.yml']
   pull_request:
     branches: [test]
-    paths: ['rebuild/**', 'tools/rebuild_workspace.py', '.github/workflows/dynamic-rebuild-preview.yml']
+    paths: ['rebuild/**', 'tools/rebuild_workspace.py', '.github/workflows/dynamic-rebuild.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  preview:
+  build:
     if: github.ref == 'refs/heads/test' || github.base_ref == 'test'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
@@ -57,12 +57,20 @@ jobs:
           test -s "$ANDROID_HOME/platforms/android-37/android.jar" || test -s "$ANDROID_HOME/platforms/android-37.0/android.jar"
       - name: Build host and independent dynamic plugin projects
         run: bash suite/rebuild/build-all.sh common
+      - name: Verify original APK identities and shared signer
+        run: python3 suite/rebuild/verify_built_apks.py --aapt "$ANDROID_HOME/build-tools/36.0.0/aapt" --apksigner "$ANDROID_HOME/build-tools/36.0.0/apksigner"
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: success()
         with:
-          name: ysuite-dynamic-preview
+          name: ysuite-dynamic-apks
           path: |
             suite/rebuild/build-results.json
             suite/rebuild/host/build/outputs/apk/debug/*.apk
             suite/rebuild/plugins/*/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: ysuite-build-failure-report
+          path: suite/rebuild/build-results.json
+          if-no-files-found: ignore

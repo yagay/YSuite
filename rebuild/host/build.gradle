@@ -3,11 +3,11 @@ android {
     namespace 'com.yagay.ysuite.dynamic'
     compileSdk 37
     defaultConfig {
-        applicationId 'com.yagay.YSuite.plugins.preview'
+        applicationId 'com.yagay.YSuite.plugins'
         minSdk 31
         targetSdk 37
         versionCode 65
-        versionName '2.0.0-alpha.1'
+        versionName '2.0.0'
         ndk { abiFilters 'arm64-v8a' }
     }
     def credentials = ['YSUITE_SIGNING_FILE','YSUITE_SIGNING_PASSWORD','YSUITE_SIGNING_ALIAS','YSUITE_SIGNING_KEY_PASSWORD'].collect { System.getenv(it) }
@@ -48,4 +48,4 @@ dependencies {
     implementation 'org.bouncycastle:bcpkix-jdk18on:1.84'
 }
 
-tasks.matching { it.name == 'assembleRelease' || it.name == 'bundleRelease' }.configureEach { doFirst { throw new GradleException('Preview host; release refused') } }
+tasks.matching { it.name == 'assembleRelease' || it.name == 'bundleRelease' }.configureEach { doFirst { if (!System.getenv('YSUITE_SIGNING_FILE')) throw new GradleException('Explicit shared release signing required') } }

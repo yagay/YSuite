@@ -66,7 +66,7 @@ class ExtendedPorts(unittest.TestCase):
             with patch.object(upstream,'git',side_effect=[b'',("a"*40+"\trefs/heads/main\n").encode()]):
                 self.assertEqual(upstream.remote_head(tools.check(root/'test-plugin')),'a'*40)
     def test_original_plugins_still_incomplete_gate(self):
-        ports=[p for p in tools.discover(ROOT/'plugins') if p.get('previewOnly')]
+        ports=[p for p in tools.discover(ROOT/'plugins') if p.get('originalPackage')]
         self.assertEqual(len(ports),11)
         self.assertTrue(all(p['migrationState'].startswith('partial') for p in ports))
 if __name__=='__main__':unittest.main()

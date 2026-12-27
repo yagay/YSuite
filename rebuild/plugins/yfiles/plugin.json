@@ -1,7 +1,7 @@
 {
   "id": "yfiles",
   "name": "YFiles",
-  "package": "com.yagay.yfiles.suitepreview",
+  "package": "com.yagay.yfiles",
   "version": "1.0.0",
   "versionCode": 1,
   "enabled": true,
@@ -32,7 +32,6 @@
     "next/feature/yfiles/impl/src/main/java/com/explorer/fileexplorer/core/model/FileItem.kt"
   ],
   "originalPackage": "com.yagay.yfiles",
-  "previewOnly": true,
   "portedHostBusinessFiles": [
     "next/feature/yfiles/api/src/main/kotlin/com/yagay/ysuite/feature/yfiles/api/YFileProvider.kt",
     "next/feature/yfiles/api/src/main/kotlin/com/yagay/ysuite/feature/yfiles/api/YFilesModels.kt",

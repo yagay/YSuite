@@ -37,7 +37,7 @@ dependencies {
     compileOnly 'io.github.libxposed:api:102.0.0'
 }
 
-tasks.matching { it.name == 'assembleRelease' || it.name == 'bundleRelease' }.configureEach { doFirst { if (pluginSpec.previewOnly || (pluginSpec.migrationState ?: '').startsWith('partial')) throw new GradleException('Incomplete migration; release refused'); if (!System.getenv('YSUITE_SIGNING_FILE')) throw new GradleException('Explicit shared release signing required') } }
+tasks.matching { it.name == 'assembleRelease' || it.name == 'bundleRelease' }.configureEach { doFirst { if ((pluginSpec.migrationState ?: '').startsWith('partial')) throw new GradleException('Incomplete migration; release refused'); if (!System.getenv('YSUITE_SIGNING_FILE')) throw new GradleException('Explicit shared release signing required') } }
 
 dependencies { implementation 'androidx.room:room-runtime:2.7.2' }
 

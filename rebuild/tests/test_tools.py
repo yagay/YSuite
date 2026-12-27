@@ -28,6 +28,15 @@ class Projects(unittest.TestCase):
     def test_direct_permission_rejected(self):
         self.create();manifest=self.root/"alpha/app/src/main/AndroidManifest.xml";manifest.write_text(manifest.read_text().replace("<application",'<uses-permission android:name="android.permission.INTERNET"/><application',1))
         with self.assertRaises(ValueError):tool.discover(self.root)
+    def test_original_package_identity_and_retired_package_suffix(self):
+        for package in ("example.alpha.suitepreview", "example.alpha.preview"):
+            with self.assertRaises(ValueError): self.create("alpha",package)
+        self.create()
+        path=self.root/"alpha/plugin.json"
+        spec=tool.read(path);spec["originalPackage"]="example.original";tool.write(path,spec)
+        with self.assertRaises(ValueError):tool.check(path.parent)
+        spec["package"]="example.original";tool.write(path,spec)
+        self.assertEqual(tool.check(path.parent)["package"],"example.original")
     def test_incremental_planning(self):
         self.create();self.create("beta","example.beta")
         self.assertEqual(tool.plan(self.root,["rebuild/plugins/beta/app/build.gradle"]),["beta"])

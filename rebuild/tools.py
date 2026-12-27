@@ -36,10 +36,12 @@ def check(path):
     need(spec.get("common")==COMMON and spec.get("suiteSdk")==SDK,"SDK pin mismatch")
     need(type(spec.get("enabled")) is bool,"Missing enabled state")
     need(re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+",spec["package"]),"Invalid package")
+    need(not spec["package"].lower().endswith((".suitepreview", ".preview")), "Preview application IDs are no longer supported")
+    need("previewOnly" not in spec, "Obsolete preview descriptor field")
     need(re.fullmatch(r"\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?",spec["version"]),"Invalid version")
     need(type(spec.get("versionCode")) is int and 1<=spec["versionCode"]<=2100000000,"Invalid code")
-    if spec.get("originalPackage") and not spec.get("previewOnly"):
-        need(spec["package"] == spec["originalPackage"], "Release plugin must retain original package identity")
+    if spec.get("originalPackage"):
+        need(spec["package"] == spec["originalPackage"], "Plugin must retain original package identity")
     upstream=spec.get("upstream")
     if upstream is not None:
         need(isinstance(upstream,dict) and re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",upstream.get("repository","")),"Invalid upstream")
@@ -52,7 +54,7 @@ def check(path):
     app=ET.parse(path/"app/src/main/AndroidManifest.xml").getroot()
     need(not app.findall("uses-permission") and not app.findall("uses-permission-sdk-23"),"Plugin must use host permissions")
     services=app.findall("application/service")
-    need(len(services)==1 and services[0].get(NS+"permission")=="com.yagay.ysuite.plugin.PREVIEW_HOST","Invalid service boundary")
+    need(len(services)==1 and services[0].get(NS+"permission")=="com.yagay.ysuite.plugin.HOST","Invalid service boundary")
     need(not app.findall("application/activity") and not app.findall("application/receiver"),"Plugin cannot own activities or receivers")
     need(any(a.get(NS+"name")=="com.yagay.ysuite.plugin.BIND" for a in services[0].findall("intent-filter/action")),"Missing protocol declaration")
     application=app.find("application");need(application is not None,"Application missing")
@@ -130,12 +132,12 @@ def main():
     elif args.action=="build":
         folder=path_for(root,args.id);spec=check(folder);need(spec["enabled"],"Plugin disabled")
         if args.release:
-            need(not spec.get("previewOnly") and not str(spec.get("migrationState","")).startswith("partial"),"Incomplete migration; release refused")
+            need(not str(spec.get("migrationState","")).startswith("partial"),"Incomplete migration; release refused")
             need(not spec.get("originalPackage") or spec["package"] == spec["originalPackage"],"Release must use original package identity")
         subprocess.run(["gradle","-p",str(folder),f"-PycommonRepository={args.common_repo.resolve()}",f"-PsuiteSdkRepository={args.sdk_repo.resolve()}",*(["clean"] if args.clean else []),"assembleRelease" if args.release else "assembleDebug"],check=True)
     elif args.action=="plan":print(json.dumps(plan(root)))
     elif args.action=="release-check":
-        pending=[x["id"] for x in discover(root) if x.get("enabled") and (x.get("previewOnly") or str(x.get("migrationState","")).startswith("partial") or (x.get("originalPackage") and x["package"] != x["originalPackage"]))]
+        pending=[x["id"] for x in discover(root) if x.get("enabled") and (str(x.get("migrationState","")).startswith("partial") or (x.get("originalPackage") and x["package"] != x["originalPackage"]))]
         need(not pending,"Incomplete migrations: "+", ".join(pending))
         print("No incomplete migration descriptors")
     else:print(json.dumps(discover(root),indent=2))

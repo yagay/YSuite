@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare one independently signed APK and immutable update metadata; previews cannot be released."""
+"""Prepare one independently signed APK and immutable update metadata; incomplete migrations cannot be released."""
 import argparse, hashlib, os, re, shutil, subprocess, tempfile
 from pathlib import Path
 import tools
@@ -7,7 +7,7 @@ import tools
 
 def verify(root, plugin, apk, destination, certificate, apksigner='apksigner', aapt='aapt'):
     spec=tools.check(tools.path_for(root,plugin));tools.need(spec['enabled'],'Plugin disabled')
-    tools.need(not spec.get('previewOnly') and not str(spec.get('migrationState','')).startswith('partial'),'Incomplete migration; release refused')
+    tools.need(not str(spec.get('migrationState','')).startswith('partial'),'Incomplete migration; release refused')
     tools.need(re.fullmatch(r'[0-9a-fA-F]{64}',certificate),'Missing trusted release certificate SHA-256')
     tools.need(apk.is_file() and not apk.is_symlink(),'APK missing')
     result=subprocess.check_output([apksigner,'verify','--min-sdk-version','31','--print-certs',str(apk)],text=True)
