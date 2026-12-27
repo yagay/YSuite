@@ -19,6 +19,12 @@ class TrustedFilesEmbedding(unittest.TestCase):
             self.assertIn(condition, code)
         self.assertLess(code.index("if (!trustedEmbedded())"), code.index("createWithoutRoot(this)"))
 
+    def test_trial_publishes_yfiles_conventions_before_assembly(self):
+        workflow = (ROOT / ".github/workflows/plugin-host.yml").read_text()
+        trial = workflow.split("name: Build and verify isolated YFiles embedding pair", 1)[1].split("name: Build and verify original-source declaration APKs", 1)[0]
+        self.assertIn("plugin_manager.py prepare yfiles --sdk-source", trial)
+        self.assertLess(trial.index("plugin_manager.py prepare"), trial.index("gradle -p ysuite/plugins/yfiles"))
+
     def test_host_has_no_external_launcher_fallback(self):
         code = (HOST / "FilesEmbeddingActivity.kt").read_text()
         for check in ("SPLIT_AVAILABLE", "checkSignatures", "knownActivityEmbeddingCerts", "startActivityForResult"):

@@ -161,6 +161,7 @@ jobs:
               -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Android Debug"
           fi
           CERT=$(keytool -exportcert -keystore "$KEY" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)
+          bash ysuite/tools/retry_ci_dependency.sh python3 ysuite/tools/plugin_manager.py prepare yfiles --sdk-source "$PWD/ycommon"
           REPO="$PWD/ycommon/common-build/build/sdk-repository"
           bash ysuite/tools/retry_ci_dependency.sh gradle -p ysuite/plugin-host -PysuiteFilesEmbedding=true -PycommonRepository="$REPO" :assembleDebug --stacktrace
           cp "$(find ysuite/plugin-host/build/outputs/apk/debug -name '*.apk' -type f | head -n1)" embedding-artifacts/YSuite-embedding-test.apk
