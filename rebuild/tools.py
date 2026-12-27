@@ -38,7 +38,9 @@ def check(path):
     need(re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+",spec["package"]),"Invalid package")
     need(re.fullmatch(r"\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?",spec["version"]),"Invalid version")
     need(type(spec.get("versionCode")) is int and 1<=spec["versionCode"]<=2100000000,"Invalid code")
-    if spec.get("originalPackage") and not spec.get("previewOnly"):\n        need(spec["package"] == spec["originalPackage"], "Release plugin must retain original package identity")\n    upstream=spec.get("upstream")
+    if spec.get("originalPackage") and not spec.get("previewOnly"):
+        need(spec["package"] == spec["originalPackage"], "Release plugin must retain original package identity")
+    upstream=spec.get("upstream")
     if upstream is not None:
         need(isinstance(upstream,dict) and re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",upstream.get("repository","")),"Invalid upstream")
         need(isinstance(upstream.get("branch"),str) and re.fullmatch(r"[A-Za-z0-9_./-]+",upstream["branch"]) and ".." not in upstream["branch"],"Invalid upstream branch")
@@ -127,7 +129,9 @@ def main():
     elif args.action=="restore":restore(root,args.archive,args.id)
     elif args.action=="build":
         folder=path_for(root,args.id);spec=check(folder);need(spec["enabled"],"Plugin disabled")
-        if args.release:\n            need(not spec.get("previewOnly") and not str(spec.get("migrationState","")).startswith("partial"),"Incomplete migration; release refused")\n            need(not spec.get("originalPackage") or spec["package"] == spec["originalPackage"],"Release must use original package identity")
+        if args.release:
+            need(not spec.get("previewOnly") and not str(spec.get("migrationState","")).startswith("partial"),"Incomplete migration; release refused")
+            need(not spec.get("originalPackage") or spec["package"] == spec["originalPackage"],"Release must use original package identity")
         subprocess.run(["gradle","-p",str(folder),f"-PycommonRepository={args.common_repo.resolve()}",f"-PsuiteSdkRepository={args.sdk_repo.resolve()}",*(["clean"] if args.clean else []),"assembleRelease" if args.release else "assembleDebug"],check=True)
     elif args.action=="plan":print(json.dumps(plan(root)))
     elif args.action=="release-check":
