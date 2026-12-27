@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "yfiles",
+  "name": "YFiles",
+  "applicationId": "com.yagay.yfiles.suitepreview",
+  "profile": "standard",
+  "version": "0.1.0",
+  "versionCode": 1,
+  "common": {
+    "repository": "yagay/YCommon",
+    "commit": "b104f63d46df41539287073b75adef312d9a3844",
+    "version": "0.13.8",
+    "protocol": 1
+  }
+}

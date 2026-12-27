@@ -85,9 +85,10 @@ hub_default=locale_inventory(res/"values/hub_strings.xml")
 for locale in ("b+zh+Hans","b+zh+Hant","zh-rCN"):
     assert locale_inventory(res/("values-"+locale)/"hub_strings.xml")==hub_default, locale
 activities={a.get(ns+"name"):a for a in manifest.findall("application/activity")}
-assert set(activities)=={".PluginHostActivity",".hub.HubWebReturnActivity","com.yagay.YagaYHub.HubActivity"}
+assert set(activities)=={".PluginHostActivity",".EmbeddedPluginActivity",".hub.HubWebReturnActivity","com.yagay.YagaYHub.HubActivity"}
 assert activities["com.yagay.YagaYHub.HubActivity"].get(ns+"exported")=="false"
 assert "registry.openIntent(plugin)" in source
+assert activities[".EmbeddedPluginActivity"].get(ns+"exported")=="false"
 assert all(x not in source for x in ("SuiteManagedAccess","YManagedPageWire","CAPABILITY_PILOT"))
 assert not (host / "src/capabilityPilot").exists()
 callback=activities[".hub.HubWebReturnActivity"]

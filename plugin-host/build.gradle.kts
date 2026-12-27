@@ -2,6 +2,7 @@ plugins {
     id("com.android.application") version "9.2.1"
     id("org.jetbrains.kotlin.plugin.compose") version "2.1.20"
 }
+val embeddedPreview = providers.gradleProperty("ysuiteEmbeddedPreview").orNull == "true"
 val commonLock = groovy.json.JsonSlurper().parseText(
     providers.fileContents(layout.projectDirectory.file("ycommon.lock.json")).asText.get()
 ) as Map<*, *>
@@ -56,7 +57,7 @@ android {
         buildConfigField("String","PRIVATE_GITHUB_CLIENT_ID","\"$privateWebId\"")
         buildConfigField("String","PRIVATE_GITHUB_CLIENT_SECRET","\"$privateWebSecret\"")
         buildConfigField("int","PRIVATE_GITHUB_CALLBACK_PORT",(privatePort ?: 0).toString())
-        applicationId = "com.yagay.YSuite.plugins"
+        applicationId = if (embeddedPreview) "com.yagay.YSuite.plugins.embeddedpreview" else "com.yagay.YSuite.plugins"
         minSdk = 31
         targetSdk = 37
         versionCode = 64
@@ -86,10 +87,11 @@ android {
 androidComponents {
     beforeVariants(selector().withBuildType("release")) {
         // Never generate a release with a default Debug key, or no key.
-        it.enable = managerSigningReady
+        it.enable = managerSigningReady && !embeddedPreview
     }
 }
 dependencies {
+    implementation("androidx.window:window:1.4.0")
     implementation(platform("androidx.compose:compose-bom:2026.08.00"))
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.core:core-ktx:1.17.0")

@@ -10,6 +10,7 @@ import android.view.Gravity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -561,6 +562,16 @@ class PluginHostActivity : Activity() {
     }
 
     private fun open(plugin: YPluginRegistry.Plugin) {
+        val pkg = plugin.candidate().packageName()
+        val embedded = runCatching {
+            packageManager.getApplicationInfo(pkg, PackageManager.GET_META_DATA)
+                .metaData?.getBoolean(EmbeddedPluginActivity.META_EMBEDDED) == true
+        }.getOrDefault(false)
+        if (embedded) {
+            startActivity(Intent(this, EmbeddedPluginActivity::class.java)
+                .putExtra(EmbeddedPluginActivity.EXTRA_PACKAGE, pkg))
+            return
+        }
         runCatching { startActivity(registry.openIntent(plugin)) }.onFailure { toast(getString(R.string.no_entry)) }
     }
     private fun details(pkg:String) {

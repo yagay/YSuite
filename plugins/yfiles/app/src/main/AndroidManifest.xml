@@ -1,0 +1,26 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" tools:node="remove" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+    <queries><package android:name="com.yagay.YSuite.plugins.embeddedpreview" /></queries>
+    <application android:label="YFiles" android:allowBackup="false"
+        android:usesCleartextTraffic="false" android:theme="@style/Theme.YUI">
+        <meta-data android:name="com.yagay.ysuite.EMBEDDED_PLUGIN_V1" android:value="true" />
+        <activity android:name="com.yagay.yfiles.suitepreview.MainActivity"
+            android:exported="true"
+            android:allowUntrustedActivityEmbedding="false"
+            android:knownActivityEmbeddingCerts="@string/ysuite_host_certificate"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="com.yagay.ysuite.EMBEDDED_PLUGIN_V1" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <receiver android:name="com.yagay.ysuite.feature.yfiles.YFilesAutomationReceiver" tools:node="remove" />
+        <provider android:name="com.yagay.ysuite.feature.yfiles.YFilesDocumentsProvider" tools:node="remove" />
+    </application>
+</manifest>
