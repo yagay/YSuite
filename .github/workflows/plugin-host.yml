@@ -154,24 +154,33 @@ jobs:
         if: github.ref == 'refs/heads/hardening/suite-files-embedding' && inputs.candidate == ''
         run: |
           python3 ysuite/tools/tests/test_trusted_files_embedding.py
-          KEY="$HOME/.android/debug.keystore"
+          KEY="$RUNNER_TEMP/ysuite-embedding-debug/debug.keystore"
           mkdir -p "$(dirname "$KEY")" embedding-artifacts
-          if [ ! -f "$KEY" ]; then
-            keytool -genkeypair -keystore "$KEY" -storepass android -keypass android \
-              -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Android Debug"
-          fi
+          keytool -genkeypair -keystore "$KEY" -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=YSuite Embedding Trial"
           CERT=$(keytool -exportcert -keystore "$KEY" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)
+          [[ "$CERT" =~ ^[a-f0-9]{64}$ ]]
           bash ysuite/tools/retry_ci_dependency.sh python3 ysuite/tools/plugin_manager.py prepare yfiles --sdk-source "$PWD/ycommon"
           REPO="$PWD/ycommon/common-build/build/sdk-repository"
           bash ysuite/tools/retry_ci_dependency.sh gradle -p ysuite/plugin-host -PysuiteFilesEmbedding=true -PycommonRepository="$REPO" :assembleDebug --stacktrace
-          cp "$(find ysuite/plugin-host/build/outputs/apk/debug -name '*.apk' -type f | head -n1)" embedding-artifacts/YSuite-embedding-test.apk
+          mapfile -t HOST_APKS < <(find ysuite/plugin-host/build/outputs/apk/debug -name '*.apk' -type f)
+          if [ "${#HOST_APKS[@]}" -ne 1 ]; then echo "::error::Expected exactly one Suite trial APK"; exit 1; fi
           bash ysuite/tools/retry_ci_dependency.sh gradle -p ysuite/plugins/yfiles -PysuiteFilesEmbedding=true -PysuiteEmbeddingHostCert="$CERT" -PycommonRepository="$REPO" :app:assembleDebug --stacktrace
-          cp ysuite/plugins/yfiles/app/build/outputs/apk/debug/app-debug.apk embedding-artifacts/YFiles-embedding-test.apk
           SDK="$ANDROID_HOME/build-tools/36.0.0"
-          for apk in embedding-artifacts/*.apk; do
-            "$SDK/apksigner" verify --print-certs "$apk" | grep -Fi "certificate SHA-256 digest: $CERT"
-            if unzip -Z1 "$apk" | grep -E '(^META-INF/xposed/|^assets/xposed_init$)'; then exit 1; fi
-          done
+          sign_trial() {
+            echo "Signing $2"
+            "$SDK/apksigner" sign --ks "$KEY" --ks-key-alias androiddebugkey \
+              --ks-pass pass:android --key-pass pass:android --out "$2" "$1"
+            local report
+            report=$("$SDK/apksigner" verify --verbose --print-certs "$2")
+            printf '%s\n' "$report"
+            if ! grep -Fix "Signer #1 certificate SHA-256 digest: $CERT" <<< "$report"; then
+              echo "::error::Unexpected signing certificate in $2"; exit 1
+            fi
+            if unzip -Z1 "$2" | grep -E '(^META-INF/xposed/|^assets/xposed_init$)'; then exit 1; fi
+          }
+          sign_trial "${HOST_APKS[0]}" embedding-artifacts/YSuite-embedding-test.apk
+          sign_trial ysuite/plugins/yfiles/app/build/outputs/apk/debug/app-debug.apk embedding-artifacts/YFiles-embedding-test.apk
           "$SDK/aapt2" dump badging embedding-artifacts/YSuite-embedding-test.apk | grep -F "package: name='com.yagay.YSuite.plugins.embeddingtest'"
           YFILES=$("$SDK/aapt2" dump badging embedding-artifacts/YFiles-embedding-test.apk)
           grep -F "package: name='com.yagay.yfiles.embeddingtest'" <<< "$YFILES"
