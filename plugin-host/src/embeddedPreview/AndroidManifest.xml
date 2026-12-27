@@ -1,9 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.NFC" />
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
-    <permission android:name="${applicationId}.SCAN_NFC" android:protectionLevel="signature" />
+    <permission android:name="${applicationId}.PLUGIN_CAPABILITY" android:protectionLevel="signature" />
     <application>
-        <activity android:name=".NfcScanActivity" android:exported="true"
-            android:permission="${applicationId}.SCAN_NFC" />
+        <activity android:name=".SuiteCapabilityActivity" android:exported="true"
+            android:permission="${applicationId}.PLUGIN_CAPABILITY" />
     </application>
 </manifest>

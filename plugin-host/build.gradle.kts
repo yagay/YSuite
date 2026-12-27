@@ -51,6 +51,7 @@ android {
     if (embeddedPreview) {
         sourceSets.named("debug") {
             manifest.srcFile("src/embeddedPreview/AndroidManifest.xml")
+            java.srcDir("../libs/suite-capability-contract/src/main/java")
         }
     }
     namespace = "com.yagay.ysuite.plugins"

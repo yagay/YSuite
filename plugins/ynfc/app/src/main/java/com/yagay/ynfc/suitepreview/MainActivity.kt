@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.yagay.ysuite.embedded.TrustedEmbeddedPluginActivity
+import com.yagay.suite.capability.SuiteCapability
 import com.yagay.yui.YDashboardScaffold
 import com.yagay.yui.YPageList
 import com.yagay.yui.YPrimaryButton
@@ -26,8 +27,8 @@ class MainActivity : TrustedEmbeddedPluginActivity() {
         val scan = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { reply ->
             val data = reply.data
             if (reply.resultCode == Activity.RESULT_OK && data != null) {
-                result = data.getStringArrayListExtra("technologies").orEmpty()
-                ndefCount = data.getIntExtra("ndef_count", -1).takeIf { it >= 0 }
+                result = data.getStringArrayListExtra(SuiteCapability.NFC_TECHNOLOGIES).orEmpty()
+                ndefCount = data.getIntExtra(SuiteCapability.NFC_NDEF_COUNT, -1).takeIf { it >= 0 }
                 status = "读取完成"
             } else {
                 status = "未读取"
@@ -42,9 +43,9 @@ class MainActivity : TrustedEmbeddedPluginActivity() {
                             result = emptyList()
                             ndefCount = null
                             runCatching {
-                                scan.launch(Intent().setClassName(
-                                    "com.yagay.YSuite.plugins.embeddedpreview",
-                                    "com.yagay.ysuite.plugins.NfcScanActivity",
+                                scan.launch(Intent(SuiteCapability.NFC_SCAN.action).setClassName(
+                                    SuiteCapability.HOST_PACKAGE,
+                                    SuiteCapability.ENTRY_CLASS,
                                 ))
                             }.onFailure { status = "YSuite 未提供 NFC 读卡" }
                         })

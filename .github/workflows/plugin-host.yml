@@ -2,10 +2,10 @@ name: Build YSuite manager (ARM64 Debug)
 on:
   push:
     branches: [main, test, "hardening/**"]
-    paths: ['plugin-host/**', 'hub-migration/**', 'plugins/**', 'config/generated/standalone-features.tsv', 'tools/verify_plugin_host.py', 'tools/tests/test_suite_embedded_extensions.py', 'tools/track_manager_common.py', 'tools/generate_hub_build_catalog.py', 'tools/tests/test_hub_integration.py', '.github/workflows/plugin-host.yml']
+    paths: ['plugin-host/**', 'libs/suite-capability-contract/**', 'hub-migration/**', 'plugins/**', 'config/generated/standalone-features.tsv', 'tools/verify_plugin_host.py', 'tools/tests/test_suite_embedded_extensions.py', 'tools/tests/test_suite_nfc_owner.py', 'tools/tests/test_suite_capability_contract.py', 'tools/track_manager_common.py', 'tools/generate_hub_build_catalog.py', 'tools/tests/test_hub_integration.py', '.github/workflows/plugin-host.yml']
   pull_request:
     branches: [main]
-    paths: ['plugin-host/**', 'hub-migration/**', 'plugins/**', 'config/generated/standalone-features.tsv', 'tools/verify_plugin_host.py', 'tools/tests/test_suite_embedded_extensions.py', 'tools/track_manager_common.py', 'tools/generate_hub_build_catalog.py', 'tools/tests/test_hub_integration.py', '.github/workflows/plugin-host.yml']
+    paths: ['plugin-host/**', 'libs/suite-capability-contract/**', 'hub-migration/**', 'plugins/**', 'config/generated/standalone-features.tsv', 'tools/verify_plugin_host.py', 'tools/tests/test_suite_embedded_extensions.py', 'tools/tests/test_suite_nfc_owner.py', 'tools/tests/test_suite_capability_contract.py', 'tools/track_manager_common.py', 'tools/generate_hub_build_catalog.py', 'tools/tests/test_hub_integration.py', '.github/workflows/plugin-host.yml']
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -37,6 +37,7 @@ jobs:
           python3 ysuite/tools/verify_plugin_host.py
           python3 ysuite/tools/tests/test_suite_embedded_extensions.py
           python3 ysuite/tools/tests/test_suite_nfc_owner.py
+          python3 ysuite/tools/tests/test_suite_capability_contract.py
           python3 ysuite/tools/tests/test_hub_integration.py
           python3 -c 'import json; print("commit="+json.load(open("ysuite/plugin-host/ycommon.lock.json"))["commit"])' >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
@@ -52,6 +53,9 @@ jobs:
       - name: Test project targeting and installation rules
         run: |
           mkdir -p /tmp/ysuite-hub-tests
+          contract=ysuite/libs/suite-capability-contract/src
+          javac -d /tmp/ysuite-hub-tests "$contract/main/java/com/yagay/suite/capability/SuiteCapability.java" "$contract/test/java/com/yagay/suite/capability/SuiteCapabilityTest.java"
+          java -cp /tmp/ysuite-hub-tests com.yagay.suite.capability.SuiteCapabilityTest
           javac -d /tmp/ysuite-hub-tests ysuite/plugin-host/src/main/java/com/yagay/ysuite/plugins/hub/HubRules.java ysuite/plugin-host/src/test/java/com/yagay/ysuite/plugins/hub/HubRulesTest.java
           java -cp /tmp/ysuite-hub-tests com.yagay.ysuite.plugins.hub.HubRulesTest
           javac -cp /tmp/ysuite-hub-tests -d /tmp/ysuite-hub-tests ysuite/plugin-host/src/test/java/com/yagay/ysuite/plugins/hub/HubStandaloneBuildTest.java
@@ -124,6 +128,7 @@ jobs:
         run: |
           python3 ysuite/tools/tests/test_suite_embedded_extensions.py
           python3 ysuite/tools/tests/test_suite_nfc_owner.py
+          python3 ysuite/tools/tests/test_suite_capability_contract.py
           KEY="$RUNNER_TEMP/ysuite-embedding-debug/debug.keystore"
           mkdir -p "$(dirname "$KEY")" embedding-artifacts
           keytool -genkeypair -keystore "$KEY" -storepass android -keypass android \

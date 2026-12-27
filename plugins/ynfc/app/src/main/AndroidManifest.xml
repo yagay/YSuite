@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <uses-permission android:name="com.yagay.YSuite.plugins.embeddedpreview.SCAN_NFC" />
+    <uses-permission android:name="com.yagay.YSuite.plugins.embeddedpreview.PLUGIN_CAPABILITY" />
     <queries><package android:name="com.yagay.YSuite.plugins.embeddedpreview" /></queries>
     <application android:label="YNFC" android:allowBackup="false"
         android:usesCleartextTraffic="false" android:theme="@style/Theme.YUI">

@@ -11,9 +11,11 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.yagay.YNFC.nfc.foreground.ForegroundNfcReader
 import com.yagay.common.sdk.window.YWindowInsets
+import com.yagay.suite.capability.SuiteCapability
 
 /** Suite owns reader mode. A signed caller may only request a visible one-tag scan. */
-class NfcScanActivity : Activity() {
+class SuiteCapabilityActivity : Activity() {
+    private var capability: SuiteCapability? = null
     private lateinit var reader: ForegroundNfcReader
     private lateinit var scan: Button
     private lateinit var message: TextView
@@ -21,6 +23,7 @@ class NfcScanActivity : Activity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         setResult(RESULT_CANCELED)
+        capability = SuiteCapability.parse(intent.action)
         if (!validCaller()) { finish(); return }
         reader = ForegroundNfcReader(this)
         val panel = LinearLayout(this).apply {
@@ -39,8 +42,8 @@ class NfcScanActivity : Activity() {
                         if (!validCaller() || isFinishing || isDestroyed) return@observation
                         reader.stop()
                         setResult(RESULT_OK, Intent().apply {
-                            putStringArrayListExtra("technologies", ArrayList(reading.technologies))
-                            reading.ndefRecords?.let { putExtra("ndef_count", it) }
+                            putStringArrayListExtra(SuiteCapability.NFC_TECHNOLOGIES, ArrayList(reading.technologies))
+                            reading.ndefRecords?.let { putExtra(SuiteCapability.NFC_NDEF_COUNT, it) }
                         })
                         finish()
                     }.isFailure) {
@@ -85,7 +88,10 @@ class NfcScanActivity : Activity() {
 
     private fun validCaller(): Boolean {
         val caller = callingPackage ?: return false
-        return caller == "com.yagay.ynfc.suitepreview" &&
-            packageManager.checkSignatures(packageName, caller) == PackageManager.SIGNATURE_MATCH
+        val signed = packageManager.checkSignatures(packageName, caller) == PackageManager.SIGNATURE_MATCH
+        return when (capability) {
+            SuiteCapability.NFC_SCAN -> SuiteCapability.NFC_SCAN.canRequest(caller, signed)
+            else -> false
+        }
     }
 }

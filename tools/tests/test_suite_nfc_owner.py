@@ -12,13 +12,13 @@ class NfcOwnerTest(unittest.TestCase):
         self.assertTrue(any(p.get(A+'name') == 'android.permission.NFC' for p in host.findall('uses-permission')))
         self.assertFalse(any(p.get(A+'name') == 'android.permission.NFC' for p in plug.findall('uses-permission')))
         permissions = {p.get(A+'name'): p.get(A+'protectionLevel') for p in host.findall('permission')}
-        self.assertEqual(permissions['${applicationId}.SCAN_NFC'], 'signature')
+        self.assertEqual(permissions['${applicationId}.PLUGIN_CAPABILITY'], 'signature')
         scanner = host.find('application/activity')
-        self.assertEqual(scanner.get(A+'permission'), '${applicationId}.SCAN_NFC')
+        self.assertEqual(scanner.get(A+'permission'), '${applicationId}.PLUGIN_CAPABILITY')
         self.assertFalse(scanner.findall('intent-filter'))
 
     def test_reader_consumes_explicit_user_action_and_closes_with_activity(self):
-        scanner = next((ROOT / 'plugin-host').rglob('NfcScanActivity.kt')).read_text()
+        scanner = next((ROOT / 'plugin-host').rglob('SuiteCapabilityActivity.kt')).read_text()
         self.assertIn('callingPackage', scanner)
         self.assertIn('checkSignatures', scanner)
         self.assertIn('setOnClickListener', scanner)
